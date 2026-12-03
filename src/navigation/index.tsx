@@ -6,6 +6,7 @@ import ProtectedRoute from '@/components/ProtectedRoutes';
 import ScrollToTop from '@/components/ScrollToTop';
 
 import AdminLayout from './admin_layout';
+import DocumentTitle from './DocumentTitle';
 import PublicLayout from './public_layout';
 import UserLayout from './user_layout';
 import VendorLayout from './vendor_layout';
@@ -51,6 +52,7 @@ export function Navigation() {
   return (
     <>
       <ScrollToTop />
+      <DocumentTitle />
       {element}
     </>
   );

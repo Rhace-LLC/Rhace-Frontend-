@@ -183,7 +183,7 @@ class StaffService {
     refreshToken?: string;
   }): void {
     const token = data.accessToken || data.token;
-    if (token) localStorage.setItem('token', token);
+    if (token) sessionStorage.setItem('token', token);
     if (data.refreshToken) setStaffRefreshToken(data.refreshToken);
   }
 

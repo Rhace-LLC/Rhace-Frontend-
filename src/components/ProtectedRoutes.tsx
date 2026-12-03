@@ -18,7 +18,7 @@ export default function ProtectedRoute() {
 
   // Auto-restore vendor from token if Redux empty
   useEffect(() => {
-    const token = localStorage.getItem('token');
+    const token = sessionStorage.getItem('token');
     if (token && !vendor && !admin) {
       // authService.getVendorProfile()
       //   .then((profile) => {
@@ -29,7 +29,7 @@ export default function ProtectedRoute() {
       //   })
       //   .catch((err) => {
       //     console.error('Profile fetch failed:', err);
-      //     localStorage.removeItem('token');
+      //     sessionStorage.removeItem('token');
       //     setHasValidToken(false);
       //   })
       //   .finally(() => {

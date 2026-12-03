@@ -6,7 +6,7 @@ class AuthService {
     const res = await api.post('/auth/users/login', { email, password });
     const { accessToken } = res.data;
 
-    localStorage.setItem('token', accessToken);
+    sessionStorage.setItem('token', accessToken);
     return res.data;
   }
 
@@ -44,7 +44,7 @@ class AuthService {
     });
     const { accessToken } = res.data;
 
-    localStorage.setItem('token', accessToken);
+    sessionStorage.setItem('token', accessToken);
     return res.data;
   }
 
@@ -54,7 +54,7 @@ class AuthService {
     });
     const { accessToken } = res.data;
 
-    localStorage.setItem('token', accessToken);
+    sessionStorage.setItem('token', accessToken);
     return res.data;
   }
 
@@ -65,7 +65,7 @@ class AuthService {
     if (!token) {
       throw new Error('Login response missing token');
     }
-    localStorage.setItem('token', token);
+    sessionStorage.setItem('token', token);
 
     return res.data;
   }
@@ -126,7 +126,7 @@ class AuthService {
     const res = await api.post('/auth/admin/login', { email, password });
     const { token } = res.data;
 
-    localStorage.setItem('token', token);
+    sessionStorage.setItem('token', token);
     return res.data;
   }
 

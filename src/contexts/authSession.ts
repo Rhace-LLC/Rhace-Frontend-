@@ -19,12 +19,12 @@ export const LOGIN_PATHS: Record<AuthRole, string> = {
 // Plain (non-React) helper so interceptors/utilities can clear the session.
 export function clearAuthStorage(role?: AuthRole): void {
   if (role) {
-    localStorage.removeItem(AUTH_STORAGE_KEYS[role]);
+    sessionStorage.removeItem(AUTH_STORAGE_KEYS[role]);
   } else {
-    localStorage.removeItem(AUTH_STORAGE_KEYS.user);
-    localStorage.removeItem(AUTH_STORAGE_KEYS.vendor);
-    localStorage.removeItem(AUTH_STORAGE_KEYS.admin);
-    localStorage.removeItem(AUTH_STORAGE_KEYS.staff);
+    sessionStorage.removeItem(AUTH_STORAGE_KEYS.user);
+    sessionStorage.removeItem(AUTH_STORAGE_KEYS.vendor);
+    sessionStorage.removeItem(AUTH_STORAGE_KEYS.admin);
+    sessionStorage.removeItem(AUTH_STORAGE_KEYS.staff);
   }
   clearTokens();
 }

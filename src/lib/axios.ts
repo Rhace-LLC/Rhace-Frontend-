@@ -55,7 +55,7 @@ api.interceptors.response.use(
 
         if (staffRefreshToken) setStaffRefreshToken(data.refreshToken ?? staffRefreshToken);
 
-        localStorage.setItem('token', data.accessToken);
+        sessionStorage.setItem('token', data.accessToken);
 
         // FIX 2: Correctly re-assign the brand new token to headers
         originalRequest.headers.Authorization = `Bearer ${data.accessToken}`;

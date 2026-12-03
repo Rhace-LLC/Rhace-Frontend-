@@ -1,4 +1,4 @@
-// Centralized localStorage token management.
+// Centralized sessionStorage token management.
 // The app historically used four different keys: token, auth_token,
 // vendor-token, vendor_token. This module standardizes access.
 
@@ -16,23 +16,23 @@ export const storageKeys = {
 
 export function getToken(): string | null {
   return (
-    localStorage.getItem(USER_TOKEN_KEY) ||
-    localStorage.getItem(VENDOR_TOKEN_KEY) ||
-    localStorage.getItem('vendor-token')
+    sessionStorage.getItem(USER_TOKEN_KEY) ||
+    sessionStorage.getItem(VENDOR_TOKEN_KEY) ||
+    sessionStorage.getItem('vendor-token')
   );
 }
 
 export function setToken(token: string, isVendor = false): void {
   const key = isVendor ? VENDOR_TOKEN_KEY : USER_TOKEN_KEY;
-  localStorage.setItem(key, token);
+  sessionStorage.setItem(key, token);
 }
 
 export function getStaffRefreshToken(): string | null {
-  return localStorage.getItem(STAFF_REFRESH_TOKEN_KEY);
+  return sessionStorage.getItem(STAFF_REFRESH_TOKEN_KEY);
 }
 export function setStaffRefreshToken(token: string | null): void {
-  if (token) localStorage.setItem(STAFF_REFRESH_TOKEN_KEY, token);
-  else localStorage.removeItem(STAFF_REFRESH_TOKEN_KEY);
+  if (token) sessionStorage.setItem(STAFF_REFRESH_TOKEN_KEY, token);
+  else sessionStorage.removeItem(STAFF_REFRESH_TOKEN_KEY);
 }
 
 /**
@@ -48,17 +48,17 @@ export function socketHandshakeAuth(extra?: Record<string, string>): Record<stri
 }
 
 export function clearTokens(): void {
-  localStorage.removeItem(USER_TOKEN_KEY);
-  localStorage.removeItem(VENDOR_TOKEN_KEY);
-  localStorage.removeItem(STAFF_REFRESH_TOKEN_KEY);
-  localStorage.removeItem('auth_token');
-  localStorage.removeItem('vendor-token');
-  localStorage.removeItem('vendor_token');
+  sessionStorage.removeItem(USER_TOKEN_KEY);
+  sessionStorage.removeItem(VENDOR_TOKEN_KEY);
+  sessionStorage.removeItem(STAFF_REFRESH_TOKEN_KEY);
+  sessionStorage.removeItem('auth_token');
+  sessionStorage.removeItem('vendor-token');
+  sessionStorage.removeItem('vendor_token');
 }
 
 export function readJson<T>(key: string, fallback: T): T {
   try {
-    const raw = localStorage.getItem(key);
+    const raw = sessionStorage.getItem(key);
     return raw ? (JSON.parse(raw) as T) : fallback;
   } catch {
     return fallback;

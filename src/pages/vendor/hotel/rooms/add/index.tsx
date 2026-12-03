@@ -256,13 +256,13 @@ export default function AddRooms() {
         console.error('Error creating room types -', err.message || err);
       }
 
-      // Log the token currently in localStorage (if any) to help diagnose auth issues
+      // Log the token currently in sessionStorage (if any) to help diagnose auth issues
       try {
         console.log('Stored tokens:', {
-          token: localStorage.getItem('token'),
-          auth_token: localStorage.getItem('auth_token'),
+          token: sessionStorage.getItem('token'),
+          auth_token: sessionStorage.getItem('auth_token'),
           vendor_token:
-            localStorage.getItem('vendor-token') || localStorage.getItem('vendor_token'),
+            sessionStorage.getItem('vendor-token') || sessionStorage.getItem('vendor_token'),
         });
       } catch {
         // ignore

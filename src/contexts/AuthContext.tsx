@@ -57,19 +57,19 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const clearOtherRoles = useCallback((keep: AuthRole) => {
     if (keep !== 'user') {
       setUserState(null);
-      localStorage.removeItem(AUTH_STORAGE_KEYS.user);
+      sessionStorage.removeItem(AUTH_STORAGE_KEYS.user);
     }
     if (keep !== 'vendor') {
       setVendorState(null);
-      localStorage.removeItem(AUTH_STORAGE_KEYS.vendor);
+      sessionStorage.removeItem(AUTH_STORAGE_KEYS.vendor);
     }
     if (keep !== 'admin') {
       setAdminState(null);
-      localStorage.removeItem(AUTH_STORAGE_KEYS.admin);
+      sessionStorage.removeItem(AUTH_STORAGE_KEYS.admin);
     }
     if (keep !== 'staff') {
       setStaffState(null);
-      localStorage.removeItem(AUTH_STORAGE_KEYS.staff);
+      sessionStorage.removeItem(AUTH_STORAGE_KEYS.staff);
     }
   }, []);
 
@@ -77,8 +77,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     (next: AuthUser | null) => {
       setUserState(next);
       clearOtherRoles('user');
-      if (next) localStorage.setItem(AUTH_STORAGE_KEYS.user, JSON.stringify(next));
-      else localStorage.removeItem(AUTH_STORAGE_KEYS.user);
+      if (next) sessionStorage.setItem(AUTH_STORAGE_KEYS.user, JSON.stringify(next));
+      else sessionStorage.removeItem(AUTH_STORAGE_KEYS.user);
     },
     [clearOtherRoles]
   );
@@ -87,8 +87,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     (next: AuthVendor | null) => {
       setVendorState(next);
       clearOtherRoles('vendor');
-      if (next) localStorage.setItem(AUTH_STORAGE_KEYS.vendor, JSON.stringify(next));
-      else localStorage.removeItem(AUTH_STORAGE_KEYS.vendor);
+      if (next) sessionStorage.setItem(AUTH_STORAGE_KEYS.vendor, JSON.stringify(next));
+      else sessionStorage.removeItem(AUTH_STORAGE_KEYS.vendor);
     },
     [clearOtherRoles]
   );
@@ -97,8 +97,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     (next: AuthAdmin | null) => {
       setAdminState(next);
       clearOtherRoles('admin');
-      if (next) localStorage.setItem(AUTH_STORAGE_KEYS.admin, JSON.stringify(next));
-      else localStorage.removeItem(AUTH_STORAGE_KEYS.admin);
+      if (next) sessionStorage.setItem(AUTH_STORAGE_KEYS.admin, JSON.stringify(next));
+      else sessionStorage.removeItem(AUTH_STORAGE_KEYS.admin);
     },
     [clearOtherRoles]
   );
@@ -107,8 +107,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     (next: AuthStaff | null) => {
       setStaffState(next);
       clearOtherRoles('staff');
-      if (next) localStorage.setItem(AUTH_STORAGE_KEYS.staff, JSON.stringify(next));
-      else localStorage.removeItem(AUTH_STORAGE_KEYS.staff);
+      if (next) sessionStorage.setItem(AUTH_STORAGE_KEYS.staff, JSON.stringify(next));
+      else sessionStorage.removeItem(AUTH_STORAGE_KEYS.staff);
     },
     [clearOtherRoles]
   );

@@ -1,6 +1,6 @@
 /**
  * Authentication utilities for token management and validation
- * Handles localStorage token operations, refresh logic, and validation
+ * Handles sessionStorage token operations, refresh logic, and validation
  * Usage: import { ensureValidToken } from '@/lib/auth';
  */
 
@@ -8,7 +8,7 @@ import { toast } from 'react-toastify';
 
 // Get current auth token from storage
 export const getAuthToken = (): string | null => {
-  return localStorage.getItem('token') || localStorage.getItem('vendor_token');
+  return sessionStorage.getItem('token') || sessionStorage.getItem('vendor_token');
 };
 
 // Check if valid token exists
@@ -30,14 +30,14 @@ export const isTokenExpired = (token: string): boolean => {
 // Save token to storage
 export const saveAuthToken = (token: string, isVendor = false): void => {
   const key = isVendor ? 'vendor_token' : 'token';
-  localStorage.setItem(key, token);
+  sessionStorage.setItem(key, token);
 };
 
 // Clear all auth tokens and redirect
 export const clearAuth = (): void => {
-  localStorage.removeItem('token');
-  localStorage.removeItem('vendor_token');
-  localStorage.removeItem('persist:root');
+  sessionStorage.removeItem('token');
+  sessionStorage.removeItem('vendor_token');
+  sessionStorage.removeItem('persist:root');
   toast.error('Session expired. Please log in again.');
 };
 

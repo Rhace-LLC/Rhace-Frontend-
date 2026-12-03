@@ -49,7 +49,7 @@ const Login = () => {
       } else {
         user = await authService.vendorLogin(formData.email, formData.password);
         setVendor(user?.vendor);
-        localStorage.setItem('vendorId', user?.vendor?._id || user?.vendor?.id);
+        sessionStorage.setItem('vendorId', user?.vendor?._id || user?.vendor?.id);
         toast.success('Welcome back!');
         const vendorData = user.vendor;
 

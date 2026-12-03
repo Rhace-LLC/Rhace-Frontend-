@@ -262,7 +262,7 @@ class PaymentService {
   }
 
   async getPaymentInfo() {
-    const vendorId = localStorage.getItem('vendorId');
+    const vendorId = sessionStorage.getItem('vendorId');
     if (!vendorId) {
       throw new Error('Vendor ID missing. Please log in again.');
     }
