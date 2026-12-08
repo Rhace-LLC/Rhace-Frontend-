@@ -14,21 +14,13 @@ import { isLocked } from '../domain/reservations';
 import type { InventoryBlueprint, Vertical } from '../domain/types';
 import { formatBlueprintPricing, getBlueprintPricing } from '../domain/pricing';
 import type { UnitReservationDto } from '@/types';
+import { formatDateTimeRange } from '@/utils/dateTime';
 
 interface UnitManageModalProps {
   unitId: string | null;
   vertical: Vertical;
   blueprints: InventoryBlueprint[];
   onClose: () => void;
-}
-
-function formatWindow(start: string, end: string): string {
-  const s = new Date(start);
-  const e = new Date(end);
-  return `${s.toLocaleDateString()} ${s.toLocaleTimeString([], {
-    hour: '2-digit',
-    minute: '2-digit',
-  })} → ${e.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
 }
 
 export function UnitManageModal({ unitId, vertical, blueprints, onClose }: UnitManageModalProps) {
@@ -137,7 +129,7 @@ export function UnitManageModal({ unitId, vertical, blueprints, onClose }: UnitM
                 <span className="text-gray-900">{activeReservation.partySize ?? '—'}</span>
                 <span className="text-gray-500">Window</span>
                 <span className="text-gray-900">
-                  {formatWindow(activeReservation.start, activeReservation.end)}
+                  {formatDateTimeRange(activeReservation.start, activeReservation.end)}
                 </span>
                 {vertical === 'restaurant' && (
                   <>
@@ -190,7 +182,7 @@ export function UnitManageModal({ unitId, vertical, blueprints, onClose }: UnitM
                     className="flex items-center justify-between rounded-md border border-gray-100 px-2 py-1.5 text-xs"
                   >
                     <span className="text-gray-800">{dto.guestName}</span>
-                    <span className="text-gray-500">{formatWindow(dto.start, dto.end)}</span>
+                    <span className="text-gray-500">{formatDateTimeRange(dto.start, dto.end)}</span>
                     <span className="capitalize text-gray-500">{dto.status}</span>
                   </li>
                 ))}

@@ -7,6 +7,7 @@ import { formatCount, formatMoney } from '@/utils/money';
 import { useReportTimeseries } from '../report/queries';
 import { EmptyState, ErrorState, ReportCard } from '../report/ui';
 import { pillButton } from '../report/labels';
+import { formatDayMonth, formatMonthYear, formatTime, LAGOS } from '@/utils/dateTime';
 
 const METRICS: { value: TimeseriesMetric; label: string }[] = [
   { value: 'gross', label: 'Gross' },
@@ -25,14 +26,9 @@ const chartConfig = {
 } satisfies ChartConfig;
 
 function bucketLabel(iso: string, bucket: ReportBucket): string {
-  const d = new Date(iso);
-  const opts: Intl.DateTimeFormatOptions =
-    bucket === 'hour'
-      ? { hour: 'numeric' }
-      : bucket === 'month'
-        ? { month: 'short', year: '2-digit' }
-        : { day: 'numeric', month: 'short' };
-  return d.toLocaleString('en-NG', { ...opts, timeZone: 'Africa/Lagos' });
+  const format =
+    bucket === 'hour' ? formatTime : bucket === 'month' ? formatMonthYear : formatDayMonth;
+  return format(iso, { timeZone: LAGOS });
 }
 
 export function RevenueChart({

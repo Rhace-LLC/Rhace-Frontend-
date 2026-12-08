@@ -6,6 +6,7 @@ import {
   retryStripeTransfer,
   type ReviewQueueItem,
 } from '@/services/admin.service';
+import { formatDate } from '@/utils/dateTime';
 
 const moneyFor = (value: number, currency: string) =>
   currency === 'NGN'
@@ -89,9 +90,7 @@ const PspReviewQueue = () => {
                   {item.reviewReason ?? '—'}
                 </td>
                 <td className="px-5 py-3">{item.vendorName ?? '—'}</td>
-                <td className="px-5 py-3 text-muted-foreground">
-                  {new Date(item.createdAt).toLocaleDateString()}
-                </td>
+                <td className="px-5 py-3 text-muted-foreground">{formatDate(item.createdAt)}</td>
                 <td className="px-5 py-3">
                   {item.provider === 'stripe' ? (
                     <button

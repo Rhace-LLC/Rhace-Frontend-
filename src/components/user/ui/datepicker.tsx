@@ -18,6 +18,7 @@ import {
 import { useState } from 'react';
 import { FiChevronLeft, FiChevronRight } from 'react-icons/fi';
 import { ChevronDown } from 'lucide-react';
+import { formatDate, formatLongMonthYear } from '@/utils/dateTime';
 
 interface DatePickerProps {
   value?: Date;
@@ -112,7 +113,7 @@ const DatePicker = ({
               <Label htmlFor="date" className="text-black text-xs">
                 {title}
               </Label>
-              {value ? format(value, 'do MMM, yyyy') : 'Select date'}
+              {value ? formatDate(value) : 'Select date'}
             </div>
             {chevron && <ChevronDown className="size-5" />}
             {edit && <Edit3 className="size-5" />}
@@ -122,7 +123,7 @@ const DatePicker = ({
         <PopoverContent className="w-64 sm:w-96" align="start">
           <div className="flex items-center justify-between mb-2 px-2">
             <span className="text-base flex-1 font-medium text-gray-800">
-              {format(currentMonth, 'MMMM yyyy')}
+              {formatLongMonthYear(currentMonth)}
             </span>
             <button onClick={() => setCurrentMonth(subMonths(currentMonth, 1))}>
               <FiChevronLeft className="w-5 h-5 text-gray-600 cursor-pointer" />

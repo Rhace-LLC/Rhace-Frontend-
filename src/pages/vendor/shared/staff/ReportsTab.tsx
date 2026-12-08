@@ -16,8 +16,9 @@ import {
   type StaffReports,
   type StaffReportRow,
 } from '@/services/staff.service';
-
-const toDateKey = (d: Date) => d.toISOString().slice(0, 10);
+import { useAuth } from '@/contexts/AuthContext';
+import { todayKey } from '@/utils/dateTime';
+import { FloorWorkTable } from './FloorWorkTable';
 
 const formatMinutes = (ms?: number | null) => (ms == null ? '—' : `${(ms / 60000).toFixed(1)} min`);
 
@@ -42,13 +43,22 @@ interface MergedRow {
   avgTurnoverMs: number | null;
 }
 
-export function ReportsTab({ onRefresh }: { onRefresh?: () => void }) {
+export function ReportsTab({
+  onRefresh,
+  vertical,
+}: {
+  onRefresh?: () => void;
+  /** Venue vertical — defaults to the vendor account (vendor shell). */
+  vertical?: 'hotel' | 'club' | 'restaurant';
+}) {
+  const { vendor, vendorIsHotel, staff: sessionStaff } = useAuth();
+  const isHotel = vertical ? vertical === 'hotel' : vendorIsHotel;
+  const vendorId = vendor?._id ?? sessionStaff?.vendor;
   const [from, setFrom] = useState(() => {
-    const d = new Date();
-    d.setDate(1);
-    return toDateKey(d);
+    // First of the current month.
+    return `${todayKey().slice(0, 8)}01`;
   });
-  const [to, setTo] = useState(() => toDateKey(new Date()));
+  const [to, setTo] = useState(() => todayKey());
   const [staffId, setStaffId] = useState('all');
   const [branchId, setBranchId] = useState('all');
   const [staff, setStaff] = useState<StaffMember[]>([]);
@@ -79,8 +89,9 @@ export function ReportsTab({ onRefresh }: { onRefresh?: () => void }) {
     try {
       setIsFetching(true);
       const res = await staffService.getReports({
-        from: new Date(from).toISOString(),
-        to: new Date(`${to}T23:59:59`).toISOString(),
+        // Day keys: the server covers both days in full.
+        from,
+        to,
         staffId: staffId === 'all' ? undefined : staffId,
         branchId: branchId === 'all' ? undefined : branchId,
       });
@@ -161,8 +172,13 @@ export function ReportsTab({ onRefresh }: { onRefresh?: () => void }) {
     return [...rows.values()].sort((a, b) => b.salesVolume - a.salesVolume);
   }, [reports]);
 
-  const nameOf = (id: string | null) =>
-    id ? (staffMap.get(id)?.name ?? 'Unknown staff') : 'Unassigned';
+  const nameOf = (id: string | null) => {
+    if (!id) return 'Unassigned';
+    if (id === vendorId) return 'Owner account';
+    return staffMap.get(id)?.name ?? 'Unknown staff';
+  };
+
+  const hasFloorData = Boolean(reports?.attendance?.length || reports?.floorWork?.length);
 
   if (isLoading) {
     return (
@@ -268,34 +284,45 @@ export function ReportsTab({ onRefresh }: { onRefresh?: () => void }) {
         </div>
       </div>
 
-      {/* Main Reports Display Box */}
-      <div className="bg-white border border-teal-100/80 rounded-2xl overflow-hidden shadow-xs">
-        <div className="p-5 border-b border-teal-50 flex items-center justify-between bg-white">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-100 flex items-center justify-center text-teal-700">
-              <BarChart3 className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-base font-bold text-slate-900">Performance by staff</h2>
-              <p className="text-xs text-slate-500 font-medium">
-                Operational metrics and aggregate revenue by team member
-              </p>
+      {hasFloorData && (
+        <FloorWorkTable
+          attendance={reports?.attendance ?? []}
+          floorWork={reports?.floorWork ?? []}
+          unitWord={isHotel ? 'Rooms' : 'Tables'}
+          nameOf={nameOf}
+        />
+      )}
+
+      {!hasFloorData && merged.length === 0 && (
+        <div className="py-20 px-4 text-center border border-teal-100/80 rounded-2xl flex flex-col items-center">
+          <div className="w-12 h-12 rounded-2xl bg-teal-50 border border-teal-100 flex items-center justify-center text-teal-600 mb-3">
+            <BarChart3 className="w-6 h-6" />
+          </div>
+          <p className="text-slate-800 font-bold text-sm mb-1">Nothing recorded</p>
+          <p className="text-slate-500 text-xs max-w-xs">
+            No shifts, check-ins, room changes or orders in these dates. Try a wider range.
+          </p>
+        </div>
+      )}
+
+      {/* Sales: only venues with staff-attributed orders or refunds have any. */}
+      {merged.length > 0 && (
+        <div className="bg-white border border-teal-100/80 rounded-2xl overflow-hidden shadow-xs">
+          <div className="p-5 border-b border-teal-50 flex items-center justify-between bg-white">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-100 flex items-center justify-center text-teal-700">
+                <BarChart3 className="w-5 h-5" />
+              </div>
+              <div>
+                <h2 className="text-base font-bold text-slate-900">Sales and orders by staff</h2>
+                <p className="text-xs text-slate-500 font-medium">
+                  Operational metrics and aggregate revenue by team member
+                </p>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div className="bg-white">
-          {merged.length === 0 ? (
-            <div className="py-20 px-4 text-center bg-white flex flex-col items-center justify-center">
-              <div className="w-12 h-12 rounded-2xl bg-teal-50 border border-teal-100 flex items-center justify-center text-teal-600 mb-3">
-                <BarChart3 className="w-6 h-6" />
-              </div>
-              <p className="text-slate-800 font-bold text-sm mb-1">No report data recorded</p>
-              <p className="text-slate-400 text-xs max-w-xs">
-                Metrics appear once staff-attributed orders exist within the selected range.
-              </p>
-            </div>
-          ) : (
+          <div className="bg-white">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
@@ -357,9 +384,9 @@ export function ReportsTab({ onRefresh }: { onRefresh?: () => void }) {
                 </tbody>
               </table>
             </div>
-          )}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

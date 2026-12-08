@@ -21,6 +21,7 @@ import { PaymentStatusBadge } from '@/features/reservations';
 import { userService } from '@/services/user.service';
 import { useEffect, useMemo, useState } from 'react';
 import { GlassWater, Package, UtensilsCrossed } from 'lucide-react';
+import { formatWhen } from '@/utils/dateTime';
 
 const SOURCE_LABEL: Record<string, string> = {
   reservation: 'Pre-order',
@@ -64,22 +65,6 @@ function OrderStatusPill({ status }: { status: OrderStatus }) {
       {ORDER_STATUS_LABEL[status] ?? status}
     </span>
   );
-}
-
-function formatPlacedAt(iso?: string): string | null {
-  if (!iso) return null;
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return null;
-  const datePart = date.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
-  const timePart = date.toLocaleTimeString('en-US', {
-    hour: 'numeric',
-    minute: '2-digit',
-  });
-  return `${datePart} · ${timePart}`;
 }
 
 const ITEM_TYPE_LABEL: Record<OrderItemType, string> = {
@@ -143,7 +128,7 @@ function OrderCard({
     .slice(0, 2)
     .map((l) => l.name)
     .join(' · ');
-  const placedAt = formatPlacedAt(order.createdAt);
+  const placedAt = formatWhen(order.createdAt, { inline: true, fallback: '' });
   return (
     <article className="flex w-full flex-col rounded-res-md border border-res-line bg-res-card p-4 shadow-res-low">
       <div className="flex items-start justify-between gap-2">
@@ -310,7 +295,7 @@ function OrderDetailsModal({
 
   if (!order) return null;
   const lines = order.lines ?? [];
-  const placedAt = formatPlacedAt(order.createdAt);
+  const placedAt = formatWhen(order.createdAt, { inline: true, fallback: '' });
   const itemCount = lines.reduce((sum, l) => sum + (l.quantity ?? 0), 0);
   const shortId = order._id.slice(-6).toUpperCase();
   const editable = !['completed', 'cancelled'].includes(order.status);

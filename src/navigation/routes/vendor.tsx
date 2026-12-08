@@ -51,7 +51,8 @@ import HotelZonesPage from '@/pages/vendor/hotel/zones';
 import HotelOrderingRulesPage from '@/pages/vendor/hotel/ordering-rules';
 import HotelOutletOrdersPage from '@/pages/vendor/hotel/outlet-orders';
 import BillingPage from '@/pages/vendor/shared/billing';
-import IntegrationsPage from '@/pages/vendor/shared/integrations';
+// Integrations is hidden for now: restore this import, its three routes and the sidebar links.
+// import IntegrationsPage from '@/pages/vendor/shared/integrations';
 import LinkedHotelsPage from '@/pages/vendor/restaurant/linked-hotels';
 
 // Prototype (mock-backed) — lazy so the canvas engine stays out of the main bundle.
@@ -97,7 +98,7 @@ const dashboardRestaurantRoutes: RouteObject[] = [
   { path: 'restaurant/refunds', element: <PaymentsTabRedirect tab="refunds" /> },
   { path: 'restaurant/settlements', element: <PaymentsTabRedirect tab="settlements" /> },
   { path: 'restaurant/billing', element: <BillingPage /> },
-  { path: 'restaurant/integrations', element: <IntegrationsPage /> },
+  // { path: 'restaurant/integrations', element: <IntegrationsPage /> },
   { path: 'restaurant/staffs', element: <StaffManagementSystem /> },
   { path: 'restaurant/staffs/all', element: <AllStaffPage /> },
   { path: 'restaurant/staffs/shifts', element: <ShiftManagerPage /> },
@@ -164,7 +165,7 @@ const hotelVendorRoutes: RouteObject[] = [
   { path: 'hotel/refunds', element: <PaymentsTabRedirect tab="refunds" /> },
   { path: 'hotel/settlements', element: <PaymentsTabRedirect tab="settlements" /> },
   { path: 'hotel/billing', element: <BillingPage /> },
-  { path: 'hotel/integrations', element: <IntegrationsPage /> },
+  // { path: 'hotel/integrations', element: <IntegrationsPage /> },
   { path: 'hotel/staffs', element: <StaffManagementSystem /> },
   { path: 'hotel/staffs/all', element: <AllStaffPage /> },
   { path: 'hotel/staffs/shifts', element: <ShiftManagerPage /> },
@@ -208,7 +209,7 @@ const clubVendorRoutes: RouteObject[] = [
   { path: 'club/refunds', element: <PaymentsTabRedirect tab="refunds" /> },
   { path: 'club/settlements', element: <PaymentsTabRedirect tab="settlements" /> },
   { path: 'club/billing', element: <BillingPage /> },
-  { path: 'club/integrations', element: <IntegrationsPage /> },
+  // { path: 'club/integrations', element: <IntegrationsPage /> },
   { path: 'club/staffs', element: <StaffManagementSystem /> },
   { path: 'club/staffs/all', element: <AllStaffPage /> },
   { path: 'club/staffs/shifts', element: <ShiftManagerPage /> },

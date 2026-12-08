@@ -4,6 +4,7 @@ import { LockBadge } from './LockBadge';
 import { isLocked, reservationsForUnit } from '../domain/reservations';
 import { unitDisplayName } from '../domain/unitDisplay';
 import type { InventoryBlueprint, PhysicalUnit, Reservation, Vertical } from '../domain/types';
+import { formatFullDate, formatWeekdayNumber } from '@/utils/dateTime';
 
 interface GrandTimelineProps {
   vertical: Vertical;
@@ -183,18 +184,13 @@ export function GrandTimeline({
                     : 'font-medium text-res-ink-muted hover:bg-res-surface hover:text-res-ink'
                 } ${!isActive && isToday ? 'ring-1 ring-res-brand' : ''}`}
               >
-                {day.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' })}
+                {formatWeekdayNumber(day)}
               </button>
             );
           })}
         </div>
         <p className="type-res-small w-full font-normal text-res-ink-muted">
-          {selected.toLocaleDateString(undefined, {
-            weekday: 'long',
-            month: 'long',
-            day: 'numeric',
-            year: 'numeric',
-          })}
+          {formatFullDate(selected)}
         </p>
       </div>
 

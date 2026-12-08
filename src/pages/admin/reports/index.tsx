@@ -36,6 +36,7 @@ import {
   exportVendorsDirect,
   getVendors,
 } from '@/services/admin.service';
+import { formatDate, formatDateRange } from '@/utils/dateTime';
 
 const extractArray = (p: unknown): any[] => {
   if (Array.isArray(p)) return p;
@@ -367,12 +368,9 @@ export default function Reports() {
                         <CalendarIcon className="mr-2 h-4 w-4" />
                         {dateRange?.from ? (
                           dateRange.to ? (
-                            <>
-                              {format(dateRange.from, 'MMM dd, y')} -{' '}
-                              {format(dateRange.to, 'MMM dd, y')}
-                            </>
+                            <>{formatDateRange(dateRange.from, dateRange.to)}</>
                           ) : (
-                            format(dateRange.from, 'MMM dd, y')
+                            formatDate(dateRange.from)
                           )
                         ) : (
                           <span>All dates</span>
@@ -493,7 +491,7 @@ export default function Reports() {
                 Date range:{' '}
                 <strong>
                   {dateRange?.from
-                    ? `${format(dateRange.from, 'MMM dd')} - ${format(dateRange.to || dateRange.from, 'MMM dd')}`
+                    ? formatDateRange(dateRange.from, dateRange.to || dateRange.from)
                     : 'All time'}
                 </strong>
               </span>

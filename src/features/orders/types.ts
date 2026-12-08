@@ -95,6 +95,10 @@ export interface OrderDto {
   rejectReason?: string | null;
   dispatchedAt?: string | null;
   deliveredAt?: string | null;
+  placedAt?: string | null;
+  readyAt?: string | null;
+  servedAt?: string | null;
+  closedAt?: string | null;
 }
 
 /** Phase 5: an in-stay order fulfilled by a linked outlet (not the hotel). */

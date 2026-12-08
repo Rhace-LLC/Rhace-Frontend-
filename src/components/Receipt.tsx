@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router';
 import SuccessGif from '@/public/images/success.gif';
 import { toast } from 'sonner';
 import type { ReservationData } from '@/types';
+import { formatFullDate } from '@/utils/dateTime';
 
 interface ReceiptProps {
   reservation?: ReservationData | null;
@@ -39,12 +40,6 @@ const Receipt = ({
       ? `₦${Number(price || 0).toLocaleString()}`
       : `${currency} ${Number(price || 0).toLocaleString()}`;
   const providerLabel = payment?.provider ? PROVIDER_LABELS[payment.provider] : null;
-  const formatDate = (dateStr: string | Date) =>
-    new Date(dateStr).toLocaleDateString('en-NG', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    });
 
   const handleViewBookings = () => {
     navigate('/bookings');
@@ -110,11 +105,11 @@ const Receipt = ({
             <div className="space-y-2">
               <div className="flex items-center gap-2 text-sm">
                 <Clock className="w-4 h-4 text-gray-400" />
-                <span>Check-in: {formatDate(reservation.checkInDate as Date)}</span>
+                <span>Check-in: {formatFullDate(reservation.checkInDate as Date)}</span>
               </div>
               <div className="flex items-center gap-2 text-sm">
                 <Clock className="w-4 h-4 text-gray-400" />
-                <span>Check-out: {formatDate(reservation.checkOutDate as Date)}</span>
+                <span>Check-out: {formatFullDate(reservation.checkOutDate as Date)}</span>
               </div>
             </div>
           </div>

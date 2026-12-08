@@ -9,6 +9,7 @@ import {
 
 import { cn } from '@/lib/utils';
 import { Button, ButtonVariants } from '@/components/ui/button';
+import { formatMonth } from '@/utils/dateTime';
 
 function Calendar({
   className,
@@ -36,7 +37,7 @@ function Calendar({
       )}
       captionLayout={captionLayout}
       formatters={{
-        formatMonthDropdown: (date) => date.toLocaleString('default', { month: 'short' }),
+        formatMonthDropdown: (date) => formatMonth(date),
         ...formatters,
       }}
       classNames={{

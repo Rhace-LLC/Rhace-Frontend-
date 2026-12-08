@@ -22,6 +22,14 @@ export interface StayFulfillment {
   scheduledFor: string;
 }
 
+/** Identity of a cart line: the same item at another time or outlet is its own line. */
+export const lineKey = (line: { itemId: string; vendorLink?: string; serviceStart?: string }) =>
+  `${line.vendorLink ?? 'hotel'}:${line.itemId}:${line.serviceStart ?? ''}`;
+
+/** Which menu item a line is, whatever time it was booked for. */
+export const priceKey = (itemId: string, vendorLink?: string) =>
+  `${vendorLink ?? 'hotel'}:${itemId}`;
+
 const cartKey = (stayId: string) => `rhace_stay_cart:${stayId}`;
 
 function loadCart(stayId: string): StayCartLine[] {
@@ -62,7 +70,7 @@ export function useStayCart(stayId: string | null) {
   }, [stayId, lines]);
 
   const addLine = useCallback((line: Omit<StayCartLine, 'key' | 'quantity'>, quantity = 1) => {
-    const key = `${line.vendorLink ?? 'hotel'}:${line.itemId}:${line.serviceStart ?? ''}`;
+    const key = lineKey(line);
     setLines((prev) => {
       const existing = prev.find((l) => l.key === key);
       if (existing) {
@@ -82,6 +90,23 @@ export function useStayCart(stayId: string | null) {
 
   const clear = useCallback(() => setLines([]), []);
 
+  /**
+   * A line remembers the price it was added at, and the cart outlives reloads.
+   * The hotel may since have changed it, and checkout charges the menu price.
+   */
+  const reprice = useCallback((prices: ReadonlyMap<string, number>) => {
+    setLines((prev) => {
+      let changed = false;
+      const next = prev.map((l) => {
+        const price = prices.get(priceKey(l.itemId, l.vendorLink));
+        if (price === undefined || price === l.price) return l;
+        changed = true;
+        return { ...l, price };
+      });
+      return changed ? next : prev;
+    });
+  }, []);
+
   const subtotal = lines.reduce((sum, l) => sum + l.price * l.quantity, 0);
   const hasOutletItems = lines.some((l) => Boolean(l.vendorLink));
 
@@ -90,6 +115,7 @@ export function useStayCart(stayId: string | null) {
     addLine,
     updateQty,
     clear,
+    reprice,
     subtotal,
     hasOutletItems,
     fulfillment,

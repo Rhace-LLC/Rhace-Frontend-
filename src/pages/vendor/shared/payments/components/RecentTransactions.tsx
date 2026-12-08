@@ -12,15 +12,7 @@ import {
   StatusPill,
 } from '../report/ui';
 import PaymentDetailsDialog from './PaymentDetailDialog';
-
-const when = (iso: string) =>
-  new Date(iso).toLocaleString('en-NG', {
-    day: 'numeric',
-    month: 'short',
-    hour: 'numeric',
-    minute: '2-digit',
-    timeZone: 'Africa/Lagos',
-  });
+import { formatWhen, LAGOS } from '@/utils/dateTime';
 
 /** The five latest payments in the range, with a link to the full ledger. */
 export function RecentTransactions({ params, allHref }: { params: ReportParams; allHref: string }) {
@@ -59,7 +51,9 @@ export function RecentTransactions({ params, allHref }: { params: ReportParams; 
                   <p className="type-res-small truncate font-semibold text-res-ink">
                     {row.customerName}
                   </p>
-                  <p className="type-res-caption text-res-ink-muted">{when(row.at)}</p>
+                  <p className="type-res-caption text-res-ink-muted">
+                    {formatWhen(row.at, { timeZone: LAGOS })}
+                  </p>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <ProviderBadge provider={row.provider} />

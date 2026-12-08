@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import type { RoomFormData } from './add-rooms';
+import { formatClock } from '@/utils/dateTime';
 
 interface CompleteData {
   roomTypes: RoomFormData[];
@@ -227,7 +228,7 @@ export default function HotelBookingInterface({
                     <div>
                       <label className="text-sm font-medium text-gray-500">Check-In Time</label>
                       <p className="text-sm text-gray-900 mt-1">
-                        {completeData.bookingPolicy.checkInTime}
+                        {formatClock(completeData.bookingPolicy.checkInTime)}
                       </p>
                     </div>
                     <div>

@@ -1,5 +1,7 @@
 import { useSearchParams } from 'react-router';
 import { getReturnedReference } from '@/lib/paymentReturn';
+import { CircleCheck } from 'lucide-react';
+import { CentredPage, EmptyState } from './ui';
 
 /**
  * Phase 6: where a desk-sent room-bill payment link returns. The guest may
@@ -10,15 +12,15 @@ const StayPaymentComplete = () => {
   const [params] = useSearchParams();
   const reference = getReturnedReference(params);
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center gap-3 p-6 text-center">
-      <p className="text-4xl">✅</p>
-      <h1 className="text-xl font-bold">Thank you</h1>
-      <p className="text-sm text-slate-500">
-        Your payment is being confirmed and will appear on your room bill shortly. You can close
-        this page.
-      </p>
-      {reference && <p className="font-mono text-xs text-slate-400">Reference: {reference}</p>}
-    </div>
+    <CentredPage>
+      <EmptyState icon={CircleCheck} title="Thank you">
+        <p>
+          Your payment is being confirmed and will appear on your room bill shortly. You can close
+          this page.
+        </p>
+        {reference && <p className="mt-2 font-mono text-xs">Reference: {reference}</p>}
+      </EmptyState>
+    </CentredPage>
   );
 };
 

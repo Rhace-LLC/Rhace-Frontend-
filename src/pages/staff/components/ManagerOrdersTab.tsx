@@ -18,6 +18,13 @@ import { staffService, type StaffMember } from '@/services/staff.service';
 import { PaymentStatusBadge } from '@/features/reservations';
 import { Modal } from '@/components/others/RhaceModal';
 import type { OrderDto, OrderItemType, OrderStatus } from '@/features/orders/types';
+import {
+  formatDayLabel,
+  formatDuration,
+  formatTime,
+  formatWhen,
+  parseDate,
+} from '@/utils/dateTime';
 
 const SOURCE_LABEL: Record<string, string> = {
   reservation: 'Pre-order',
@@ -97,37 +104,14 @@ const selectClass =
 const actionClass =
   'type-res-small cursor-pointer rounded-full bg-res-surface px-3.5 py-1.5 font-semibold text-res-ink transition-colors outline-none hover:text-res-brand focus-visible:ring-2 focus-visible:ring-res-brand';
 
-function formatPlacedAt(iso?: string): string {
-  if (!iso) return '—';
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '—';
-  return `${date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} · ${date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
-}
-
-/** “7:30 PM” — the reservation start, shown large on pre-order cards. */
-function formatStartTime(iso?: string | null): string {
-  if (!iso) return '—';
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '—';
-  return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-}
-
-/** “Fri, Oct 24” — the day the reservation starts. */
-function formatStartDay(iso?: string | null): string {
-  if (!iso) return '';
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-}
-
 /** “in 3h 20m” / “started 25m ago”, so staff can see how close service is. */
 function untilStart(iso?: string | null): string {
   if (!iso) return '';
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '';
+  const date = parseDate(iso);
+  if (!date) return '';
   const minutes = Math.round((date.getTime() - Date.now()) / 60000);
   const amount = Math.abs(minutes);
-  const label = amount >= 60 ? `${Math.floor(amount / 60)}h ${amount % 60}m` : `${amount}m`;
+  const label = formatDuration(amount);
   if (amount < 1) return 'starting now';
   return minutes > 0 ? `in ${label}` : `started ${label} ago`;
 }
@@ -243,10 +227,10 @@ function ReservationOrderCard({
             <CalendarClock className="h-3.5 w-3.5" /> Reservation starts
           </span>
           <span className="text-4xl leading-none font-bold tabular-nums">
-            {formatStartTime(order.reservationStart)}
+            {formatTime(order.reservationStart)}
           </span>
           <span className="type-res-small font-semibold text-res-ink-inverted/90">
-            {formatStartDay(order.reservationStart)}
+            {formatDayLabel(order.reservationStart)}
           </span>
           <span className="type-res-caption mt-1 self-start rounded-full bg-res-ink-inverted/15 px-2.5 py-1 font-semibold text-res-ink-inverted">
             {untilStart(order.reservationStart)}
@@ -700,7 +684,7 @@ export function ManagerOrdersTab() {
                           {order.reservationStart && (
                             <span className="type-res-caption mt-1 inline-flex items-center gap-1 rounded-full bg-res-brand px-2.5 py-1 font-semibold text-res-ink-inverted">
                               <CalendarClock className="h-3 w-3" />
-                              Reservation starts {formatStartTime(order.reservationStart)}
+                              Reservation starts {formatTime(order.reservationStart)}
                             </span>
                           )}
                         </td>
@@ -730,7 +714,7 @@ export function ManagerOrdersTab() {
                           )}
                         </td>
                         <td className="type-res-body px-4 py-3 font-normal whitespace-nowrap text-res-ink-muted">
-                          {formatPlacedAt(order.createdAt)}
+                          {formatWhen(order.createdAt)}
                         </td>
                         <td className="px-4 py-3">
                           <span
@@ -813,7 +797,7 @@ export function ManagerOrdersTab() {
               isOpen
               onClose={() => setSelected(null)}
               title={`${selected.guestName || 'Order'} · ${money(selected.total)}`}
-              subtitle={`${SOURCE_LABEL[selected.source] ?? selected.source} · ${formatPlacedAt(selected.createdAt)}`}
+              subtitle={`${SOURCE_LABEL[selected.source] ?? selected.source} · ${formatWhen(selected.createdAt)}`}
             >
               <div className="space-y-4">
                 {selected.reservationStart && (
@@ -823,12 +807,12 @@ export function ManagerOrdersTab() {
                         Reservation starts
                       </p>
                       <p className="text-3xl leading-tight font-bold tabular-nums">
-                        {formatStartTime(selected.reservationStart)}
+                        {formatTime(selected.reservationStart)}
                       </p>
                     </div>
                     <div className="text-right">
                       <p className="type-res-small font-semibold">
-                        {formatStartDay(selected.reservationStart)}
+                        {formatDayLabel(selected.reservationStart)}
                       </p>
                       <p className="type-res-caption text-res-ink-inverted/80">
                         {untilStart(selected.reservationStart)}

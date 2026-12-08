@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
 import { toast } from 'react-toastify';
 import {
@@ -31,8 +31,8 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Modal } from '@/components/others/RhaceModal';
-import { formatDate } from '@/utils/formatDate';
 import { staffService, type StaffMember, type StaffRole } from '@/services/staff.service';
+import { formatDate } from '@/utils/dateTime';
 
 const ROLE_OPTIONS: { value: StaffRole; label: string }[] = [
   { value: 'manager', label: 'Manager' },
@@ -144,10 +144,13 @@ function NativeSelect({
 export function AllStaffTab({
   onRefresh,
   vertical: verticalProp,
+  header,
 }: {
   onRefresh?: () => void;
   /** Venue vertical — defaults to the dashboard URL (vendor shell). */
   vertical?: VendorVertical;
+  /** The page header, given the page's main buttons for its right-hand side. */
+  header: (actions: ReactNode) => ReactNode;
 }) {
   const { pathname } = useLocation();
   const vertical = verticalProp ?? verticalFromPath(pathname);
@@ -335,9 +338,22 @@ export function AllStaffTab({
     { label: 'Suspended', value: stats.suspended, highlight: false },
   ];
 
+  const headerActions = (
+    <div className="flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        onClick={() => setShowInvite(true)}
+        className="type-res-small flex cursor-pointer items-center gap-1.5 rounded-full bg-res-brand px-5 py-2.5 font-semibold text-res-ink-inverted shadow-res-low transition-colors outline-none hover:bg-res-brand-hover focus-visible:ring-2 focus-visible:ring-res-brand"
+      >
+        <Plus className="h-3.5 w-3.5" /> Invite staff
+      </button>
+    </div>
+  );
+
   if (isLoading) {
     return (
       <div className="space-y-5">
+        {header(headerActions)}
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {[...Array(4)].map((_, i) => (
             <div key={i} className="rounded-res-md bg-res-card p-4 shadow-res-low">
@@ -353,6 +369,8 @@ export function AllStaffTab({
 
   return (
     <div className="space-y-5">
+      {header(headerActions)}
+
       {/* Metrics */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {statCards.map((card) => (
@@ -424,13 +442,6 @@ export function AllStaffTab({
                 <Download className="h-3.5 w-3.5" />
               )}
               Export
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowInvite(true)}
-              className="type-res-small flex cursor-pointer items-center gap-1.5 rounded-full bg-res-brand px-5 py-2.5 font-semibold text-res-ink-inverted shadow-res-low transition-colors outline-none hover:bg-res-brand-hover focus-visible:ring-2 focus-visible:ring-res-brand"
-            >
-              <Plus className="h-3.5 w-3.5" /> Invite staff
             </button>
           </div>
         </div>

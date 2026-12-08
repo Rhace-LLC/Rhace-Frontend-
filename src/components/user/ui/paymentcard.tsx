@@ -1,4 +1,5 @@
 import { ChevronRight } from 'lucide-react';
+import { formatDate, formatTime } from '@/utils/dateTime';
 
 interface Vendor {
   businessName?: string;
@@ -51,16 +52,9 @@ const PaymentCard = ({ payment, onViewDetails }: PaymentCardProps) => {
 
   const statusConfig = getStatusConfig(payment.status);
 
-  const formattedDate = new Date(payment.createdAt).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
+  const formattedDate = formatDate(payment.createdAt);
 
-  const formattedTime = new Date(payment.createdAt).toLocaleTimeString('en-US', {
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  const formattedTime = formatTime(payment.createdAt);
 
   const formattedAmount = payment.amountPaid.toLocaleString('en-NG', {
     minimumFractionDigits: 2,

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { Bell } from 'lucide-react';
 import { useVendorEvents } from '@/features/orders/realtime';
 import { notificationService, type AppNotification } from '@/services/notification.service';
+import { formatRelative, formatWhen, minutesSince } from '@/utils/dateTime';
 
 const POLL_MS = 45_000;
 
@@ -155,12 +156,9 @@ export function NotificationBell({ allHref }: { allHref: string }) {
                       </span>
                       {item.createdAt && (
                         <span className="type-res-small mt-0.5 block font-normal text-res-ink-muted">
-                          {new Date(item.createdAt).toLocaleString(undefined, {
-                            month: 'short',
-                            day: 'numeric',
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })}
+                          {minutesSince(item.createdAt) < 60
+                            ? formatRelative(item.createdAt)
+                            : formatWhen(item.createdAt)}
                         </span>
                       )}
                     </span>

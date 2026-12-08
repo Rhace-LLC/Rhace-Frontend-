@@ -30,6 +30,7 @@ import {
   type SettlementSide,
 } from '@/services/settlement.service';
 import { PAYOUT_METHOD_LABEL, day, errorMessage } from './shared';
+import { formatDateTime } from '@/utils/dateTime';
 
 const ROW_TYPE: Record<BatchRowDto['type'], string> = {
   due_to_partner: 'Order',
@@ -293,9 +294,7 @@ export function BatchDetail({
                     {c.body}
                   </p>
                 )}
-                <p className="type-res-caption text-res-ink-muted">
-                  {new Date(c.at).toLocaleString()}
-                </p>
+                <p className="type-res-caption text-res-ink-muted">{formatDateTime(c.at)}</p>
               </li>
             ))}
           </ol>

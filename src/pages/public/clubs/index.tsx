@@ -12,6 +12,7 @@ import { useEffect, useState } from 'react';
 import { userService } from '@/services/user.service';
 import StarRating from '@/components/ui/starrating';
 import UniversalLoader from '@/components/user/ui/LogoLoader';
+import { formatClockRange } from '@/utils/dateTime';
 
 const ClubPage = () => {
   const { id } = useParams();
@@ -83,7 +84,7 @@ const ClubPage = () => {
                   <span className="type-res-small flex items-center gap-1 text-res-ink-muted">
                     <span className="inline-block size-1 rounded-full bg-res-line" />
                     <Clock className="h-3.5 w-3.5" />
-                    {club.openingTime} – {club.closingTime}
+                    {formatClockRange(club.openingTime, club.closingTime)}
                   </span>
                 ) : null}
               </div>

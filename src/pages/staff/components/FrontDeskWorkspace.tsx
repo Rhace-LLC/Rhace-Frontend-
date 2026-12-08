@@ -27,6 +27,7 @@ import type { FloorPlanDto, FloorPlanLayoutDto, UnitReservationDto } from '@/typ
 import RoomGrid from './RoomGrid';
 import ServiceRequestsQueue from './ServiceRequestsQueue';
 import FolioPanel from './FolioPanel';
+import { formatLongDay, formatWhen } from '@/utils/dateTime';
 
 const startOfToday = () => {
   const d = new Date();
@@ -39,16 +40,6 @@ const endOfToday = () => {
   d.setHours(23, 59, 59, 999);
   return d.toISOString();
 };
-
-const when = (value?: string) =>
-  value
-    ? new Date(value).toLocaleString(undefined, {
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      })
-    : '—';
 
 /** Hotel plans first — the desk only works rooms. */
 const defaultPlanId = (plans: FloorPlanDto[]) =>
@@ -402,12 +393,7 @@ export default function FrontDeskWorkspace() {
             <ConciergeBell className="h-5 w-5 text-res-brand" /> Front desk
           </h1>
           <p className="type-res-body mt-1 font-normal text-res-ink-muted">
-            {new Date().toLocaleDateString(undefined, {
-              weekday: 'long',
-              day: 'numeric',
-              month: 'long',
-            })}{' '}
-            · arrivals, in-house rooms and room charges
+            {formatLongDay(new Date())} · arrivals, in-house rooms and room charges
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -466,7 +452,7 @@ export default function FrontDeskWorkspace() {
                     ) : null}
                   </p>
                   <p className="type-res-small font-normal text-res-ink-muted">
-                    In {when(r.start)} → out {when(r.end)}
+                    In {formatWhen(r.start)} → out {formatWhen(r.end)}
                     {r.paymentStatus ? ` · ${paymentLabel(r.paymentStatus)}` : ''}
                     {r.status === 'no_show' ? ' · no-show' : ''}
                   </p>

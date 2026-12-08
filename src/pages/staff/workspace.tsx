@@ -20,6 +20,7 @@ import FrontDeskWorkspace from './components/FrontDeskWorkspace';
 import HousekeepingWorkspace from './components/HousekeepingWorkspace';
 import ManagerWorkspace from './components/ManagerWorkspace';
 import MyStationsCard from './components/MyStationsCard';
+import { formatLongDay, formatRelative, minutesSince } from '@/utils/dateTime';
 
 /**
  * Stations that work a line-level ticket queue. Each one sees only the lines it
@@ -38,9 +39,6 @@ const STATIONS: Record<
     addOnAlert: true,
   },
 };
-
-const ageMinutes = (createdAt?: string) =>
-  createdAt ? Math.floor((Date.now() - new Date(createdAt).getTime()) / 60000) : 0;
 
 const ageColor = (minutes: number) => {
   if (minutes >= 20) return 'border-red-500 bg-red-50';
@@ -194,13 +192,7 @@ export default function StaffWorkspace() {
           <h1 className="text-2xl font-bold">
             {queueConfig?.title ?? `${staffRoleLabel(role)} Workspace`}
           </h1>
-          <p className="text-sm text-muted-foreground">
-            {new Date().toLocaleDateString(undefined, {
-              weekday: 'long',
-              day: 'numeric',
-              month: 'long',
-            })}
-          </p>
+          <p className="text-sm text-muted-foreground">{formatLongDay(new Date())}</p>
         </div>
         <Button variant="outline" size="sm" onClick={load}>
           <RefreshCw className="w-4 h-4 mr-1" /> Refresh
@@ -244,7 +236,7 @@ export default function StaffWorkspace() {
             ) : (
               <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
                 {activeOrders.map((order) => {
-                  const minutes = ageMinutes(order.createdAt);
+                  const minutes = minutesSince(order.createdAt);
                   const next = queueConfig.transitions[order.status];
                   return (
                     <div
@@ -260,7 +252,7 @@ export default function StaffWorkspace() {
                         </Badge>
                       </div>
                       <p className="mt-1 text-xs text-muted-foreground">
-                        {minutes} min · {order.lines?.length ?? 0} item(s)
+                        {formatRelative(order.createdAt)} · {order.lines?.length ?? 0} item(s)
                       </p>
                       {order.lines && order.lines.length > 0 && (
                         <ul className="mt-2 space-y-1 text-sm">

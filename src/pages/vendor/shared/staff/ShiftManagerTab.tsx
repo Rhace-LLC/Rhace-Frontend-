@@ -34,11 +34,7 @@ import {
   type StaffShiftDto,
 } from '@/services/staff.service';
 import type { InventoryBlueprintDto, PhysicalUnitDto } from '@/types';
-
-const toDateKey = (d: Date) => d.toISOString().slice(0, 10);
-
-const formatTime = (value?: string | null) =>
-  value ? new Date(value).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—';
+import { formatTime, todayKey } from '@/utils/dateTime';
 
 const staffName = (value: StaffShiftDto['staff']) => {
   if (typeof value === 'object' && value) return value.name || 'Staff';
@@ -49,6 +45,13 @@ const staffIdOf = (value: StaffShiftDto['staff']) =>
   typeof value === 'object' && value ? value._id : ((value as string) ?? '');
 
 const isOnShift = (ids: Set<string>, staff: StaffShiftDto['staff']) => ids.has(staffIdOf(staff));
+
+/** Mirrors the backend's `ASSIGNABLE_ROLES` (staffAssignment.service). */
+const ASSIGNABLE_ROLES: Record<'hotel' | 'club' | 'restaurant', string[]> = {
+  hotel: ['housekeeping', 'front_desk', 'manager'],
+  restaurant: ['waiter', 'manager', 'cashier'],
+  club: ['waiter', 'vip_host', 'bar_staff', 'bartender', 'manager'],
+};
 
 /** Which board action the dialog is performing. */
 interface BoardDialog {
@@ -71,7 +74,7 @@ export function ShiftManagerTab({
   const vertical = verticalProp ?? (vendorIsHotel ? 'hotel' : vendorIsClub ? 'club' : 'restaurant');
   const realtimeVendorId = vendor?._id ?? sessionStaff?.vendor;
 
-  const [date, setDate] = useState(toDateKey(new Date()));
+  const [date, setDate] = useState(todayKey());
   const [liveShifts, setLiveShifts] = useState<StaffShiftDto[]>([]);
   const [dayShifts, setDayShifts] = useState<StaffShiftDto[]>([]);
   const [groups, setGroups] = useState<StaffAssignmentGroupDto[]>([]);
@@ -137,7 +140,13 @@ export function ShiftManagerTab({
     onRefresh?.();
   };
 
-  const staffOptions = useMemo(() => staff.filter((s) => s.status !== 'suspended'), [staff]);
+  // Only roles the server accepts for this venue, the usual one first.
+  const staffOptions = useMemo(() => {
+    const roles = ASSIGNABLE_ROLES[vertical];
+    return staff
+      .filter((s) => s.status === 'active' && roles.includes(s.role))
+      .sort((a, b) => roles.indexOf(a.role) - roles.indexOf(b.role));
+  }, [staff, vertical]);
 
   const loadUnitsForBlueprint = useCallback(
     async (blueprintId: string) => {
@@ -265,7 +274,7 @@ export function ShiftManagerTab({
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#EAEAEA] p-6 space-y-6 text-[#111827] font-sans">
+      <div className="space-y-6">
         <div className="h-10 w-48 bg-[#F6F7F9] rounded-[12px] animate-pulse" />
         <div className="h-48 w-full bg-[#FFFFFF] rounded-[28px] animate-pulse shadow-[0px_4px_16px_0px_rgba(0,0,0,0.03)]" />
         <div className="h-64 w-full bg-[#FFFFFF] rounded-[28px] animate-pulse shadow-[0px_4px_16px_0px_rgba(0,0,0,0.03)]" />
@@ -629,6 +638,12 @@ export function ShiftManagerTab({
                   ? 'This unit has no owner yet. The first staff member becomes its lead.'
                   : 'Support slots assist the lead. Units hold at most a handful of staff.'}
             </p>
+            {staffOptions.length === 0 && (
+              <p className="text-sm text-amber-700">
+                No active {vertical === 'hotel' ? 'housekeeping' : 'waiting'} staff yet. Add them
+                under All staff first.
+              </p>
+            )}
             <Select value={dialogStaffId} onValueChange={setDialogStaffId}>
               <SelectTrigger>
                 <SelectValue placeholder="Choose a staff member…" />

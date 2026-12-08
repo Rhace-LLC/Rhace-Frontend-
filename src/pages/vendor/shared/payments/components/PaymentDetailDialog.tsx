@@ -13,6 +13,7 @@ import { formatMoney } from '@/utils/money';
 import { errorMessage, useTransaction } from '../report/queries';
 import { CardSkeleton, ErrorState, ProviderBadge, StatusPill } from '../report/ui';
 import { SOURCE_LABEL, methodLabel, titleCase } from '../report/labels';
+import { formatTimestamp, LAGOS } from '@/utils/dateTime';
 
 const FEE_BEARER_COPY: Record<string, string> = {
   vendor: 'You pay the full transaction fee.',
@@ -20,15 +21,6 @@ const FEE_BEARER_COPY: Record<string, string> = {
   customer: 'The customer pays the transaction fee.',
   platform: 'Rhace pays the transaction fee.',
 };
-
-const when = (iso: string | null | undefined) =>
-  iso
-    ? new Date(iso).toLocaleString('en-NG', {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-        timeZone: 'Africa/Lagos',
-      })
-    : '—';
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -59,7 +51,9 @@ export default function PaymentDetailsDialog({
       <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto max-sm:h-dvh max-sm:max-h-dvh max-sm:max-w-full max-sm:rounded-none">
         <DialogHeader>
           <DialogTitle>Payment {p ? `#${p.shortId}` : ''}</DialogTitle>
-          <DialogDescription>{p ? when(p.at) : 'Loading payment…'}</DialogDescription>
+          <DialogDescription>
+            {p ? formatTimestamp(p.at, { timeZone: LAGOS }) : 'Loading payment…'}
+          </DialogDescription>
         </DialogHeader>
 
         {query.isError ? (
@@ -160,8 +154,8 @@ export default function PaymentDetailsDialog({
                 <Field label="Provider reference">
                   <span className="font-mono">{p.reference ?? '—'}</span>
                 </Field>
-                <Field label="Started">{when(p.createdAt)}</Field>
-                <Field label="Paid">{when(p.paidAt)}</Field>
+                <Field label="Started">{formatTimestamp(p.createdAt, { timeZone: LAGOS })}</Field>
+                <Field label="Paid">{formatTimestamp(p.paidAt, { timeZone: LAGOS })}</Field>
                 {p.offline?.note && <Field label="Note">{p.offline.note}</Field>}
               </dl>
             </section>

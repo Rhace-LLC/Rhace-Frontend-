@@ -6,6 +6,7 @@ import { money as orderMoney } from '@/features/orders';
 import { PaymentStatusBadge, ReservationStatusBadge } from './ReservationBadges';
 import type { ReservationView } from '../types';
 import type { OrderDto } from '@/features/orders';
+import { formatDate } from '@/utils/dateTime';
 
 interface ReservationDrawerProps {
   open: boolean;
@@ -145,7 +146,7 @@ export function ReservationDrawer({
               >
                 <span>
                   {payment.paymentMode?.replace(/_/g, ' ') ?? 'payment'}
-                  {payment.paidAt ? ` · ${new Date(payment.paidAt).toLocaleDateString()}` : ''}
+                  {payment.paidAt ? ` · ${formatDate(payment.paidAt)}` : ''}
                 </span>
                 <span className="font-semibold text-res-ink">
                   {money(payment.amountPaid ?? payment.amount)}

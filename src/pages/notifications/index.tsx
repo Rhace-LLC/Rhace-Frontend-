@@ -23,6 +23,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { useVendorEvents } from '@/features/orders/realtime';
 import { notificationService, type AppNotification } from '@/services/notification.service';
+import { formatDayLabel, formatTime } from '@/utils/dateTime';
 
 const PAGE_SIZE = 20;
 
@@ -41,19 +42,7 @@ const FILTERS = [
 ] as const;
 type Filter = (typeof FILTERS)[number]['value'];
 
-function dayLabel(iso?: string): string {
-  if (!iso) return 'Earlier';
-  const d = new Date(iso);
-  const today = new Date();
-  const startOf = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
-  const diff = Math.round((startOf(today) - startOf(d)) / 86400000);
-  if (diff === 0) return 'Today';
-  if (diff === 1) return 'Yesterday';
-  return d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' });
-}
-
-const timeOf = (iso?: string) =>
-  iso ? new Date(iso).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '';
+const dayLabel = (iso?: string) => formatDayLabel(iso, { fallback: 'Earlier' });
 
 /**
  * Full notification feed for whoever is signed in (vendor, staff or guest):
@@ -245,7 +234,7 @@ export default function NotificationsPage() {
                               {item.message}
                             </span>
                             <span className="type-res-caption mt-1 flex items-center gap-1 text-res-ink-muted">
-                              {timeOf(item.createdAt)}
+                              {formatTime(item.createdAt, { fallback: '' })}
                               {item.link && (
                                 <>
                                   <span aria-hidden>·</span>

@@ -20,22 +20,10 @@ import {
   type SupportAction,
   type VendorTimelineDto,
 } from '@/services/billing.service';
+import { formatDate, formatMonthYear, LAGOS } from '@/utils/dateTime';
 
 const naira = (n?: number) =>
   `₦${Number(n || 0).toLocaleString('en-NG', { maximumFractionDigits: 0 })}`;
-const day = (v?: string | null) =>
-  v
-    ? new Date(v).toLocaleDateString('en-NG', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-        timeZone: 'Africa/Lagos',
-      })
-    : '—';
-const monthLabel = (key: string) => {
-  const [y, m] = key.split('-').map(Number);
-  return new Date(y, m - 1, 1).toLocaleDateString('en-NG', { month: 'short', year: 'numeric' });
-};
 const ageDays = (v?: string | null) =>
   v ? Math.floor((Date.now() - new Date(v).getTime()) / 86_400_000) : null;
 
@@ -217,7 +205,7 @@ const SubscriptionMonitor = () => {
                   const net = m.subscriptionIncome - m.forgoneTakeEstimate;
                   return (
                     <tr key={m.month} className="border-t">
-                      <td className="px-4 py-2.5 whitespace-nowrap">{monthLabel(m.month)}</td>
+                      <td className="px-4 py-2.5 whitespace-nowrap">{formatMonthYear(m.month)}</td>
                       <td className="px-4 py-2.5">
                         {naira(m.subscriptionIncome)}
                         {m.invoicesPaid > 0 && (
@@ -304,8 +292,11 @@ const SubscriptionMonitor = () => {
                 >
                   <span className="font-medium">{a.businessName || a.vendorId}</span>
                   <span className="text-muted-foreground">
-                    {STATUS_LABEL[a.status] ?? a.status} · period ended {day(a.currentPeriodEnd)}
-                    {a.graceUntil ? ` · grace to ${day(a.graceUntil)}` : ''}
+                    {STATUS_LABEL[a.status] ?? a.status} · period ended{' '}
+                    {formatDate(a.currentPeriodEnd, { timeZone: LAGOS })}
+                    {a.graceUntil
+                      ? ` · grace to ${formatDate(a.graceUntil, { timeZone: LAGOS })}`
+                      : ''}
                   </span>
                 </button>
               ))}
@@ -386,8 +377,8 @@ const SubscriptionMonitor = () => {
                     </td>
                     <td className="px-5 py-3 whitespace-nowrap">
                       {inv.periodStart
-                        ? `${day(inv.periodStart)} – ${day(inv.periodEnd)}`
-                        : `due ${day(inv.dueDate)}`}
+                        ? `${formatDate(inv.periodStart, { timeZone: LAGOS })} – ${formatDate(inv.periodEnd, { timeZone: LAGOS })}`
+                        : `due ${formatDate(inv.dueDate, { timeZone: LAGOS })}`}
                     </td>
                     <td className="px-5 py-3">{ageDays(inv.createdAt) ?? '—'}d</td>
                   </tr>
@@ -516,8 +507,12 @@ const VendorTimelineDialog = ({
               />
               <Tile
                 label="Paid until"
-                value={day(billing?.currentPeriodEnd)}
-                hint={billing?.graceUntil ? `Grace to ${day(billing.graceUntil)}` : undefined}
+                value={formatDate(billing?.currentPeriodEnd, { timeZone: LAGOS })}
+                hint={
+                  billing?.graceUntil
+                    ? `Grace to ${formatDate(billing.graceUntil, { timeZone: LAGOS })}`
+                    : undefined
+                }
               />
               <Tile
                 label="Credit"
@@ -561,10 +556,12 @@ const VendorTimelineDialog = ({
                           : naira(r.amountReceived)}
                       </td>
                       <td className="px-3 py-2 whitespace-nowrap">
-                        {r.periodStart ? `${day(r.periodStart)} – ${day(r.periodEnd)}` : '—'}
+                        {r.periodStart
+                          ? `${formatDate(r.periodStart, { timeZone: LAGOS })} – ${formatDate(r.periodEnd, { timeZone: LAGOS })}`
+                          : '—'}
                       </td>
                       <td className="px-3 py-2 whitespace-nowrap">
-                        {day(r.confirmedAt)}
+                        {formatDate(r.confirmedAt, { timeZone: LAGOS })}
                         {r.confirmedBy && <p className="text-xs text-muted-foreground">manual</p>}
                       </td>
                     </tr>

@@ -63,6 +63,13 @@ import {
 import { useWebSocket } from '@/contexts/WebSocketContext';
 import { toast } from 'react-toastify';
 import { ConfirmationDialog } from '@/components/ConfirmationDialog';
+import {
+  formatClock,
+  formatDate,
+  formatRelative,
+  formatTimestamp,
+  todayKey,
+} from '@/utils/dateTime';
 
 const extractArray = (p) => {
   if (Array.isArray(p)) return p;
@@ -379,7 +386,7 @@ export default function UserManagement() {
         const url = window.URL.createObjectURL(response.data);
         const link = document.createElement('a');
         link.href = url;
-        link.setAttribute('download', `users-export-${new Date().toISOString().split('T')[0]}.csv`);
+        link.setAttribute('download', `users-export-${todayKey()}.csv`);
         document.body.appendChild(link);
         link.click();
         link.remove();
@@ -910,11 +917,9 @@ export default function UserManagement() {
                       </td>
                       <td className="p-4">
                         <div className="text-sm text-gray-600">
-                          {user.lastActiveAt
-                            ? new Date(user.lastActiveAt).toLocaleDateString()
-                            : user.updatedAt
-                              ? new Date(user.updatedAt).toLocaleDateString()
-                              : 'Never'}
+                          {formatRelative(user.lastActiveAt || user.updatedAt, {
+                            fallback: 'Never',
+                          })}
                         </div>
                       </td>
                       <td className="p-4">
@@ -1199,9 +1204,7 @@ export default function UserManagement() {
                 <div className="col-span-2">
                   <Label className="text-sm font-medium text-gray-500">Last Active</Label>
                   <p className="text-gray-900">
-                    {userDetails.lastActiveAt
-                      ? new Date(userDetails.lastActiveAt).toLocaleString()
-                      : 'Never'}
+                    {formatTimestamp(userDetails.lastActiveAt, { fallback: 'Never' })}
                   </p>
                 </div>
               </div>
@@ -1252,9 +1255,11 @@ export default function UserManagement() {
                         <div className="text-sm text-gray-600 space-y-1">
                           <p>
                             Date:{' '}
-                            {reservation.date || reservation.checkInDate || reservation.createdAt}
+                            {formatDate(
+                              reservation.date || reservation.checkInDate || reservation.createdAt
+                            )}
                           </p>
-                          <p>Time: {reservation.time || reservation.checkInTime}</p>
+                          <p>Time: {formatClock(reservation.time || reservation.checkInTime)}</p>
                           <p>Guests: {reservation.guests}</p>
                           <p>Status: {reservation.status || reservation.reservationStatus}</p>
                         </div>
@@ -1362,7 +1367,7 @@ export default function UserManagement() {
                 <div>
                   <Label className="text-sm font-medium text-gray-500">Time</Label>
                   <p className="text-gray-900">
-                    {reservationDetails.time || reservationDetails.checkInTime}
+                    {formatClock(reservationDetails.time || reservationDetails.checkInTime)}
                   </p>
                 </div>
                 <div>
@@ -1468,17 +1473,13 @@ export default function UserManagement() {
                 <div>
                   <Label className="text-sm font-medium text-gray-500">Created At</Label>
                   <p className="text-gray-900">
-                    {reservationDetails.createdAt
-                      ? new Date(reservationDetails.createdAt).toLocaleString()
-                      : 'N/A'}
+                    {formatTimestamp(reservationDetails.createdAt, { fallback: 'N/A' })}
                   </p>
                 </div>
                 <div>
                   <Label className="text-sm font-medium text-gray-500">Last Updated</Label>
                   <p className="text-gray-900">
-                    {reservationDetails.updatedAt
-                      ? new Date(reservationDetails.updatedAt).toLocaleString()
-                      : 'N/A'}
+                    {formatTimestamp(reservationDetails.updatedAt, { fallback: 'N/A' })}
                   </p>
                 </div>
               </div>

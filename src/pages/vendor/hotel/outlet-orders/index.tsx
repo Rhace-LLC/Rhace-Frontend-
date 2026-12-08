@@ -24,6 +24,7 @@ import { useOrderRealtime } from '@/features/orders/realtime';
 import { money } from '@/features/orders/money';
 import { isLinkedStayOrder, ORDER_STATUS_TEXT, type OrderDto } from '@/features/orders/types';
 import { vendorLinkApi, type VendorLinkDto } from '@/services/vendorlink.service';
+import { formatTime, formatWhen } from '@/utils/dateTime';
 
 const STATUS_CONFIG: Record<string, { label: string; bg: string; text: string; border: string }> = {
   awaiting_confirmation: {
@@ -94,14 +95,6 @@ const VIEWS = [
 ] as const;
 
 const POLL_MS = 30_000;
-
-function time(iso?: string | null): string {
-  if (!iso) return '—';
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime())
-    ? '—'
-    : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-}
 
 export default function HotelOutletOrdersPage() {
   const [view, setView] = useState<(typeof VIEWS)[number]['key']>('live');
@@ -301,11 +294,11 @@ export default function HotelOutletOrdersPage() {
                     <p className="type-res-small text-res-ink-muted mt-1">
                       #{order._id.slice(-6).toUpperCase()} ·
                       {order.fulfillment?.locationLabel || order.guestName || 'Guest'} · placed{' '}
-                      {time(order.createdAt)}
-                      {order.acceptedAt ? ` · accepted ${time(order.acceptedAt)}` : ''}
-                      {order.deliveredAt ? ` · delivered ${time(order.deliveredAt)}` : ''}
+                      {formatWhen(order.createdAt, { inline: true })}
+                      {order.acceptedAt ? ` · accepted ${formatTime(order.acceptedAt)}` : ''}
+                      {order.deliveredAt ? ` · delivered ${formatTime(order.deliveredAt)}` : ''}
                       {order.fulfillment?.scheduledFor
-                        ? ` · scheduled ${time(order.fulfillment.scheduledFor)}`
+                        ? ` · scheduled ${formatWhen(order.fulfillment.scheduledFor, { inline: true })}`
                         : ''}
                     </p>
                     {order.rejectReason && (

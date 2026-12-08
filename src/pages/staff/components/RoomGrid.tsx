@@ -3,16 +3,11 @@ import { BedDouble, LogIn, LogOut, Receipt, Wrench } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ROOM_STATUS, roomStatusMeta } from './roomStatus';
 import type { PhysicalUnitDto, UnitReservationDto } from '@/types';
+import { formatDateRange } from '@/utils/dateTime';
 
 /** Natural room ordering so 101 < 102 < 1001. */
 const byLabel = (a: PhysicalUnitDto, b: PhysicalUnitDto) =>
   a.label.localeCompare(b.label, undefined, { numeric: true, sensitivity: 'base' });
-
-const nightRange = (r: UnitReservationDto) => {
-  const start = r.start ? new Date(r.start).toLocaleDateString() : '';
-  const end = r.end ? new Date(r.end).toLocaleDateString() : '';
-  return start && end ? `${start} → ${end}` : start || end;
-};
 
 interface RoomGridProps {
   units: PhysicalUnitDto[];
@@ -119,7 +114,7 @@ export default function RoomGrid({
                     </p>
                     {res && (
                       <p className="type-res-small font-normal text-res-ink-muted">
-                        {nightRange(res)}
+                        {formatDateRange(res.start, res.end)}
                       </p>
                     )}
                   </div>

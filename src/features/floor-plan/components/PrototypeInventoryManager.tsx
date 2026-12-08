@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { Armchair, BedDouble, Eye, Pencil, Plus } from 'lucide-react';
@@ -13,6 +13,8 @@ import { formatBlueprintPricing, getBlueprintPricing } from '../domain/pricing';
 
 interface PrototypeInventoryManagerProps {
   plugin: VerticalPlugin;
+  /** Extra buttons shown beside "Add" in the list header. */
+  actions?: ReactNode;
 }
 
 const CONFIG_LABEL: Record<Vertical, string> = {
@@ -27,7 +29,7 @@ const KIND_PLURAL: Record<Vertical, string> = {
   restaurant: 'table types',
 };
 
-export function PrototypeInventoryManager({ plugin }: PrototypeInventoryManagerProps) {
+export function PrototypeInventoryManager({ plugin, actions }: PrototypeInventoryManagerProps) {
   const vertical = plugin.id as Vertical;
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -66,12 +68,15 @@ export function PrototypeInventoryManager({ plugin }: PrototypeInventoryManagerP
               house rules.
             </p>
           </div>
-          <button
-            onClick={() => setModal({ open: true, initial: null })}
-            className="type-res-body flex cursor-pointer items-center gap-1.5 rounded-full bg-res-brand px-5 py-2.5 font-semibold text-res-ink-inverted shadow-res-low transition-colors outline-none hover:bg-res-brand-hover focus-visible:ring-2 focus-visible:ring-res-brand"
-          >
-            <Plus size={15} /> Add {CONFIG_LABEL[vertical].toLowerCase()}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {actions}
+            <button
+              onClick={() => setModal({ open: true, initial: null })}
+              className="type-res-body flex cursor-pointer items-center gap-1.5 rounded-full bg-res-brand px-5 py-2.5 font-semibold text-res-ink-inverted shadow-res-low transition-colors outline-none hover:bg-res-brand-hover focus-visible:ring-2 focus-visible:ring-res-brand"
+            >
+              <Plus size={15} /> Add {CONFIG_LABEL[vertical].toLowerCase()}
+            </button>
+          </div>
         </div>
 
         {query.isLoading ? (

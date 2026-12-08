@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import {
   Activity as ActivityIcon,
@@ -9,8 +9,15 @@ import {
   User,
 } from 'lucide-react';
 import { staffService, type StaffActivityDto, type StaffMember } from '@/services/staff.service';
-
-const toDateKey = (d: Date) => d.toISOString().slice(0, 10);
+import {
+  formatDateRange,
+  formatDayLabel,
+  formatTime,
+  LAGOS,
+  parseDate,
+  toDateKey,
+  todayKey,
+} from '@/utils/dateTime';
 
 /* ── Plain-word helpers (vocabulary standard: no codes, ids or raw keys) ── */
 
@@ -39,17 +46,8 @@ const STATE_WORDS: Record<string, string> = {
 const stateWord = (state?: unknown) =>
   typeof state === 'string' && state ? (STATE_WORDS[state] ?? prettyWords(state)) : undefined;
 
-const fmtDay = (value?: unknown): string | undefined => {
-  if (typeof value !== 'string' || !value) return undefined;
-  const day = new Date(value.length === 10 ? `${value}T12:00:00` : value);
-  if (Number.isNaN(day.getTime())) return undefined;
-  const today = toDateKey(new Date());
-  const yesterday = toDateKey(new Date(Date.now() - 86400000));
-  const key = toDateKey(new Date(day.getTime() + day.getTimezoneOffset() * 60000));
-  if (key === today) return 'Today';
-  if (key === yesterday) return 'Yesterday';
-  return day.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-};
+const fmtDay = (value?: unknown): string | undefined =>
+  typeof value === 'string' && parseDate(value) ? formatDayLabel(value) : undefined;
 
 const fmtMinutes = (value?: unknown): string | undefined => {
   if (typeof value !== 'number' || value < 0) return undefined;
@@ -97,7 +95,7 @@ const coveringOf = (meta: Record<string, unknown>): string | undefined => {
 
 const kindOf = (meta: Record<string, unknown>, entity?: string): 'Room' | 'Table' => {
   const type = typeof meta.type === 'string' ? meta.type : entity;
-  return type === 'room' ? 'Room' : 'Table';
+  return typeof type === 'string' && type.toLowerCase() === 'room' ? 'Room' : 'Table';
 };
 
 /** Prefix the kind unless the label already carries it ("Room A1", not "Room Room A1"). */
@@ -147,7 +145,10 @@ export function describeActivity(entry: StaffActivityDto): ActivityStory {
           ? 'Assigned by management'
           : !claimed && meta.actorRole === 'admin'
             ? 'Assigned by an admin'
-            : undefined,
+            : // Only managers can assign among staff.
+              !claimed && meta.actorRole === 'staff'
+              ? 'Assigned by a manager'
+              : undefined,
       ].filter(Boolean) as string[];
       return { title: claimed ? `${kind} claimed` : `${kind} assigned`, lines };
     }
@@ -178,6 +179,9 @@ export function describeActivity(entry: StaffActivityDto): ActivityStory {
 
     case 'clock_out': {
       const lines = [
+        meta.autoClosed && meta.maxShiftHours
+          ? `Clocked out automatically at the ${meta.maxShiftHours}-hour limit`
+          : undefined,
         fmtMinutes(meta.minutesWorked) ? `Worked ${fmtMinutes(meta.minutesWorked)}` : undefined,
         typeof meta.shiftsClosed === 'number' && meta.shiftsClosed > 1
           ? `${meta.shiftsClosed} shifts closed`
@@ -279,8 +283,14 @@ function orderLines(meta: Record<string, unknown>): string[] {
 const activityName = (value: StaffActivityDto['staff'], fallback?: string) =>
   typeof value === 'object' && value ? value.name || 'Staff' : fallback || 'Staff';
 
+const PAGE = 200;
+const weekAgoKey = () => toDateKey(new Date(Date.now() - 6 * 24 * 60 * 60 * 1000), LAGOS);
+
 export function ActivityTab({ onRefresh }: { onRefresh?: () => void }) {
-  const [date, setDate] = useState(toDateKey(new Date()));
+  const [from, setFrom] = useState(weekAgoKey);
+  const [to, setTo] = useState(todayKey);
+  const [limit, setLimit] = useState(PAGE);
+  const [total, setTotal] = useState(0);
   const [staffId, setStaffId] = useState('all');
   const [staff, setStaff] = useState<StaffMember[]>([]);
   const [activity, setActivity] = useState<StaffActivityDto[]>([]);
@@ -291,11 +301,13 @@ export function ActivityTab({ onRefresh }: { onRefresh?: () => void }) {
     try {
       setIsFetching(true);
       const res = await staffService.getActivity({
-        date,
+        from,
+        to,
         staffId: staffId === 'all' ? undefined : staffId,
-        limit: 200,
+        limit,
       });
       setActivity(res.docs || []);
+      setTotal(res.total ?? 0);
     } catch (error) {
       console.error(error);
       toast.error('Failed to load activity');
@@ -303,7 +315,7 @@ export function ActivityTab({ onRefresh }: { onRefresh?: () => void }) {
       setIsFetching(false);
       setIsLoading(false);
     }
-  }, [date, staffId]);
+  }, [from, to, staffId, limit]);
 
   useEffect(() => {
     staffService
@@ -315,6 +327,19 @@ export function ActivityTab({ onRefresh }: { onRefresh?: () => void }) {
   useEffect(() => {
     load();
   }, [load]);
+
+  /** Keeps the range the right way round: moving one end drags the other. */
+  const pickDate = (end: 'From' | 'To', value: string) => {
+    if (!value) return;
+    if (end === 'From') {
+      setFrom(value);
+      if (value > to) setTo(value);
+    } else {
+      setTo(value);
+      if (value < from) setFrom(value);
+    }
+    setLimit(PAGE);
+  };
 
   const handleRefresh = () => {
     load();
@@ -335,16 +360,26 @@ export function ActivityTab({ onRefresh }: { onRefresh?: () => void }) {
       {/* Filters */}
       <section className="rounded-res-lg bg-res-card p-4 shadow-res-low md:p-5">
         <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
-          <label className="flex items-center gap-2 rounded-full bg-res-surface px-4 py-2.5 sm:w-56">
-            <CalendarDays className="h-4 w-4 shrink-0 text-res-ink-muted" />
-            <input
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              aria-label="Activity date"
-              className="type-res-body w-full bg-transparent font-normal text-res-ink outline-none"
-            />
-          </label>
+          {(
+            [
+              ['From', from],
+              ['To', to],
+            ] as const
+          ).map(([label, value]) => (
+            <label
+              key={label}
+              className="flex items-center gap-2 rounded-full bg-res-surface px-4 py-2.5 sm:w-52"
+            >
+              <CalendarDays className="h-4 w-4 shrink-0 text-res-ink-muted" />
+              <span className="type-res-small font-semibold text-res-ink-muted">{label}</span>
+              <input
+                type="date"
+                value={value}
+                onChange={(e) => pickDate(label, e.target.value)}
+                className="type-res-body w-full bg-transparent font-normal text-res-ink outline-none"
+              />
+            </label>
+          ))}
           <span className="relative inline-flex items-center sm:w-56">
             <User className="pointer-events-none absolute left-4 h-4 w-4 text-res-ink-muted" />
             <select
@@ -381,11 +416,7 @@ export function ActivityTab({ onRefresh }: { onRefresh?: () => void }) {
       {/* Feed */}
       <section className="rounded-res-lg bg-res-card p-4 shadow-res-low md:p-5">
         <h2 className="type-res-h3 text-res-ink">
-          Activity ·{' '}
-          {new Date(`${date}T12:00:00`).toLocaleDateString(undefined, {
-            month: 'short',
-            day: 'numeric',
-          })}
+          Activity · {from === to ? formatDayLabel(from) : formatDateRange(from, to)}
         </h2>
         <p className="type-res-small mt-0.5 font-normal text-res-ink-muted">
           What the team did, in plain words.
@@ -396,43 +427,61 @@ export function ActivityTab({ onRefresh }: { onRefresh?: () => void }) {
             <div className="rounded-res-md bg-res-surface px-6 py-12 text-center">
               <p className="type-res-h3 text-res-ink">Nothing recorded</p>
               <p className="type-res-small mx-auto mt-1 max-w-xs font-normal text-res-ink-muted">
-                No team events on this day. Pick another date or member.
+                No team events in these dates. Pick other dates or another member.
               </p>
             </div>
           ) : (
             <ul className="relative space-y-2.5 pl-5 before:absolute before:top-2 before:bottom-2 before:left-[5px] before:w-0.5 before:rounded-full before:bg-res-line">
-              {activity.map((entry) => {
+              {activity.map((entry, index) => {
                 const story = describeActivity(entry);
+                // Newest first: a day heading wherever the venue's day changes.
+                const day = toDateKey(new Date(entry.at), LAGOS);
+                const newDay =
+                  index === 0 || day !== toDateKey(new Date(activity[index - 1].at), LAGOS);
                 return (
-                  <li key={entry._id} className="relative">
-                    <span className="absolute top-4 -left-5 h-2.5 w-2.5 rounded-full bg-res-brand ring-4 ring-res-card" />
-                    <div className="rounded-res-md border border-res-line bg-res-card p-3.5 shadow-res-low">
-                      <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <p className="type-res-body font-semibold text-res-ink">
-                          {story.title}{' '}
-                          <span className="font-normal text-res-ink-muted">
-                            · {activityName(entry.staff, entry.staffName)}
+                  <Fragment key={entry._id}>
+                    {newDay && (
+                      <li className="type-res-small pt-2 font-semibold text-res-ink">
+                        {formatDayLabel(day)}
+                      </li>
+                    )}
+                    <li className="relative">
+                      <span className="absolute top-4 -left-5 h-2.5 w-2.5 rounded-full bg-res-brand ring-4 ring-res-card" />
+                      <div className="rounded-res-md border border-res-line bg-res-card p-3.5 shadow-res-low">
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                          <p className="type-res-body font-semibold text-res-ink">
+                            {story.title}{' '}
+                            <span className="font-normal text-res-ink-muted">
+                              · {activityName(entry.staff, entry.staffName)}
+                            </span>
+                          </p>
+                          <span className="type-res-small shrink-0 font-medium text-res-ink-muted tabular-nums">
+                            {formatTime(entry.at)}
                           </span>
-                        </p>
-                        <span className="type-res-small shrink-0 font-medium text-res-ink-muted tabular-nums">
-                          {new Date(entry.at).toLocaleTimeString([], {
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })}
-                        </span>
+                        </div>
+                        {story.lines.length > 0 && (
+                          <ul className="type-res-small mt-1.5 space-y-0.5 font-normal text-res-ink-muted">
+                            {story.lines.map((line, i) => (
+                              <li key={i}>{line}</li>
+                            ))}
+                          </ul>
+                        )}
                       </div>
-                      {story.lines.length > 0 && (
-                        <ul className="type-res-small mt-1.5 space-y-0.5 font-normal text-res-ink-muted">
-                          {story.lines.map((line, i) => (
-                            <li key={i}>{line}</li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
-                  </li>
+                    </li>
+                  </Fragment>
                 );
               })}
             </ul>
+          )}
+          {total > activity.length && (
+            <button
+              type="button"
+              onClick={() => setLimit((current) => current + PAGE)}
+              disabled={isFetching}
+              className="type-res-small mt-3 w-full cursor-pointer rounded-full bg-res-surface px-4 py-2.5 font-semibold text-res-ink hover:text-res-brand focus-visible:ring-2 focus-visible:ring-res-brand disabled:opacity-50"
+            >
+              Show older ({total - activity.length} more)
+            </button>
           )}
         </div>
       </section>

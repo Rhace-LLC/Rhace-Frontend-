@@ -17,14 +17,13 @@ import {
 } from '@/services/staff.service';
 import type { FloorPlanDto, FloorPlanLayoutDto, PhysicalUnitDto } from '@/types';
 import type { StaffShiftDto } from '@/services/staff.service';
+import { todayKey } from '@/utils/dateTime';
 
 /** Outlet context shared by the staff layout (clock-in gating, plan §6.2). */
 interface StaffOutletContext {
   shift: StaffShiftDto | null;
   reloadShift: () => Promise<void>;
 }
-
-const todayKey = () => new Date().toISOString().slice(0, 10);
 
 /**
  * The floor plan that holds this vertical's roster units: the hotel plan for

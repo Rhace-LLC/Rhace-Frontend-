@@ -31,8 +31,7 @@ import type {
 import BoothMap from './BoothMap';
 import MyStationsCard from './MyStationsCard';
 import { boothSpend, clubStateMeta, minimumSpendFor, spendPct } from '../club';
-
-const todayKey = () => new Date().toISOString().slice(0, 10);
+import { formatTime, todayKey } from '@/utils/dateTime';
 
 /** Orders still on the floor — a cancelled bill never counts toward the target. */
 const OPEN_STATUSES = new Set([
@@ -50,9 +49,6 @@ const defaultPlanId = (plans: FloorPlanDto[]) =>
 
 const apiMessage = (error: unknown) =>
   (error as { response?: { data?: { message?: string } } })?.response?.data?.message;
-
-const formatTime = (value?: string | null) =>
-  value ? new Date(value).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
 
 /** A counter tile for the host KPIs. */
 function Stat({

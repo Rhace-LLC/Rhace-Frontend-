@@ -47,6 +47,7 @@ import { toast } from 'sonner';
 import { paymentService } from '@/services/payment.service';
 import PaymentStatCard from '@/pages/admin/payments/components/PaymentStatCart';
 import AdminEarningTrends from '@/pages/admin/payments/components/AdminEarningTrends';
+import { formatClock, formatDate, formatMonthYear, todayKey } from '@/utils/dateTime';
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -322,7 +323,7 @@ export default function Dashboard() {
     };
 
     const handleReservationCreated = (reservation: any) => {
-      const today = new Date().toISOString().split('T')[0];
+      const today = todayKey();
       if (reservation.date === today || reservation.checkInDate === today) {
         fetchTodaysReservations();
       }
@@ -415,25 +416,14 @@ export default function Dashboard() {
     };
   }, [subscribe, unsubscribe]);
 
-  const months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
   const trendList = Array.isArray(revenueTrends) ? revenueTrends : [];
   const chartData = trendList.map((r: any) => ({
-    label:
-      months[(r._id?.month ?? r.month ?? 1) - 1] +
-      ` ${r._id?.year ?? r.year ?? new Date().getFullYear()}`,
+    label: formatMonthYear(
+      new Date(
+        r._id?.year ?? r.year ?? new Date().getFullYear(),
+        (r._id?.month ?? r.month ?? 1) - 1
+      )
+    ),
     value: Number(r.total ?? r.totalRevenue ?? r.revenue ?? 0),
   }));
   const recent = chartData.slice(-8);
@@ -520,13 +510,6 @@ export default function Dashboard() {
               </div>
             </div>
           </div>
-          <button
-            type="button"
-            className="type-res-small inline-flex cursor-pointer items-center gap-1 rounded-full bg-res-surface px-4 py-2 font-semibold text-res-ink transition-colors outline-none hover:text-res-brand focus-visible:ring-2 focus-visible:ring-res-brand"
-            onClick={() => navigate('/dashboard/admin/reservations')}
-          >
-            View All <ExternalLink className="w-3 h-3 ml-1" />
-          </button>
         </CardHeader>
         <CardContent className="px-6 pb-6">
           <div className="space-y-4">
@@ -562,8 +545,10 @@ export default function Dashboard() {
                       </div>
                     </div>
                     <div className="text-right hidden sm:block">
-                      <p className="type-res-small font-medium text-res-ink">{res.date}</p>
-                      <p className="type-res-small text-res-ink-muted">{res.time}</p>
+                      <p className="type-res-small font-medium text-res-ink">
+                        {formatDate(res.date, { fallback: '' })}
+                      </p>
+                      <p className="type-res-small text-res-ink-muted">{formatClock(res.time)}</p>
                     </div>
                     <div className="hidden md:block">
                       <p className="type-res-small font-medium text-res-ink">{res.venue}</p>

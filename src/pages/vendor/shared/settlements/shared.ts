@@ -1,3 +1,4 @@
+import { formatDate, toDateKey, LAGOS } from '@/utils/dateTime';
 import type { PillTone } from '@/components/dashboard/res-ui';
 import type { BatchStatus, SettlementBatchDto } from '@/services/settlement.service';
 
@@ -19,11 +20,11 @@ export interface BatchesData {
   unbatched: Array<{ vendorLink: string; net: number; rows: number }>;
 }
 
-export const day = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' });
+/** Settlement dates in the short form used across these screens. */
+export const day = (iso: string) => formatDate(iso);
 
 export const isoDay = (offsetDays = 0) =>
-  new Date(Date.now() + offsetDays * 86400000).toISOString().slice(0, 10);
+  toDateKey(new Date(Date.now() + offsetDays * 86400000), LAGOS);
 
 export const errorMessage = (e: unknown, fallback: string) =>
   (e as { response?: { data?: { message?: string } } })?.response?.data?.message || fallback;

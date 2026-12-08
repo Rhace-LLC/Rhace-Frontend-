@@ -1,6 +1,10 @@
 import { useState } from 'react';
+import { KeyRound } from 'lucide-react';
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
 import { guestStayApi, type ChallengeResult, type ResolvedRoom } from '@/services/stay.service';
+import { cn } from '@/lib/utils';
+import * as styles from './styles';
+import { CentredPage } from './ui';
 
 interface Props {
   room: ResolvedRoom | null;
@@ -41,75 +45,95 @@ const StayChallenge = ({ room, roomToken, onVerified }: Props) => {
   };
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-5 p-6">
-      <div className="text-center">
-        <p className="text-xs font-semibold tracking-widest text-slate-400 uppercase">
+    <CentredPage>
+      <div className="rounded-res-lg bg-res-brand p-6 text-center text-white">
+        <span className="mx-auto mb-3 flex size-14 items-center justify-center rounded-full bg-white/15">
+          <KeyRound className="size-6" />
+        </span>
+        <p className="text-sm font-semibold tracking-widest uppercase">
           {room?.hotelName ?? 'Welcome'}
         </p>
-        <h1 className="mt-1 text-2xl font-bold">{room ? `Room ${room.roomLabel}` : 'Your stay'}</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Verify it&apos;s you to unlock ordering and your bill.
-        </p>
+        <h1 className="mt-1 text-3xl font-bold">{room ? `Room ${room.roomLabel}` : 'Your stay'}</h1>
+        <p className="mt-1 text-sm">Verify it&apos;s you to unlock ordering and your bill.</p>
       </div>
 
-      {room && room.challenge.length > 1 && (
-        <div className="grid grid-cols-2 gap-2 rounded-full bg-slate-100 p-1">
-          {(['lastName', 'pin'] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => {
-                setMode(m);
-                setError(null);
-              }}
-              className={`rounded-full px-4 py-2 text-sm font-semibold ${
-                mode === m ? 'bg-white shadow' : 'text-slate-500'
-              }`}
-            >
-              {m === 'lastName' ? 'Last name' : 'Guest PIN'}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {mode === 'lastName' ? (
-        <input
-          value={lastName}
-          onChange={(e) => setLastName(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && submit()}
-          placeholder="Last name on the reservation"
-          autoComplete="family-name"
-          className="w-full rounded-xl border border-slate-200 px-4 py-3 text-base outline-none focus:border-slate-900"
-        />
-      ) : (
-        <div className="flex justify-center">
-          <InputOTP maxLength={4} value={pin} onChange={setPin}>
-            <InputOTPGroup>
-              <InputOTPSlot index={0} />
-              <InputOTPSlot index={1} />
-              <InputOTPSlot index={2} />
-              <InputOTPSlot index={3} />
-            </InputOTPGroup>
-          </InputOTP>
-        </div>
-      )}
-      {mode === 'pin' && (
-        <p className="text-center text-xs text-slate-400">
-          The 4-digit PIN from check-in (ask the front desk if you lost it).
-        </p>
-      )}
-
-      {error && <p className="text-center text-sm text-red-600">{error}</p>}
-
-      <button
-        type="button"
-        onClick={submit}
-        disabled={!canSubmit || submitting}
-        className="w-full rounded-full bg-slate-900 px-6 py-3 text-sm font-semibold text-white disabled:opacity-50"
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit();
+        }}
+        className={cn(styles.card, 'space-y-4 p-5')}
       >
-        {submitting ? 'Verifying…' : 'Unlock my stay'}
-      </button>
-    </div>
+        {room && room.challenge.length > 1 && (
+          <div className="grid grid-cols-2 gap-1 rounded-full bg-res-surface p-1">
+            {(['lastName', 'pin'] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                aria-pressed={mode === m}
+                onClick={() => {
+                  setMode(m);
+                  setError(null);
+                }}
+                className={cn(
+                  'h-11 rounded-full text-sm font-semibold',
+                  styles.focusRing,
+                  mode === m ? 'bg-res-ink text-white' : 'text-slate-600'
+                )}
+              >
+                {m === 'lastName' ? 'Last name' : 'Guest PIN'}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {mode === 'lastName' ? (
+          <input
+            value={lastName}
+            onChange={(e) => setLastName(e.target.value)}
+            aria-label="Last name on the reservation"
+            placeholder="Last name on the reservation"
+            autoComplete="family-name"
+            className={styles.field}
+          />
+        ) : (
+          <>
+            <div className="flex justify-center">
+              <InputOTP
+                maxLength={4}
+                value={pin}
+                onChange={setPin}
+                inputMode="numeric"
+                aria-label="4-digit guest PIN"
+              >
+                <InputOTPGroup>
+                  {[0, 1, 2, 3].map((i) => (
+                    <InputOTPSlot key={i} index={i} className="size-14 text-xl font-bold" />
+                  ))}
+                </InputOTPGroup>
+              </InputOTP>
+            </div>
+            <p className="text-center text-xs text-slate-600">
+              The 4-digit PIN from check-in (ask the front desk if you lost it).
+            </p>
+          </>
+        )}
+
+        {error && (
+          <p role="alert" className="text-center text-sm text-red-700">
+            {error}
+          </p>
+        )}
+
+        <button
+          type="submit"
+          disabled={!canSubmit || submitting}
+          className={cn(styles.primaryButton, 'h-12 w-full')}
+        >
+          {submitting ? 'Verifying…' : 'Unlock my stay'}
+        </button>
+      </form>
+    </CentredPage>
   );
 };
 

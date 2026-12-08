@@ -31,6 +31,7 @@ export interface HotelServiceInput {
   kind: ServiceKind;
   name: string;
   description?: string;
+  images?: string[];
   price: number;
   categoryId?: string | null;
   routeTo: ServiceRoute;

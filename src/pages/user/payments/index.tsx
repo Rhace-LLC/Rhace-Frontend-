@@ -18,6 +18,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { AreaChart, ResponsiveContainer, Tooltip } from 'recharts';
+import { formatDate, formatDayLabel, formatDayMonth, formatTime } from '@/utils/dateTime';
 
 // ─── Status config ────────────────────────────────────────────────────────────
 interface StatusConfig {
@@ -94,24 +95,11 @@ const MethodIcon = ({ method }: MethodIconProps) => {
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const fmt = (n: unknown) => `₦${Number(n).toLocaleString('en-NG')}`;
 
-const fmtDate = (d: string | number | Date) =>
-  new Date(d).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
-
-const fmtTime = (d: string | number | Date) =>
-  new Date(d).toLocaleTimeString('en-US', {
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-
 // Group payments by date label
 const groupByDate = (payments: any[]): [string, any[]][] => {
   const groups: Record<string, any[]> = {};
   payments.forEach((p) => {
-    const key = fmtDate(p.createdAt);
+    const key = formatDayLabel(p.createdAt);
     if (!groups[key]) groups[key] = [];
     groups[key].push(p);
   });
@@ -176,7 +164,7 @@ function TxRow({ payment, onClick, index }: TxRowProps) {
         <div className="flex items-center gap-1.5 mt-0.5">
           <span className="text-[11px] text-gray-400">{payment.vendor.vendorType}</span>
           <span className="text-gray-200">·</span>
-          <span className="text-[11px] text-gray-400">{fmtTime(payment.createdAt)}</span>
+          <span className="text-[11px] text-gray-400">{formatTime(payment.createdAt)}</span>
           <span className="text-gray-200">·</span>
           <span className="flex items-center gap-0.5 text-[11px] text-gray-400">
             <MethodIcon method={payment.paymentMethod} />
@@ -403,8 +391,8 @@ function DetailDrawer({ payment, onClose, openCheckout }: DetailDrawerProps) {
           {/* Detail tiles */}
           <div className="grid grid-cols-2 gap-2.5 mb-5">
             {[
-              { label: 'Date', value: fmtDate(payment.createdAt) },
-              { label: 'Time', value: fmtTime(payment.createdAt) },
+              { label: 'Date', value: formatDate(payment.createdAt) },
+              { label: 'Time', value: formatTime(payment.createdAt) },
               { label: 'Method', value: payment.paymentMethod || 'Not specified' },
               { label: 'Type', value: payment.vendor.vendorType },
             ].map(({ label, value }) => (
@@ -505,7 +493,7 @@ const PaymentsHistory = () => {
       .slice()
       .reverse()
       .map((p) => ({
-        date: fmtDate(p.createdAt),
+        date: formatDayMonth(p.createdAt),
         amountPaid: p.amount,
       }));
   }, [payments]);

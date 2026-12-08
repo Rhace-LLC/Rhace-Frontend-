@@ -1,8 +1,19 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'react-toastify';
+import {
+  Bike,
+  Menu,
+  ReceiptText,
+  ShoppingBag,
+  UtensilsCrossed,
+  WifiOff,
+  type LucideIcon,
+} from 'lucide-react';
 import UniversalLoader from '@/components/user/ui/LogoLoader';
-import { money } from '@/features/orders/money';
+import { money, priceLabel } from '@/features/orders/money';
+import type { OrderDto } from '@/features/orders/types';
+import type { StayCatalog } from '@/services/hotelService.service';
 import {
   guestStayApi,
   setGuestToken,
@@ -10,102 +21,109 @@ import {
   type ResolvedRoom,
   type StayFolio,
 } from '@/services/stay.service';
-import { useStayCart } from '@/features/stay/cart';
+import { priceKey, useStayCart } from '@/features/stay/cart';
 import { useGuestRealtime } from '@/features/stay/realtime';
 import { useOnlineStatus } from '@/features/stay/pwa';
-import StayCatalogView from './StayCatalogView';
-import StayCheckoutModal from './StayCheckoutModal';
-import StayBillView from './StayBillView';
-import StayOrdersView from './StayOrdersView';
 import { getReturnedReference, PAYMENT_RETURN_PARAMS } from '@/lib/paymentReturn';
+import { cn } from '@/lib/utils';
+import * as styles from './styles';
+import { isFinished } from './orderProgress';
+import StayActivitiesView from './StayActivitiesView';
+import StayBillView from './StayBillView';
+import StayCartView from './StayCartView';
+import StayFoodView from './StayFoodView';
+import StayMoreView from './StayMoreView';
+import { EmptyState, Skeletons } from './ui';
 
 interface Props {
   roomToken: string;
   room: ResolvedRoom | null;
 }
 
-type View = 'hub' | 'catalog' | 'bill' | 'orders';
+const TABS = [
+  { id: 'food', label: 'Food', icon: UtensilsCrossed },
+  { id: 'activities', label: 'Activities', icon: Bike },
+  { id: 'cart', label: 'Cart', icon: ShoppingBag },
+  { id: 'bill', label: 'Bill', icon: ReceiptText },
+  { id: 'more', label: 'More', icon: Menu },
+] as const satisfies ReadonlyArray<{ id: string; label: string; icon: LucideIcon }>;
+
+type Tab = (typeof TABS)[number]['id'];
 
 /**
- * Phase 3 stay hub: verified header with live Current Tab, category tiles,
- * catalog ordering, universal cart + checkout, live bill and order tracker.
+ * The guest app shell: stay header, one screen per bottom-nav tab, and the
+ * shared cart, bill and order state behind them.
  */
 const StayHub = ({ roomToken, room }: Props) => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [me, setMe] = useState<GuestMe | null>(null);
   const [folio, setFolio] = useState<StayFolio | null>(null);
   const [loading, setLoading] = useState(true);
-  const [view, setView] = useState<View>('hub');
-  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [catalog, setCatalog] = useState<StayCatalog | null>(null);
+  const [catalogFailed, setCatalogFailed] = useState(false);
+  const [orders, setOrders] = useState<OrderDto[] | null>(null);
   const [ordersTick, setOrdersTick] = useState(0);
-  const [outletFocus, setOutletFocus] = useState<string | null>(null);
-  const [outlets, setOutlets] = useState<
-    Array<{
-      vendorLink: string;
-      outletName: string;
-      open: boolean;
-      etaMins: number;
-      reason: string | null;
-    }>
-  >([]);
   const cart = useStayCart(me?.stayId ?? null);
   const online = useOnlineStatus();
 
-  // Featured outlet tile: the first outlet delivering to this room.
+  const loadCatalog = useCallback(async () => {
+    setCatalogFailed(false);
+    try {
+      setCatalog(await guestStayApi.catalog());
+    } catch {
+      setCatalogFailed(true);
+    }
+  }, []);
+
+  // The tab lives in the URL so a reload keeps the guest where they were.
+  const requested = TABS.find((t) => t.id === searchParams.get('tab'))?.id;
+  const hasDining = catalog?.sources.some((s) => s.type === 'outlet') ?? true;
+  const tab: Tab = requested ?? (hasDining ? 'food' : 'activities');
+
+  const setTab = useCallback(
+    (next: Tab) => {
+      setSearchParams(
+        (params) => {
+          params.set('tab', next);
+          return params;
+        },
+        { replace: true }
+      );
+      window.scrollTo({ top: 0 });
+    },
+    [setSearchParams]
+  );
+
+  // Reload when a menu or the cart opens: outlets open and close during the day,
+  // and prices change.
+  const browsing = tab === 'food' || tab === 'activities';
   useEffect(() => {
-    guestStayApi
-      .catalog()
-      .then((c) =>
-        setOutlets(
-          c.sources
-            .filter((s): s is Extract<typeof s, { type: 'outlet' }> => s.type === 'outlet')
-            .map((o) => ({
-              vendorLink: o.vendorLink,
-              outletName: o.outletName,
-              open: o.open,
-              etaMins: o.etaMins,
-              reason: o.reason,
-            }))
+    if (browsing || tab === 'cart') void loadCatalog();
+  }, [browsing, tab, loadCatalog]);
+
+  const { lines, reprice } = cart;
+  useEffect(() => {
+    if (!catalog) return;
+    const prices = new Map(
+      catalog.sources.flatMap((source) =>
+        source.items.map(
+          (item) =>
+            [
+              priceKey(item._id, source.type === 'outlet' ? source.vendorLink : undefined),
+              item.price,
+            ] as const
         )
       )
-      .catch(() => setOutlets([]));
-  }, []);
-  const featured = outlets.find((o) => o.open) ?? outlets[0] ?? null;
-
-  // Phase 6: back from the payment page (`?paid=1&reference=…`, or
-  // `paymentReference=…` from Monnify). Confirm the payment
-  // server-side now rather than waiting for the webhook, then tidy the URL.
-  const [searchParams, setSearchParams] = useSearchParams();
-  const returnedReference = getReturnedReference(searchParams);
-  useEffect(() => {
-    if (!returnedReference) return;
-    let cancelled = false;
-    guestStayApi
-      .verifyPayment(returnedReference)
-      .then((result) => {
-        if (cancelled) return;
-        if (result.status === 'success') toast.success('Payment received — thank you');
-        else toast.info('Your payment is still processing. We will update your bill shortly.');
-      })
-      .catch(() => {
-        if (!cancelled)
-          toast.info('We are confirming your payment; your bill will update shortly.');
-      })
-      .finally(() => {
-        if (cancelled) return;
-        setOrdersTick((t) => t + 1);
-        void refresh();
-        setView('orders');
-        const next = new URLSearchParams(searchParams);
-        ['paid', ...PAYMENT_RETURN_PARAMS].forEach((k) => next.delete(k));
-        setSearchParams(next, { replace: true });
-      });
-    return () => {
-      cancelled = true;
-    };
-    // Runs once per returned reference.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [returnedReference]);
+    );
+    const stale = lines.some((l) => {
+      const price = prices.get(priceKey(l.itemId, l.vendorLink));
+      return price !== undefined && price !== l.price;
+    });
+    if (!stale) return;
+    reprice(prices);
+    toast.info('Prices in your cart have been updated.', { toastId: 'stay-cart-repriced' });
+  }, [catalog, lines, reprice]);
 
   const refresh = useCallback(async () => {
     try {
@@ -125,10 +143,57 @@ const StayHub = ({ roomToken, room }: Props) => {
     void refresh();
   }, [refresh]);
 
+  useEffect(() => {
+    guestStayApi
+      .orders()
+      .then(setOrders)
+      .catch(() => {
+        setOrders((prev) => prev ?? []);
+        toast.error('Could not load your orders.');
+      });
+  }, [ordersTick]);
+
+  const reloadAll = useCallback(() => {
+    setOrdersTick((t) => t + 1);
+    void refresh();
+  }, [refresh]);
+
+  // Phase 6: back from the payment page (`?paid=1&reference=…`, or
+  // `paymentReference=…` from Monnify). Confirm the payment
+  // server-side now rather than waiting for the webhook, then tidy the URL.
+  const returnedReference = getReturnedReference(searchParams);
+  useEffect(() => {
+    if (!returnedReference) return;
+    let cancelled = false;
+    guestStayApi
+      .verifyPayment(returnedReference)
+      .then((result) => {
+        if (cancelled) return;
+        if (result.status === 'success') toast.success('Payment received — thank you');
+        else toast.info('Your payment is still processing. We will update your bill shortly.');
+      })
+      .catch(() => {
+        if (!cancelled)
+          toast.info('We are confirming your payment; your bill will update shortly.');
+      })
+      .finally(() => {
+        if (cancelled) return;
+        reloadAll();
+        const next = new URLSearchParams(searchParams);
+        ['paid', ...PAYMENT_RETURN_PARAMS].forEach((k) => next.delete(k));
+        next.set('tab', 'more');
+        setSearchParams(next, { replace: true });
+      });
+    return () => {
+      cancelled = true;
+    };
+    // Runs once per returned reference.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [returnedReference]);
+
   // Live tab + tracker via socket, with polling fallback while the bill is open.
   useGuestRealtime((event, payload) => {
-    void refresh();
-    setOrdersTick((t) => t + 1);
+    reloadAll();
     const status = (payload as { status?: string; rejectReason?: string } | null) ?? {};
     if (event === 'order:accepted') toast.success('The restaurant confirmed your order');
     if (event === 'order:rejected') {
@@ -139,14 +204,14 @@ const StayHub = ({ roomToken, room }: Props) => {
     }
   });
   useEffect(() => {
-    if (view !== 'bill') return;
+    if (tab !== 'bill') return;
     const timer = setInterval(() => void refresh(), 8000);
     return () => clearInterval(timer);
-  }, [view, refresh]);
+  }, [tab, refresh]);
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
+      <div className="flex min-h-dvh items-center justify-center">
         <UniversalLoader />
       </div>
     );
@@ -158,171 +223,158 @@ const StayHub = ({ roomToken, room }: Props) => {
   };
 
   const balance = folio?.totals?.balance ?? 0;
+  const cartCount = cart.lines.reduce((n, l) => n + l.quantity, 0);
+  const activeOrders = orders?.filter((o) => !isFinished(o)).length ?? 0;
+  const badges: Partial<Record<Tab, number>> = { cart: cartCount, more: activeOrders };
+
+  const renderMenu = () => {
+    if (!catalog) {
+      return catalogFailed ? (
+        <EmptyState icon={WifiOff} title="Couldn't load the menu">
+          <button
+            type="button"
+            onClick={() => void loadCatalog()}
+            className={cn(styles.primaryButton, 'mx-auto mt-3 px-6')}
+          >
+            Try again
+          </button>
+        </EmptyState>
+      ) : (
+        <Skeletons label="Loading the menu" />
+      );
+    }
+    return tab === 'food' ? (
+      <StayFoodView catalog={catalog} cart={cart} roomLabel={room?.roomLabel ?? ''} />
+    ) : (
+      <StayActivitiesView catalog={catalog} cart={cart} />
+    );
+  };
 
   return (
-    <main className="mx-auto max-w-md space-y-4 p-4 pb-10">
-      {!online && (
-        <p
-          role="status"
-          className="rounded-2xl bg-amber-100 px-4 py-2 text-sm font-semibold text-amber-900"
-        >
-          You&apos;re offline — you can browse the saved menu, but ordering and your bill need a
-          connection.
-        </p>
-      )}
-      <header className="rounded-2xl bg-slate-900 p-4 text-white">
-        <div className="flex items-start justify-between">
-          <div>
-            <p className="text-xs text-slate-300">Room {room?.roomLabel}</p>
-            <h1 className="text-xl font-bold">Welcome{me?.firstName ? `, ${me.firstName}` : ''}</h1>
+    <div className="min-h-dvh bg-res-surface">
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white pt-[env(safe-area-inset-top)]">
+        <div className="mx-auto flex max-w-md items-center justify-between gap-3 px-4 py-3">
+          <div className="min-w-0">
+            <p className="truncate text-xs text-slate-600">
+              {room?.hotelName} · Room {room?.roomLabel}
+            </p>
+            <h1 className="type-res-h3 truncate text-res-ink">
+              Welcome{me?.firstName ? `, ${me.firstName}` : ''}
+            </h1>
           </div>
           <button
             type="button"
-            onClick={() => setView('bill')}
-            className="text-right"
+            onClick={() => setTab('bill')}
             aria-label={`Current tab ${money(balance)}, open my bill`}
+            className={cn(
+              'min-h-11 shrink-0 rounded-full bg-res-secondary px-4 py-1 text-right',
+              styles.focusRing
+            )}
           >
-            <p className="text-xs text-slate-300">Current Tab</p>
-            <p className="text-lg font-bold">{money(balance)}</p>
+            <span className="block text-xs text-res-brand">Your tab</span>
+            <span className="block text-sm font-bold text-res-brand">{money(balance)}</span>
           </button>
         </div>
-        {cart.lines.length > 0 && (
-          <button
-            type="button"
-            onClick={() => setCheckoutOpen(true)}
-            className="mt-3 w-full rounded-full bg-white px-4 py-2 text-sm font-semibold text-slate-900"
-          >
-            Review cart · {cart.lines.reduce((n, l) => n + l.quantity, 0)} item(s) ·{' '}
-            {money(cart.subtotal)}
-          </button>
-        )}
       </header>
 
-      <nav
-        aria-label="Stay sections"
-        className="grid grid-cols-4 gap-1 rounded-full bg-slate-100 p-1 text-xs font-semibold"
-      >
-        {(
-          [
-            ['hub', 'Home'],
-            ['catalog', 'Order'],
-            ['bill', 'My Bill'],
-            ['orders', 'Tracker'],
-          ] as Array<[View, string]>
-        ).map(([v, label]) => (
-          <button
-            key={v}
-            type="button"
-            onClick={() => setView(v)}
-            aria-current={view === v ? 'page' : undefined}
-            className={`rounded-full px-2 py-2 focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:outline-none ${view === v ? 'bg-white shadow' : 'text-slate-600'}`}
+      {/* Bottom padding clears the floating cart bar and dock. */}
+      <main className="mx-auto max-w-md space-y-4 px-4 pt-4 pb-44">
+        {!online && (
+          <p
+            role="status"
+            className="rounded-res-md bg-amber-100 px-4 py-3 text-sm font-semibold text-amber-900"
           >
-            {label}
-          </button>
-        ))}
-      </nav>
+            You&apos;re offline. You can browse the saved menu, but ordering and your bill need a
+            connection.
+          </p>
+        )}
 
-      {view === 'hub' && (
-        <>
-          <div className="grid grid-cols-3 gap-2">
+        {browsing && renderMenu()}
+
+        <div hidden={tab !== 'cart'}>
+          <StayCartView
+            active={tab === 'cart'}
+            onBrowse={setTab}
+            roomLabel={room?.roomLabel ?? ''}
+            availableCredit={folio?.totals?.availableCredit ?? me?.creditLimit ?? 0}
+            cart={cart}
+            roomToken={roomToken}
+            online={online}
+            onDone={() => {
+              // Outlet orders wait for confirmation, so the tracker is the useful view.
+              setTab('more');
+              reloadAll();
+            }}
+          />
+        </div>
+
+        {tab === 'bill' && (
+          <StayBillView folio={folio} roomToken={roomToken} onRefresh={() => void refresh()} />
+        )}
+        {tab === 'more' && (
+          <StayMoreView
+            orders={orders}
+            roomToken={roomToken}
+            me={me}
+            room={room}
+            onRefresh={reloadAll}
+            onLock={() => void logout()}
+          />
+        )}
+      </main>
+
+      <div className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div className="mx-auto max-w-md space-y-2">
+          {browsing && cartCount > 0 && (
             <button
               type="button"
-              onClick={() => setView('catalog')}
-              className="rounded-2xl border border-slate-200 bg-white p-3 text-center"
+              onClick={() => setTab('cart')}
+              className={cn(
+                styles.primaryButton,
+                'h-12 w-full justify-between px-5 shadow-[0_8px_16px_-2px_rgba(10,108,109,0.35)]'
+              )}
             >
-              <p className="text-2xl">🧹</p>
-              <p className="mt-1 text-xs font-semibold">Amenities</p>
+              <span>
+                View cart · {cartCount} item{cartCount === 1 ? '' : 's'}
+              </span>
+              <span>{priceLabel(cart.subtotal)}</span>
             </button>
-            <button
-              type="button"
-              onClick={() => setView('catalog')}
-              className="rounded-2xl border border-slate-200 bg-white p-3 text-center"
-            >
-              <p className="text-2xl">💆</p>
-              <p className="mt-1 text-xs font-semibold">Spa & More</p>
-            </button>
-            <button
-              type="button"
-              disabled={!featured}
-              onClick={() => {
-                setOutletFocus(featured?.vendorLink ?? null);
-                setView('catalog');
-              }}
-              className={`rounded-2xl border border-slate-200 bg-white p-3 text-center ${featured ? '' : 'opacity-60'}`}
-            >
-              <p className="text-2xl">🍽️</p>
-              <p className="mt-1 text-xs font-semibold">In-Room Dining</p>
-              {!featured && <p className="text-[10px] text-slate-400">Not available</p>}
-            </button>
-          </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-4">
-            <p className="text-sm font-semibold">
-              Featured{featured ? `: ${featured.outletName}` : ''}
-            </p>
-            <p className="mt-1 text-sm text-slate-500">
-              {featured
-                ? featured.open
-                  ? `🕒 ${featured.etaMins}–${featured.etaMins + 10} mins delivery to Room ${room?.roomLabel ?? ''}`
-                  : featured.reason || 'Closed right now'
-                : 'Order amenities and experiences straight to your room — charge to your room tab or pay online.'}
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                setOutletFocus(featured?.open ? featured.vendorLink : null);
-                setView('catalog');
-              }}
-              className="mt-3 w-full rounded-full bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white"
-            >
-              {featured?.open ? 'View menu' : 'Browse services'}
-            </button>
-          </div>
-        </>
-      )}
-
-      {view === 'catalog' && (
-        <StayCatalogView
-          cart={cart}
-          onCheckout={() => setCheckoutOpen(true)}
-          initialOutlet={outletFocus}
-        />
-      )}
-      {view === 'bill' && (
-        <StayBillView folio={folio} roomToken={roomToken} onRefresh={() => void refresh()} />
-      )}
-      {view === 'orders' && (
-        <StayOrdersView
-          roomToken={roomToken}
-          onPaid={() => void refresh()}
-          refreshKey={ordersTick}
-        />
-      )}
-
-      <button
-        type="button"
-        onClick={logout}
-        className="w-full rounded-full border border-slate-200 px-6 py-2.5 text-sm font-semibold text-slate-600"
-      >
-        Lock this device
-      </button>
-
-      <StayCheckoutModal
-        open={checkoutOpen}
-        onClose={() => setCheckoutOpen(false)}
-        roomLabel={room?.roomLabel ?? ''}
-        creditLimit={me?.creditLimit ?? 0}
-        availableCredit={folio?.totals?.availableCredit ?? me?.creditLimit ?? 0}
-        cart={cart}
-        roomToken={roomToken}
-        online={online}
-        onDone={() => {
-          setCheckoutOpen(false);
-          // Outlet orders wait for confirmation, so the tracker is the useful view.
-          setView('orders');
-          void refresh();
-        }}
-      />
-    </main>
+          )}
+          <nav
+            aria-label="Stay sections"
+            className="grid grid-cols-5 gap-1 rounded-full border border-slate-200 bg-white p-1.5 shadow-[0_16px_32px_-6px_rgba(15,23,42,0.18)]"
+          >
+            {TABS.map(({ id, label, icon: Icon }) => {
+              const badge = badges[id] ?? 0;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setTab(id)}
+                  aria-current={tab === id ? 'page' : undefined}
+                  className={cn(
+                    'relative flex h-14 flex-col items-center justify-center gap-1 rounded-full text-xs font-semibold transition-colors',
+                    styles.focusRing,
+                    tab === id ? 'bg-res-brand text-white' : 'text-slate-600'
+                  )}
+                >
+                  <Icon className="size-5" strokeWidth={1.75} />
+                  {label}
+                  {badge > 0 && (
+                    <span className="absolute top-1 left-1/2 ml-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-res-ink px-1 text-xs font-bold text-white ring-2 ring-white">
+                      {badge}
+                      <span className="sr-only">
+                        {id === 'cart' ? ' items' : ' orders in progress'}
+                      </span>
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+      </div>
+    </div>
   );
 };
 

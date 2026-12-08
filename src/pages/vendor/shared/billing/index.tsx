@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { toast } from 'react-toastify';
-import { CheckCircle2, ChevronDown, Clock, Eye, Loader2, ReceiptText } from 'lucide-react';
+import { Clock, Download, Eye, Loader2, ReceiptText } from 'lucide-react';
 import DashboardPageHeader from '@/components/dashboard/DashboardPageHeader';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Textarea } from '@/components/ui/textarea';
 import {
   AlertDialog,
@@ -19,25 +18,17 @@ import {
   type BillingStatusDto,
   type SubscriptionPlanDto,
 } from '@/services/billing.service';
+import { formatDate, LAGOS } from '@/utils/dateTime';
+import PlanOptions from './PlanOptions';
+import { downloadInvoice } from './invoicePdf';
+import { useAuth } from '@/contexts/AuthContext';
+import { naira } from './money';
 
 /**
  * Billing (shared by the hotel, restaurant and club sidebars): which plan the
- * venue is on, anything due, plan options when they can switch, and invoices.
+ * venue is on, anything due, both billing options, and invoices.
  * Only the venue account can subscribe, pay or cancel; staff get a view-only page.
  */
-
-const naira = (value?: number) =>
-  `₦${Number(value || 0).toLocaleString('en-NG', { maximumFractionDigits: 0 })}`;
-
-const day = (value?: string | null) =>
-  value
-    ? new Date(value).toLocaleDateString('en-NG', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-        timeZone: 'Africa/Lagos',
-      })
-    : '—';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -117,14 +108,14 @@ function PrimaryButton({
 // ─── Page ───────────────────────────────────────────────────────────────
 
 const BillingPage = () => {
+  // Staff have no venue profile here, so their copy omits "Billed to".
+  const { vendor } = useAuth();
   const [status, setStatus] = useState<BillingStatusDto | null>(null);
   const [plans, setPlans] = useState<SubscriptionPlanDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [working, setWorking] = useState<string | null>(null);
   const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
-  const [accepted, setAccepted] = useState(false);
-  const [showTerms, setShowTerms] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
   const pollRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -261,7 +252,9 @@ const BillingPage = () => {
     setWorking('cancel');
     try {
       await billingService.cancel(cancelReason.trim() || undefined);
-      toast.success(`Cancelled. Your plan stays active until ${day(billing?.currentPeriodEnd)}.`);
+      toast.success(
+        `Done. Your monthly plan stays active until ${formatDate(billing?.currentPeriodEnd, { timeZone: LAGOS })}.`
+      );
       setCancelOpen(false);
       setCancelReason('');
       await fetchAll();
@@ -328,14 +321,16 @@ const BillingPage = () => {
     onSubscription && billing?.autoRenew !== false && billing?.status !== 'cancelled';
   const currentPlanName =
     status.invoices.find((i) => i.status === 'paid' && i.planName)?.planName ?? 'Monthly plan';
-  const showPlans = !subscribed && pending.length === 0 && status.eligible && plans.length > 0;
 
   const planBadge = onSubscription
     ? inGrace
       ? { label: 'Payment overdue', className: 'bg-amber-400 text-amber-950' }
       : renewing
         ? { label: 'Active', className: 'bg-white/15 text-white' }
-        : { label: `Ends ${day(billing?.currentPeriodEnd)}`, className: 'bg-white/15 text-white' }
+        : {
+            label: `Ends ${formatDate(billing?.currentPeriodEnd, { timeZone: LAGOS })}`,
+            className: 'bg-white/15 text-white',
+          }
     : null;
 
   return (
@@ -367,32 +362,32 @@ const BillingPage = () => {
 
         {onSubscription && (
           <div className="mt-5 grid gap-2 sm:grid-cols-3">
-            <Stat label="Paid until" value={day(billing?.currentPeriodEnd)} />
+            <Stat
+              label="Paid until"
+              value={formatDate(billing?.currentPeriodEnd, { timeZone: LAGOS })}
+            />
             {inGrace ? (
-              <Stat label="Pay before" value={day(billing?.graceUntil)} />
+              <Stat
+                label="Pay before"
+                value={formatDate(billing?.graceUntil, { timeZone: LAGOS })}
+              />
             ) : (
               <Stat label="Renewal" value={renewing ? 'Monthly' : 'Off'} />
             )}
             {status.commitmentEnd && (
-              <Stat label="Minimum term until" value={day(status.commitmentEnd)} />
+              <Stat
+                label="Minimum term until"
+                value={formatDate(status.commitmentEnd, { timeZone: LAGOS })}
+              />
             )}
           </div>
         )}
 
         {!onSubscription && billing?.status === 'lapsed' && (
           <p className="type-res-small mt-4 text-white/80">
-            Your plan ended on {day(billing.currentPeriodEnd)} because the renewal wasn't paid.
+            Your plan ended on {formatDate(billing.currentPeriodEnd, { timeZone: LAGOS })} because
+            the renewal wasn't paid.
           </p>
-        )}
-
-        {onSubscription && canManage && renewing && (
-          <button
-            type="button"
-            onClick={() => setCancelOpen(true)}
-            className="type-res-small mt-5 cursor-pointer font-semibold text-white/80 underline-offset-2 hover:text-white hover:underline"
-          >
-            Cancel plan
-          </button>
         )}
       </section>
 
@@ -407,7 +402,8 @@ const BillingPage = () => {
           </span>
           <div className="min-w-0 flex-1">
             <p className="type-res-h3 text-res-ink">
-              {naira(inv.payable)} due {inv.dueDate ? `by ${day(inv.dueDate)}` : 'now'}
+              {naira(inv.payable)} due{' '}
+              {inv.dueDate ? `by ${formatDate(inv.dueDate, { timeZone: LAGOS })}` : 'now'}
             </p>
             <p className="type-res-small text-res-ink-muted">
               {inv.planName ?? 'Subscription'} · {inv.monthsCovered} month
@@ -439,118 +435,21 @@ const BillingPage = () => {
         </section>
       ))}
 
-      {/* Plans, only when the venue can actually switch */}
-      {showPlans && (
-        <Card title="Switch to a monthly plan">
-          <div className="grid gap-3 md:grid-cols-2">
-            {plans.map((p) => {
-              const active = selectedPlan === p._id;
-              return (
-                <button
-                  key={p._id}
-                  type="button"
-                  onClick={() => setSelectedPlan(p._id)}
-                  aria-pressed={active}
-                  className={`cursor-pointer rounded-res-md p-4 text-left transition-colors ${
-                    active
-                      ? 'bg-res-secondary ring-2 ring-res-brand'
-                      : 'bg-res-surface hover:bg-res-secondary/60'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="type-res-body font-semibold text-res-ink">{p.name}</p>
-                    {active && <CheckCircle2 className="size-5 text-res-brand" aria-hidden />}
-                  </div>
-                  <p className="mt-2 text-[22px] font-bold text-res-ink">
-                    {naira(p.amount)}
-                    <span className="type-res-small font-medium text-res-ink-muted"> / month</span>
-                  </p>
-                  <p className="type-res-small mt-1 text-res-ink-muted">
-                    First {p.minTermMonths} months upfront · then monthly
-                  </p>
-                </button>
-              );
-            })}
-          </div>
-
-          {estimate && (
-            <p
-              className={`type-res-small mt-4 font-medium ${estimate.saving > 0 ? 'text-emerald-700' : 'text-res-ink-muted'}`}
-            >
-              {estimate.saving > 0
-                ? `At your usual ${naira(estimate.volume)} a month, this plan saves about ${naira(estimate.saving)} a month.`
-                : `At your usual ${naira(estimate.volume)} a month, pay as you go costs less.`}
-            </p>
-          )}
-
-          {cooldownUntil ? (
-            <p className="type-res-small mt-4 flex items-center gap-2 text-res-ink-muted">
-              <Clock className="size-4" aria-hidden /> You can join a plan again from{' '}
-              {day(cooldownUntil.toISOString())}.
-            </p>
-          ) : canManage && plan ? (
-            <div className="mt-5 space-y-4 border-t border-res-line pt-5">
-              <div>
-                <label className="type-res-small flex cursor-pointer items-start gap-3 text-res-ink">
-                  <Checkbox
-                    checked={accepted}
-                    onCheckedChange={(v) => setAccepted(v === true)}
-                    className="mt-0.5"
-                  />
-                  <span>
-                    I agree to the plan terms. The first {plan.minTermMonths} months are{' '}
-                    <strong>non-refundable</strong>.
-                  </span>
-                </label>
-                <button
-                  type="button"
-                  onClick={() => setShowTerms((v) => !v)}
-                  aria-expanded={showTerms}
-                  className="type-res-small mt-2 ml-7 inline-flex cursor-pointer items-center gap-1 font-semibold text-res-brand"
-                >
-                  Read terms
-                  <ChevronDown
-                    className={`size-4 transition-transform ${showTerms ? 'rotate-180' : ''}`}
-                    aria-hidden
-                  />
-                </button>
-                {showTerms && (
-                  <ul className="type-res-small mt-2 ml-7 list-disc space-y-1 pl-4 text-res-ink-muted">
-                    <li>
-                      {naira(plan.amount * plan.minTermMonths)} for the first {plan.minTermMonths}{' '}
-                      months, paid now and not refunded if you leave early.
-                    </li>
-                    <li>
-                      Then {naira(plan.amount)} a month. Price changes are announced at least 30
-                      days ahead.
-                    </li>
-                    <li>Card and transfer fees on your payments come out of your share.</li>
-                    <li>
-                      A late renewal has {plan.graceDays} days' grace, then you move back to pay as
-                      you go. After leaving, you can rejoin after {plan.cooldownDays} days.
-                    </li>
-                    <li>Terms version {status.termsVersion}.</li>
-                  </ul>
-                )}
-              </div>
-              <div className="flex flex-wrap items-center gap-3">
-                <PrimaryButton
-                  busy={working === 'subscribe'}
-                  disabled={!accepted}
-                  onClick={() => void subscribe()}
-                >
-                  Subscribe · {naira(plan.amount * plan.minTermMonths)}
-                </PrimaryButton>
-                {status.availableCredit > 0 && (
-                  <span className="type-res-small text-res-ink-muted">
-                    Your {naira(status.availableCredit)} credit is applied at checkout.
-                  </span>
-                )}
-              </div>
-            </div>
-          ) : null}
-        </Card>
-      )}
+      <PlanOptions
+        status={status}
+        plans={plans}
+        onSubscription={onSubscription}
+        renewing={renewing}
+        currentPlanName={currentPlanName}
+        hasDueInvoice={pending.length > 0}
+        cooldownUntil={cooldownUntil}
+        selected={plan}
+        onSelect={setSelectedPlan}
+        estimate={estimate}
+        subscribing={working === 'subscribe'}
+        onSubscribe={() => void subscribe()}
+        onSwitchToPayg={() => setCancelOpen(true)}
+      />
 
       {/* Invoices */}
       <Card
@@ -577,7 +476,7 @@ const BillingPage = () => {
                   <div className="min-w-0 flex-1">
                     <p className="type-res-body font-semibold text-res-ink">
                       {inv.periodStart
-                        ? `${day(inv.periodStart)} – ${day(inv.periodEnd)}`
+                        ? `${formatDate(inv.periodStart, { timeZone: LAGOS })} – ${formatDate(inv.periodEnd, { timeZone: LAGOS })}`
                         : `${inv.monthsCovered} month${inv.monthsCovered === 1 ? '' : 's'}`}
                     </p>
                     <p className="type-res-caption text-res-ink-muted">
@@ -585,7 +484,7 @@ const BillingPage = () => {
                       {inv.planName && ` · ${inv.planName}`}
                       {inv.status === 'paid' &&
                         inv.confirmedAt &&
-                        ` · Paid ${day(inv.confirmedAt)}`}
+                        ` · Paid ${formatDate(inv.confirmedAt, { timeZone: LAGOS })}`}
                       {inv.lagCreditDays > 0 && ` · +${inv.lagCreditDays} days added`}
                     </p>
                   </div>
@@ -597,6 +496,16 @@ const BillingPage = () => {
                   >
                     {s.label}
                   </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      downloadInvoice(inv, { name: vendor?.businessName, email: vendor?.email })
+                    }
+                    aria-label={`Download invoice ${inv.invoiceNumber}`}
+                    className="type-res-small inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full bg-res-surface px-4 font-semibold text-res-ink outline-none hover:text-res-brand focus-visible:ring-2 focus-visible:ring-res-brand"
+                  >
+                    <Download className="size-4" aria-hidden /> Download
+                  </button>
                 </li>
               );
             })}
@@ -607,10 +516,11 @@ const BillingPage = () => {
       <AlertDialog open={cancelOpen} onOpenChange={setCancelOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Cancel your plan?</AlertDialogTitle>
+            <AlertDialogTitle>Switch to pay as you go?</AlertDialogTitle>
             <AlertDialogDescription>
-              It stays active until {day(billing?.currentPeriodEnd)}, then you're back on pay as you
-              go. Time already paid isn't refunded, and you can rejoin after{' '}
+              Your monthly plan stays active until{' '}
+              {formatDate(billing?.currentPeriodEnd, { timeZone: LAGOS })}, then you're on pay as
+              you go. Time already paid isn't refunded, and you can rejoin after{' '}
               {plan?.cooldownDays ?? 60} days.
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -628,7 +538,7 @@ const BillingPage = () => {
               onClick={() => void cancel()}
               className="type-res-small cursor-pointer rounded-full bg-red-600 px-5 py-2 font-semibold text-white disabled:opacity-60"
             >
-              {working === 'cancel' ? 'Cancelling…' : 'Cancel plan'}
+              {working === 'cancel' ? 'Switching…' : 'Switch plan'}
             </button>
           </AlertDialogFooter>
         </AlertDialogContent>

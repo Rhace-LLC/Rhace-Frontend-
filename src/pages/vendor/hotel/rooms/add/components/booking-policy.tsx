@@ -18,6 +18,7 @@ import {
   freeCancellationOptions,
 } from '@/types/booking-policy';
 import { Info } from 'lucide-react';
+import { formatClock } from '@/utils/dateTime';
 
 interface BookingPolicyProps {
   onSubmit: (data: Record<string, unknown>) => void;
@@ -82,7 +83,7 @@ export function BookingPolicyForm({ onSubmit, formData, setFormData }: BookingPo
                     <SelectContent>
                       {checkInTimes.map((time) => (
                         <SelectItem key={time} value={time}>
-                          {time}
+                          {formatClock(time)}
                         </SelectItem>
                       ))}
                     </SelectContent>

@@ -76,6 +76,31 @@ export const getVendorById = (id: string | number) =>
     }
     return response;
   });
+export interface AdminVendorDto {
+  _id: string;
+  businessName: string;
+  vendorType: string | null;
+  email: string;
+  phone: string;
+  address: string;
+  website: string;
+  businessDescription: string;
+  logo: string | null;
+  photoCount: number;
+  /** Stored value; stays "pending" unless someone changes it by hand. */
+  status: string;
+  isOnboarded: boolean;
+  createdAt: string | null;
+  billingModel: 'percentage' | 'subscription';
+  bank: { bankName: string; accountName: string; accountLast4: string } | null;
+  bookings: number;
+  orders: number;
+}
+
+/** Every business with its setup state and activity counts (admins only). */
+export const getVendorOverview = () =>
+  api.get('/admin/vendors/overview').then((r) => r.data.data as AdminVendorDto[]);
+
 export const getVendorStats = () => api.get('/vendors/stats');
 export const approveVendor = (id: string | number, data: unknown) =>
   api.patch(`/vendors/${id}/approval`, data);

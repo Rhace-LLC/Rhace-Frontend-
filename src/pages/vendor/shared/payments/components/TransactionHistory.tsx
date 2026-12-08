@@ -48,6 +48,7 @@ import { useReportFilters } from '../report/useReportFilters';
 import { EmptyState, ErrorState, ProviderBadge, ReportCard, StatusPill } from '../report/ui';
 import { PROVIDER_LABEL, SOURCE_LABEL, STATUS_LABEL, methodLabel } from '../report/labels';
 import PaymentDetailsDialog from './PaymentDetailDialog';
+import { formatDateTime, LAGOS } from '@/utils/dateTime';
 
 const PAGE_SIZES = [25, 50, 100];
 const COLUMNS_KEY = 'rhace.payments.columns';
@@ -63,16 +64,6 @@ const FILTER_TITLES: Record<FilterKey, string> = {
   provider: 'Channel',
   source: 'Source',
 };
-
-const dateTime = (iso: string) =>
-  new Date(iso).toLocaleString('en-NG', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-    timeZone: 'Africa/Lagos',
-  });
 
 const readColumns = (): VisibilityState => {
   try {
@@ -170,7 +161,11 @@ export default function PaymentTransactionHistory() {
         id: 'at',
         header: 'Date paid',
         enableHiding: false,
-        cell: ({ row }) => <span className="whitespace-nowrap">{dateTime(row.original.at)}</span>,
+        cell: ({ row }) => (
+          <span className="whitespace-nowrap">
+            {formatDateTime(row.original.at, { timeZone: LAGOS })}
+          </span>
+        ),
       },
       {
         id: 'customer',
@@ -468,7 +463,9 @@ export default function PaymentTransactionHistory() {
                       <p className="type-res-small truncate font-semibold text-res-ink">
                         {row.customerName}
                       </p>
-                      <p className="type-res-caption text-res-ink-muted">{dateTime(row.at)}</p>
+                      <p className="type-res-caption text-res-ink-muted">
+                        {formatDateTime(row.at, { timeZone: LAGOS })}
+                      </p>
                     </div>
                     <p className="type-res-body font-semibold text-res-ink tabular-nums">
                       {formatMoney(row.amount, row.currency)}

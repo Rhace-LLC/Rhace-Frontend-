@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import UniversalLoader from '@/components/user/ui/LogoLoader';
 import type { AuthUser } from '@/types';
 import { useAuth } from '@/contexts/AuthContext';
+import { formatDate } from '@/utils/dateTime';
 
 interface ReviewItem {
   rating: number;
@@ -133,9 +134,7 @@ const RestaurantReviews = ({ restaurantId }: RestaurantReviewsProps) => {
                 <div className="flex-1">
                   <div className="flex items-center justify-between">
                     <h4 className="font-semibold text-gray-900 text-sm line-clamp-1">{userName}</h4>
-                    <span className="text-xs text-gray-500">
-                      {new Date(r.createdAt).toLocaleString()}
-                    </span>
+                    <span className="text-xs text-gray-500">{formatDate(r.createdAt)}</span>
                   </div>
                   <StarRating rating={r.rating} readOnly size={16} />
                   <p className="text-gray-700 mt-1 text-sm">{r.comment}</p>

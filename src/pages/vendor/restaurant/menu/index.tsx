@@ -12,6 +12,7 @@ import { Modal } from '@/components/others/RhaceModal';
 import UniversalLoader from '@/components/user/ui/LogoLoader';
 import { DishWorkspace } from './components/DishWorkspace';
 import { deleteDishDraft, getDishDraft, listDishDrafts, type DishDraft } from './dishDrafts';
+import { formatWhen } from '@/utils/dateTime';
 
 const PAGE_SIZE = 12;
 
@@ -307,13 +308,7 @@ const MenuDashboard = ({
                     {draft.data.name || 'Untitled dish'}
                   </p>
                   <p className="type-res-small mt-0.5 font-normal text-res-ink-muted">
-                    Last edited{' '}
-                    {new Date(draft.updatedAt).toLocaleString(undefined, {
-                      month: 'short',
-                      day: 'numeric',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
+                    Last edited {formatWhen(draft.updatedAt, { inline: true })}
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">

@@ -8,11 +8,16 @@ const AllStaffPage = () => {
 
   return (
     <div className="space-y-5 p-4 md:p-6">
-      <DashboardPageHeader
-        title="All staff"
-        subtitle="Manage your team members, roles, and invitations."
+      <AllStaffTab
+        onRefresh={handleRefresh}
+        header={(actions) => (
+          <DashboardPageHeader
+            title="All staff"
+            subtitle="Manage your team members, roles, and invitations."
+            actions={actions}
+          />
+        )}
       />
-      <AllStaffTab onRefresh={handleRefresh} />
     </div>
   );
 };

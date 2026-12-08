@@ -1,6 +1,7 @@
 import { Table } from '@/components/icons/icons';
 import { Calendar } from 'lucide-react';
 import React from 'react';
+import { formatClockRange } from '@/utils/dateTime';
 
 interface RestaurantAvailableSlotProps {
   openingTime?: string;
@@ -13,14 +14,6 @@ export default function RestauranAvalableSlot({
   closingTime,
   availableSlots,
 }: RestaurantAvailableSlotProps) {
-  const convertTo12Hour = (time: string) => {
-    if (!time) return '';
-    const [hours, minutes] = time.split(':');
-    const hour = parseInt(hours);
-    const ampm = hour >= 12 ? 'PM' : 'AM';
-    const twelveHour = hour % 12 || 12;
-    return `${twelveHour}:${minutes} ${ampm}`;
-  };
   return (
     <div className="flex flex-col font-(--font-inter) gap-6">
       <div className="bg-[#E8FFE1] rounded-xl border border-[#72E94E] flex flex-col sm:flex-row sm:items-center sm:w-fit p-4 sm:p-3 gap-4">
@@ -42,7 +35,7 @@ export default function RestauranAvalableSlot({
         <div className="space-y-1">
           <p className="text-xs">Opening Hours</p>
           <p className="font-semibold text-sm">
-            {convertTo12Hour(openingTime)} - {convertTo12Hour(closingTime)} Daily
+            {formatClockRange(openingTime, closingTime)} Daily
           </p>
         </div>
       </div>

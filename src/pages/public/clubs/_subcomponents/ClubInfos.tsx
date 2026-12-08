@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { formatClockRange } from '@/utils/dateTime';
 
 interface ClubInfosProps {
   address?: string;
@@ -31,15 +32,6 @@ const ClubInfos = ({
     }
   }, []);
 
-  const convertTo12Hour = (time?: string) => {
-    if (!time) return '';
-    const [hours, minutes] = time.split(':');
-    const hour = parseInt(hours, 10);
-    const ampm = hour >= 12 ? 'PM' : 'AM';
-    const twelveHour = hour % 12 || 12;
-    return `${twelveHour}:${minutes} ${ampm}`;
-  };
-
   return (
     <div className="space-y-6 text-sm md:text-base">
       <div className="grid grid-cols-2 sm:flex sm:flex-row sm:flex-wrap w-full gap-4">
@@ -62,7 +54,7 @@ const ClubInfos = ({
           <div className="space-y-1">
             <p className="text-xs">Opening Hours</p>
             <p className="font-semibold text-sm">
-              {convertTo12Hour(openingTime)} - {convertTo12Hour(closingTime)} Daily
+              {formatClockRange(openingTime, closingTime)} Daily
             </p>
           </div>
         </div>

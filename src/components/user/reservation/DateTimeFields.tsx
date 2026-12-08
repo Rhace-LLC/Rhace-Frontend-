@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Vertical } from '@/features/floor-plan/domain/types';
+import { toDateKey } from '@/utils/dateTime';
 
 export interface DateTimeValue {
   /** `YYYY-MM-DD` for restaurant/club (time is chosen from the slot grid). */
@@ -42,7 +43,8 @@ function localToIso(date: string, time: string): string | undefined {
  * - Hotel: pick check-in / check-out dates (rooms are nightly).
  */
 export function DateTimeFields({ vertical, onChange }: DateTimeFieldsProps) {
-  const today = new Date().toISOString().slice(0, 10);
+  // The guest picks on their own calendar, matching `localToIso` below.
+  const today = toDateKey();
   const [date, setDate] = useState(today);
   const [checkIn, setCheckIn] = useState(today);
   const [checkOut, setCheckOut] = useState('');

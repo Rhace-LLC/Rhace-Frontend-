@@ -34,8 +34,7 @@ import {
 import type { FloorPlanDto, FloorPlanLayoutDto, PhysicalUnitDto } from '@/types';
 import TableMap from './TableMap';
 import MyStationsCard from './MyStationsCard';
-
-const todayKey = () => new Date().toISOString().slice(0, 10);
+import { formatRelative, formatWhen, minutesSince, todayKey } from '@/utils/dateTime';
 
 const ACTIVE_STATUSES = new Set([
   'open',
@@ -90,27 +89,11 @@ const SOURCE_LABEL: Record<string, string> = {
 const selectClass =
   'rounded-res-sm border border-res-line bg-res-card px-3 py-2.5 type-res-body font-normal text-res-ink shadow-res-low outline-none focus:border-res-brand';
 
-function formatPlacedAt(iso?: string): string {
-  if (!iso) return '—';
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '—';
-  return `${date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} · ${date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
-}
-
-const ageMinutes = (createdAt?: string) =>
-  createdAt ? Math.floor((Date.now() - new Date(createdAt).getTime()) / 60000) : 0;
-
-const formatAge = (minutes: number): string => {
-  if (minutes < 60) return `${minutes} min ago`;
-  if (minutes < 24 * 60) return `${Math.floor(minutes / 60)}h ago`;
-  return `${Math.floor(minutes / (24 * 60))}d ago`;
-};
-
 /** Unprocessed orders older than a day — likely no-shows, duplicates, misfires. */
 const STALE_MINUTES = 24 * 60;
 const isStaleOrder = (order: OrderDto): boolean =>
   ['open', 'awaiting_confirmation', 'placed', 'preparing'].includes(order.status) &&
-  ageMinutes(order.createdAt) >= STALE_MINUTES;
+  minutesSince(order.createdAt) >= STALE_MINUTES;
 
 export default function WaiterWorkspace() {
   const { staff } = useAuth();
@@ -642,15 +625,14 @@ export default function WaiterWorkspace() {
                           </span>
                         </td>
                         <td className="type-res-body px-4 py-3 font-normal whitespace-nowrap text-res-ink-muted">
-                          {formatPlacedAt(order.createdAt)}
+                          {formatWhen(order.createdAt)}
                           {orderTab === 'active' &&
                             (() => {
-                              const minutes = ageMinutes(order.createdAt);
                               const stale = isStaleOrder(order);
                               return (
                                 <>
                                   <span className="type-res-small block font-normal text-res-ink-muted">
-                                    {formatAge(minutes)}
+                                    {formatRelative(order.createdAt)}
                                   </span>
                                   {stale && (
                                     <span className="type-res-small mt-1 inline-block rounded-full bg-red-50 px-2 py-0.5 font-semibold text-red-700">
@@ -902,7 +884,7 @@ export default function WaiterWorkspace() {
               isOpen
               onClose={() => !confirming && setConfirmTarget(null)}
               title={`Confirm order — ${unitLabel(confirmTarget.unitId)}`}
-              subtitle={`${confirmTarget.guestName || 'Guest'} · Placed ${formatPlacedAt(confirmTarget.createdAt)}`}
+              subtitle={`${confirmTarget.guestName || 'Guest'} · Placed ${formatWhen(confirmTarget.createdAt, { inline: true })}`}
               footer={
                 <>
                   <button

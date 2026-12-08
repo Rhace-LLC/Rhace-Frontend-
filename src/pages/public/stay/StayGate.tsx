@@ -9,6 +9,9 @@ import {
   type ResolvedRoom,
 } from '@/services/stay.service';
 import { useStayPwa } from '@/features/stay/pwa';
+import { QrCode } from 'lucide-react';
+import * as styles from './styles';
+import { CentredPage, EmptyState } from './ui';
 import StayChallenge from './StayChallenge';
 import StayHub from './StayHub';
 
@@ -64,17 +67,18 @@ const StayGate = () => {
 
   if (error || !token) {
     return (
-      <div className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center gap-4 p-6 text-center">
-        <p className="text-lg font-semibold">Couldn&apos;t open your stay</p>
-        <p className="text-sm text-slate-500">{error ?? 'Invalid link.'}</p>
-        <button
-          type="button"
-          onClick={() => navigate('/', { replace: true })}
-          className="rounded-full bg-slate-900 px-6 py-2.5 text-sm font-semibold text-white"
-        >
-          Back to home
-        </button>
-      </div>
+      <CentredPage>
+        <EmptyState icon={QrCode} title="Couldn't open your stay">
+          <p>{error ?? 'Invalid link.'}</p>
+          <button
+            type="button"
+            onClick={() => navigate('/', { replace: true })}
+            className={`${styles.primaryButton} mt-4 w-full`}
+          >
+            Back to home
+          </button>
+        </EmptyState>
+      </CentredPage>
     );
   }
 

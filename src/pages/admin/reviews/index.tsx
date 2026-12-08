@@ -35,6 +35,7 @@ import {
 } from '@/components/ui/select';
 import { toast } from 'react-toastify';
 import api from '@/lib/axios';
+import { formatDate } from '@/utils/dateTime';
 
 interface Review {
   _id?: string;
@@ -235,7 +236,7 @@ export default function AdminReviews() {
                         <div className="flex">{renderStars(review.rating)}</div>
                         <span className="type-res-small text-res-ink-muted">•</span>
                         <span className="type-res-small text-res-ink-muted">
-                          {new Date(review.createdAt as string).toLocaleDateString()}
+                          {formatDate(review.createdAt as string)}
                         </span>
                         {review.isFlagged && (
                           <>

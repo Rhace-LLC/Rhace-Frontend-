@@ -9,6 +9,7 @@ import { isLocked } from '../domain/reservations';
 import type { BusinessData, FloorEntity, SpatialData } from '../core/types';
 import type { Reservation, UnitState, Vertical } from '../domain/types';
 import type { VerticalPlugin } from '../core/plugin';
+import { formatTime, formatWeekday } from '@/utils/dateTime';
 
 interface OperationalDrawerProps {
   entity: FloorEntity;
@@ -87,7 +88,7 @@ function MiniGantt({
       <div className="grid grid-cols-7 text-[9px] text-gray-400">
         {days.map((day) => (
           <div key={day.start} className="text-center">
-            {new Date(day.start).toLocaleDateString(undefined, { weekday: 'short' })}
+            {formatWeekday(day.start)}
           </div>
         ))}
       </div>
@@ -219,9 +220,7 @@ export function OperationalDrawer({
               {String(b.partySize ?? activeReservation?.partySize ?? '—')}
             </span>
             <span className="text-gray-500">Checked in</span>
-            <span className="text-gray-900">
-              {since ? new Date(since).toLocaleTimeString() : '—'}
-            </span>
+            <span className="text-gray-900">{since ? formatTime(since) : '—'}</span>
             <span className="text-gray-500">Live duration</span>
             <span className="font-mono text-gray-900">
               {since ? formatDuration(now - new Date(since).getTime()) : '—'}

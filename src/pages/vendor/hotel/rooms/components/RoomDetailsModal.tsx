@@ -251,6 +251,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useState } from 'react';
+import { formatDate } from '@/utils/dateTime';
 
 interface RoomDetailsModalProps {
   room: any;
@@ -539,23 +540,13 @@ const RoomDetailsModal = ({
               {room.createdAt && (
                 <div className="flex items-center gap-1.5 text-xs text-gray-400">
                   <CalendarDays className="w-3.5 h-3.5" />
-                  Created{' '}
-                  {new Date(room.createdAt).toLocaleDateString('en-US', {
-                    month: 'short',
-                    day: 'numeric',
-                    year: 'numeric',
-                  })}
+                  Created {formatDate(room.createdAt)}
                 </div>
               )}
               {room.updatedAt && (
                 <div className="flex items-center gap-1.5 text-xs text-gray-400">
                   <RefreshCw className="w-3.5 h-3.5" />
-                  Updated{' '}
-                  {new Date(room.updatedAt).toLocaleDateString('en-US', {
-                    month: 'short',
-                    day: 'numeric',
-                    year: 'numeric',
-                  })}
+                  Updated {formatDate(room.updatedAt)}
                 </div>
               )}
             </div>

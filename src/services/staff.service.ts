@@ -161,7 +161,26 @@ export interface StaffReportRow {
   avgTurnoverMs?: number | null;
 }
 
+export interface StaffAttendanceRow {
+  _id: string;
+  shifts: number;
+  /** Finished shifts only. */
+  minutesWorked: number;
+}
+
+export interface StaffFloorWorkRow {
+  _id: string;
+  checkIns: number;
+  checkOuts: number;
+  madeReady: number;
+  statusChanges: number;
+  paymentCount: number;
+  paymentAmount: number;
+}
+
 export interface StaffReports {
+  attendance: StaffAttendanceRow[];
+  floorWork: StaffFloorWorkRow[];
   sales: StaffReportRow[];
   prepSpeed: StaffReportRow[];
   voids: StaffReportRow[];
@@ -309,6 +328,17 @@ class StaffService {
     return res.data as { docs: StaffShiftDto[]; total: number };
   }
 
+  /** Auto clock-out limit; `null` means off. */
+  async getShiftSettings() {
+    const res = await api.get('/staff/shifts/settings');
+    return res.data as { maxShiftHours: number | null };
+  }
+
+  async updateShiftSettings(maxShiftHours: number | null) {
+    const res = await api.put('/staff/shifts/settings', { maxShiftHours });
+    return res.data as { maxShiftHours: number | null; closed: number };
+  }
+
   // ── Roster assignments ─────────────────────────────────────────────────────
   async createAssignment(data: {
     staff: string;
@@ -411,7 +441,7 @@ class StaffService {
 
   // ── Activity & reports ─────────────────────────────────────────────────────
   async getActivity(
-    params: { date?: string; staffId?: string; page?: number; limit?: number } = {}
+    params: { from?: string; to?: string; staffId?: string; page?: number; limit?: number } = {}
   ) {
     const res = await api.get('/staff/activity', { params });
     return res.data as { docs: StaffActivityDto[]; total: number; page: number; pages: number };

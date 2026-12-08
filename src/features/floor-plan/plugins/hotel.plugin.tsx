@@ -17,6 +17,7 @@ import { unitDisplayName } from '../domain/unitDisplay';
 import { canTransition } from '../domain/transitions';
 import { allBlueprints } from '../domain/blueprintStore';
 import { findBlueprint } from '../domain/blueprints';
+import { formatShortDay, formatWeekday } from '@/utils/dateTime';
 
 function renderScopeNav(ctx: TopBarContext) {
   const { plan, mode, setPlanMeta, addSection, deleteSection, addFloor, deleteFloor } = ctx;
@@ -158,7 +159,7 @@ function TimelineGantt({ checkIn, checkOut }: { checkIn?: string; checkOut?: str
       <div className="grid grid-cols-7 text-[9px] text-gray-400">
         {days.map((d) => (
           <div key={d.toISOString()} className="text-center">
-            {d.toLocaleDateString(undefined, { weekday: 'short' })}
+            {formatWeekday(d)}
           </div>
         ))}
       </div>
@@ -195,13 +196,9 @@ function renderDrawer(entity: FloorEntity, ctx: DrawerContext) {
         <dt className="text-gray-500">Guest</dt>
         <dd className="text-gray-900">{String(b.guestName ?? '—')}</dd>
         <dt className="text-gray-500">Check-in</dt>
-        <dd className="text-gray-900">
-          {b.checkIn ? new Date(String(b.checkIn)).toLocaleDateString() : '—'}
-        </dd>
+        <dd className="text-gray-900">{b.checkIn ? formatShortDay(String(b.checkIn)) : '—'}</dd>
         <dt className="text-gray-500">Check-out</dt>
-        <dd className="text-gray-900">
-          {b.checkOut ? new Date(String(b.checkOut)).toLocaleDateString() : '—'}
-        </dd>
+        <dd className="text-gray-900">{b.checkOut ? formatShortDay(String(b.checkOut)) : '—'}</dd>
         <dt className="text-gray-500">State</dt>
         <dd style={{ color: meta.color }}>{meta.label}</dd>
       </dl>

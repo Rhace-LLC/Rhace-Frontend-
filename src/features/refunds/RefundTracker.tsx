@@ -45,6 +45,7 @@ import {
   type RefundStatus,
   type RefundTicketDto,
 } from '@/services/refund.service';
+import { formatDateTime, formatRelativeShort } from '@/utils/dateTime';
 
 const SOURCE_LABEL: Record<RefundSource, string> = {
   manual: 'Opened by staff',
@@ -77,13 +78,6 @@ type Filter = (typeof FILTERS)[number]['value'];
 
 const errorMessage = (e: unknown, fallback: string) =>
   (e as { response?: { data?: { message?: string } } })?.response?.data?.message || fallback;
-
-function age(iso: string): string {
-  const mins = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60000));
-  if (mins < 60) return `${mins}m ago`;
-  if (mins < 48 * 60) return `${Math.floor(mins / 60)}h ago`;
-  return `${Math.floor(mins / 1440)}d ago`;
-}
 
 const initials = (name?: string) =>
   (name || 'Guest')
@@ -272,9 +266,7 @@ function TicketDetail({
                 {a.note && (
                   <p className="type-res-small font-normal text-res-ink-muted">{a.note}</p>
                 )}
-                <p className="type-res-caption text-res-ink-muted">
-                  {new Date(a.at).toLocaleString()}
-                </p>
+                <p className="type-res-caption text-res-ink-muted">{formatDateTime(a.at)}</p>
               </li>
             ))}
           </ol>
@@ -560,7 +552,7 @@ export function RefundTracker({
                 </span>
                 <span className="type-res-caption block truncate text-res-ink-muted">
                   {t.ticketNo ?? t._id.slice(-6)} · {SOURCE_LABEL[t.source] ?? t.source} ·{' '}
-                  {age(t.createdAt)}
+                  {formatRelativeShort(t.createdAt)}
                 </span>
               </span>
               <span className="flex shrink-0 flex-col items-end gap-1">

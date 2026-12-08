@@ -28,6 +28,7 @@ import {
 } from '@/features/floor-plan';
 import { VendorReservationsPage } from '@/pages/vendor/shared/reservations';
 import { AllStaffTab } from '@/pages/vendor/shared/staff/AllStaffTab';
+import DashboardPageHeader from '@/components/dashboard/DashboardPageHeader';
 import { ShiftManagerTab } from '@/pages/vendor/shared/staff/ShiftManagerTab';
 import { ReportsTab } from '@/pages/vendor/shared/staff/ReportsTab';
 import { ActivityTab } from '@/pages/vendor/shared/staff/ActivityTab';
@@ -38,6 +39,7 @@ import { DrinksTable } from '@/pages/vendor/club/drinks';
 import BottleServiceManager from '@/pages/vendor/club/drinks/add';
 import CategoriesPage from '@/pages/vendor/shared/catalog/CategoriesPage';
 import AddOnsPage from '@/pages/vendor/shared/catalog/AddOnsPage';
+import { formatLongDay } from '@/utils/dateTime';
 
 type VenueVertical = 'hotel' | 'club' | 'restaurant';
 type ManagerTab =
@@ -249,12 +251,7 @@ export default function ManagerWorkspace() {
               {staff?.name ? `Welcome, ${staff.name.split(' ')[0]}` : 'Manager'}
             </h1>
             <p className="type-res-body mt-1 font-normal text-res-ink-muted">
-              {new Date().toLocaleDateString(undefined, {
-                weekday: 'long',
-                day: 'numeric',
-                month: 'long',
-              })}{' '}
-              · everything you oversee, in one place.
+              {formatLongDay(new Date())} · everything you oversee, in one place.
             </p>
           </div>
 
@@ -303,14 +300,28 @@ export default function ManagerWorkspace() {
           >
             <ArrowLeft className="h-3.5 w-3.5" /> Back
           </button>
-          <h1 className="type-res-h2 -mt-2 text-res-ink">{SECTION_TITLES[tab]}</h1>
+          {/* All staff draws its own header, with its buttons beside it. */}
+          {tab !== 'allStaff' && (
+            <h1 className="type-res-h2 -mt-2 text-res-ink">{SECTION_TITLES[tab]}</h1>
+          )}
           {!vertical ? (
             <div className="h-64 animate-pulse rounded-res-lg bg-res-card shadow-res-low" />
           ) : (
             <>
-              {tab === 'allStaff' && <AllStaffTab vertical={vertical} />}
+              {tab === 'allStaff' && (
+                <AllStaffTab
+                  vertical={vertical}
+                  header={(actions) => (
+                    <DashboardPageHeader
+                      title={SECTION_TITLES.allStaff}
+                      subtitle="Manage your team members, roles, and invitations."
+                      actions={actions}
+                    />
+                  )}
+                />
+              )}
               {tab === 'shifts' && <ShiftManagerTab vertical={vertical} />}
-              {tab === 'reports' && <ReportsTab />}
+              {tab === 'reports' && <ReportsTab vertical={vertical} />}
               {tab === 'activity' && <ActivityTab />}
               {tab === 'reservations' && <VendorReservationsPage vertical={vertical} />}
               {tab === 'inventory' && <PrototypeInventoryManager plugin={PLUGINS[vertical]} />}

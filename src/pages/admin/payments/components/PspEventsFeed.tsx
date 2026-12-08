@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Webhook } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { getPspEvents, type PspWebhookEvent } from '@/services/admin.service';
+import { formatDateTime } from '@/utils/dateTime';
 
 const PspEventsFeed = () => {
   const [events, setEvents] = useState<PspWebhookEvent[]>([]);
@@ -56,7 +57,7 @@ const PspEventsFeed = () => {
                     </span>
                   </td>
                   <td className="px-5 py-3 text-muted-foreground">
-                    {new Date(e.receivedAt).toLocaleString()}
+                    {formatDateTime(e.receivedAt)}
                   </td>
                 </tr>
               ))}

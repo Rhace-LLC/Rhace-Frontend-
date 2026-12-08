@@ -8,6 +8,7 @@ import {
   type WebhookDeliveryDto,
   type WebhookEndpointDto,
 } from '@/services/integration.service';
+import { formatDateTime, formatWhen } from '@/utils/dateTime';
 
 const inputClass = 'w-full rounded-xl border border-slate-200 px-3 py-2 text-sm';
 const errorMessage = (e: unknown, fallback: string) =>
@@ -131,8 +132,8 @@ function DeliveryLog({ endpointId }: { endpointId: string }) {
             className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white px-2 py-1.5 text-xs"
           >
             <span className="min-w-0">
-              <span className="font-mono">{d.topic}</span> ·{' '}
-              {new Date(d.createdAt).toLocaleString()} · {d.attempts} attempt(s)
+              <span className="font-mono">{d.topic}</span> · {formatDateTime(d.createdAt)} ·{' '}
+              {d.attempts} attempt(s)
               {d.lastStatusCode ? ` · HTTP ${d.lastStatusCode}` : ''}
               {d.lastError && d.status !== 'succeeded' ? ` · ${d.lastError}` : ''}
             </span>
@@ -249,7 +250,7 @@ function WebhooksSection({ topics }: { topics: string[] }) {
                   <p className="text-xs text-gray-500">
                     {ep.events.includes('*') ? 'All events' : ep.events.join(', ')}
                     {ep.lastSuccessAt
-                      ? ` · last OK ${new Date(ep.lastSuccessAt).toLocaleString()}`
+                      ? ` · last OK ${formatWhen(ep.lastSuccessAt, { inline: true })}`
                       : ''}
                   </p>
                   {ep.disabledReason && (
@@ -438,7 +439,7 @@ function ApiClientsSection({ scopes }: { scopes: string[] }) {
                   <p className="text-xs text-gray-500">
                     {c.scopes.join(', ')}
                     {c.lastUsedAt
-                      ? ` · last used ${new Date(c.lastUsedAt).toLocaleString()}`
+                      ? ` · last used ${formatWhen(c.lastUsedAt, { inline: true })}`
                       : ' · never used'}
                   </p>
                 </div>

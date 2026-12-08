@@ -22,6 +22,7 @@ import { staffRoleLabel } from '../roles';
 import RoomGrid from './RoomGrid';
 import ServiceRequestsQueue from './ServiceRequestsQueue';
 import { roomStatusMeta } from './roomStatus';
+import { formatLongDay, formatWhen, todayKey } from '@/utils/dateTime';
 
 /** Clock-in gate lives on the staff layout's Outlet context. */
 interface StaffOutletContext {
@@ -66,8 +67,6 @@ const doneFor = (to: string): string =>
 const inputClass =
   'w-full rounded-res-sm border border-res-line bg-res-surface px-3 py-2.5 type-res-body font-normal text-res-ink outline-none placeholder:text-res-ink-muted focus:border-res-brand';
 const labelClass = 'type-res-small mb-1.5 block font-medium text-res-ink-muted';
-
-const todayKey = () => new Date().toISOString().slice(0, 10);
 
 /** Map each assigned unit → its real label, from the loaded layout. */
 const unitLabel = (refId: string | null | undefined, units: readonly PhysicalUnitDto[]) =>
@@ -381,12 +380,7 @@ export default function HousekeepingWorkspace() {
             <Building2 className="h-5 w-5 text-res-brand" /> Housekeeping
           </h1>
           <p className="type-res-body mt-1 font-normal text-res-ink-muted">
-            {staffRoleLabel(staff?.role)} ·{' '}
-            {new Date().toLocaleDateString(undefined, {
-              weekday: 'long',
-              day: 'numeric',
-              month: 'long',
-            })}
+            {staffRoleLabel(staff?.role)} · {formatLongDay(new Date())}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -595,7 +589,7 @@ export default function HousekeepingWorkspace() {
                       <p className="type-res-body font-semibold text-res-ink">Room {row.label}</p>
                       <p className="type-res-small font-normal text-res-ink-muted">
                         {maintenance.find((m) => m.unitId === row.unit._id)?.note ??
-                          new Date(row.row.date).toLocaleString()}
+                          formatWhen(row.row.date)}
                       </p>
                     </div>
                   </div>

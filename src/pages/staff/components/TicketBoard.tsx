@@ -15,6 +15,13 @@ import { ordersApi, todayServiceWindow } from '@/features/orders/api/service';
 import { useOrderRealtime } from '@/features/orders/realtime';
 import { InRoomDiningLane } from '@/features/orders/components/InRoomDiningLane';
 import type { OrderDto, OrderItemType, OrderLineDto } from '@/features/orders/types';
+import {
+  formatDuration,
+  formatRelative,
+  formatTime,
+  formatWhen,
+  minutesSince,
+} from '@/utils/dateTime';
 
 /** Fallback refresh while the order socket is disconnected. */
 const POLL_MS = 20_000;
@@ -36,24 +43,6 @@ const ORDER_STATUS_STYLE: Record<string, string> = {
   completed: 'bg-res-surface text-res-ink-muted',
   cancelled: 'bg-res-surface text-res-ink-muted line-through',
 };
-
-const ageMinutes = (createdAt?: string) =>
-  createdAt ? Math.floor((Date.now() - new Date(createdAt).getTime()) / 60000) : 0;
-
-/** “7:30 PM” — when the booking behind a pre-order starts. */
-function formatStartTime(iso?: string | null): string {
-  if (!iso) return '—';
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '—';
-  return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-}
-
-function formatPlacedAt(iso?: string): string {
-  if (!iso) return '—';
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '—';
-  return `${date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} · ${date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
-}
 
 /** Ticket age severity: fresh, ageing, late. */
 const ageChipClass = (minutes: number) =>
@@ -258,7 +247,7 @@ export default function TicketBoard({ title, itemTypes, addOnAlert = false }: Ti
           </div>
           <p className="type-res-body mt-1 font-normal text-res-ink-muted">
             {tickets.length > 0
-              ? `Oldest ticket waiting ${ageMinutes(tickets[0].order.createdAt)} min · ${connected ? 'live' : 'auto-refreshes'}`
+              ? `Oldest ticket waiting ${formatDuration(minutesSince(tickets[0].order.createdAt))} · ${connected ? 'live' : 'auto-refreshes'}`
               : 'New tickets appear here automatically.'}
           </p>
         </div>
@@ -322,7 +311,7 @@ export default function TicketBoard({ title, itemTypes, addOnAlert = false }: Ti
               </thead>
               <tbody>
                 {tickets.map(({ order, lines }) => {
-                  const minutes = ageMinutes(order.createdAt);
+                  const minutes = minutesSince(order.createdAt);
                   const hasAddOns =
                     addOnAlert && lines.some((line) => (line.addons ?? []).length > 0);
                   return (
@@ -341,7 +330,7 @@ export default function TicketBoard({ title, itemTypes, addOnAlert = false }: Ti
                         {order.reservationStart && (
                           <span className="type-res-caption mt-1.5 inline-flex items-center gap-1 rounded-full bg-res-brand px-2 py-0.5 font-semibold text-res-ink-inverted">
                             <CalendarClock className="h-3 w-3" />
-                            Booking starts {formatStartTime(order.reservationStart)}
+                            Booking starts {formatTime(order.reservationStart)}
                           </span>
                         )}
                         {order.notes && (
@@ -357,12 +346,13 @@ export default function TicketBoard({ title, itemTypes, addOnAlert = false }: Ti
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
                         <span className="type-res-body block font-normal text-res-ink-muted">
-                          {formatPlacedAt(order.createdAt)}
+                          {formatWhen(order.createdAt)}
                         </span>
                         <span
                           className={`type-res-small mt-1 inline-block rounded-full px-2 py-0.5 font-semibold ${ageChipClass(minutes)}`}
                         >
-                          {minutes} min{minutes >= 20 ? ' · Late' : ''}
+                          {formatRelative(order.createdAt)}
+                          {minutes >= 20 ? ' · Late' : ''}
                         </span>
                       </td>
                       <td className="px-4 py-3">

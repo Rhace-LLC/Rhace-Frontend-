@@ -2,8 +2,7 @@ import { useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import DashboardPageHeader from '@/components/dashboard/DashboardPageHeader';
 import { hotelServiceApi, type ServiceBookingDto } from '@/services/hotelService.service';
-
-const todayKey = () => new Date().toISOString().slice(0, 10);
+import { formatTimeRange, todayKey } from '@/utils/dateTime';
 
 /** Phase 2 hotel vendor page: day view of experience bookings. */
 export default function ServiceBookingsPage() {
@@ -77,9 +76,7 @@ export default function ServiceBookingsPage() {
             >
               <div>
                 <p className="font-medium text-gray-900">
-                  {new Date(b.start).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                  {' — '}
-                  {new Date(b.end).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  {formatTimeRange(b.start, b.end)}
                   <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold">
                     {b.status}
                   </span>

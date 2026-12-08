@@ -8,7 +8,6 @@ import DashboardPageHeader from '@/components/dashboard/DashboardPageHeader';
 
 import UniversalLoader from '@/components/user/ui/LogoLoader';
 import { reservationService } from '@/services/reservation.service';
-import { formatDate } from '@/utils/formatDate';
 import { capitalize } from '@/utils/helper';
 import { ChevronRight, Clock, ExternalLink, ListX, User, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -16,6 +15,7 @@ import { useSelector } from 'react-redux';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { Bar, BarChart, CartesianGrid, XAxis } from 'recharts';
 import { useAuth } from '@/contexts/AuthContext';
+import { formatClock, formatDayLabel } from '@/utils/dateTime';
 
 const DRINK_COLORS = ['bg-teal-600', 'bg-blue-500', 'bg-purple-500', 'bg-yellow-500', 'bg-red-500'];
 const COMBO_COLORS = [
@@ -240,8 +240,8 @@ const ClubDashboard = () => {
                     </div>
                     <div className="flex items-center gap-4">
                       <div className="text-right">
-                        <p className="text-sm text-gray-900">{formatDate(reservation.date)}</p>
-                        <p className="text-xs text-gray-500">{reservation.time}</p>
+                        <p className="text-sm text-gray-900">{formatDayLabel(reservation.date)}</p>
+                        <p className="text-xs text-gray-500">{formatClock(reservation.time)}</p>
                       </div>
                       <div className="text-center min-w-[70px]">
                         <p className="text-sm font-medium text-gray-900">

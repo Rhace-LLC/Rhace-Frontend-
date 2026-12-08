@@ -8,9 +8,7 @@ import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { useAuth } from '@/contexts/AuthContext';
 import { staffService, type StaffShiftDto } from '@/services/staff.service';
 import { staffRoleLabel } from './roles';
-
-const formatTime = (value?: string | null) =>
-  value ? new Date(value).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+import { formatTime } from '@/utils/dateTime';
 
 export default function StaffLayout() {
   const { staff, logout } = useAuth();

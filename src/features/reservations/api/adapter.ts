@@ -1,4 +1,5 @@
 import type { ReservationStatus, ReservationView, TimeBucket } from '../types';
+import { formatDateTimeRange } from '@/utils/dateTime';
 
 export const STATUS_LABEL: Record<ReservationStatus, string> = {
   pending_payment: 'Awaiting payment',
@@ -102,26 +103,5 @@ export function bucketReservations(
 }
 
 export function formatRange(start?: string, end?: string): string {
-  if (!start || !end) return '—';
-  const startDate = new Date(start);
-  const endDate = new Date(end);
-  const sameDay = startDate.toDateString() === endDate.toDateString();
-  const startText = startDate.toLocaleString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
-  if (sameDay) {
-    return `${startText} – ${endDate.toLocaleTimeString(undefined, {
-      hour: 'numeric',
-      minute: '2-digit',
-    })}`;
-  }
-  return `${startText} – ${endDate.toLocaleString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  })}`;
+  return start && end ? formatDateTimeRange(start, end) : '—';
 }

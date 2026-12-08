@@ -7,7 +7,6 @@ import {
   PrepaidIcon,
 } from '@/components/icons/icons';
 import { reservationService } from '@/services/reservation.service';
-import { formatDate } from '@/utils/formatDate';
 import { capitalize } from '@/utils/helper';
 import { ChevronRight, Clock, ExternalLink, ListX, User, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -16,6 +15,7 @@ import type { RootState } from '@/redux/store';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { Bar, BarChart, CartesianGrid, XAxis } from 'recharts';
 import { useAuth } from '@/contexts/AuthContext';
+import { formatShortDay } from '@/utils/dateTime';
 
 const SOURCE_COLORS = ['#14b8a6', '#fbbf24', '#60a5fa'];
 
@@ -230,14 +230,14 @@ const HotelDashboard = () => {
                       <div className="flex-1 min-w-0">
                         <p className="font-medium text-gray-900">{reservation.customerName}</p>
                         <p className="text-xs text-gray-500">
-                          Check-in: {formatDate(reservation.rooms?.[0]?.checkInDate)}
+                          Check-in: {formatShortDay(reservation.rooms?.[0]?.checkInDate)}
                         </p>
                       </div>
                     </div>
                     <div className="flex items-center gap-4">
                       <div className="text-right">
                         <p className="text-sm text-gray-900">
-                          {formatDate(reservation.rooms?.[0]?.checkOutDate)}
+                          {formatShortDay(reservation.rooms?.[0]?.checkOutDate)}
                         </p>
                         <p className="text-xs text-gray-500">Check-out</p>
                       </div>

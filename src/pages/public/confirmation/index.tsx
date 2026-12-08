@@ -9,6 +9,7 @@ import { unitReservationService } from '@/services/unitReservation.service';
 import { useOrderByReservation } from '@/features/orders';
 import type { UnitReservationDto } from '@/types';
 import { getReturnedReference } from '@/lib/paymentReturn';
+import { formatTimestamp } from '@/utils/dateTime';
 
 const PAYMENT_LABEL: Record<string, string> = {
   paid: 'Paid',
@@ -111,8 +112,8 @@ const ConfirmationPage = () => {
             <dl className="mx-auto mt-6 grid grid-cols-1 gap-2.5 text-left sm:grid-cols-2">
               <DetailCell label="Guest" value={reservation.guestName} />
               <DetailCell label="Party size" value={reservation.partySize ?? '—'} />
-              <DetailCell label="From" value={new Date(reservation.start).toLocaleString()} />
-              <DetailCell label="To" value={new Date(reservation.end).toLocaleString()} />
+              <DetailCell label="From" value={formatTimestamp(reservation.start)} />
+              <DetailCell label="To" value={formatTimestamp(reservation.end)} />
               <DetailCell
                 label="Status"
                 value={<span className="capitalize">{reservation.status.replace('_', ' ')}</span>}

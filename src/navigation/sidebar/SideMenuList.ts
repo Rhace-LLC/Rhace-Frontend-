@@ -6,7 +6,6 @@ import {
   Building2,
   CalendarCheck,
   ConciergeBell,
-  Plug,
   CreditCard,
   LayoutDashboard,
   LayoutGrid,
@@ -51,11 +50,6 @@ export const AdminList: SideMenuListConfig = {
       label: 'Users',
       path: '/dashboard/admin/users',
       icon: Users,
-    },
-    {
-      label: 'Reservations',
-      path: '/dashboard/admin/reservations',
-      icon: CalendarCheck,
     },
     {
       label: 'Payments',
@@ -218,11 +212,6 @@ export const ClubList: SideMenuListConfig = {
           label: 'Payment settings',
           path: '/dashboard/club/settings/payments',
           icon: Wallet,
-        },
-        {
-          label: 'Integrations',
-          path: '/dashboard/club/integrations',
-          icon: Plug,
         },
       ],
     },
@@ -388,11 +377,6 @@ export const HotelList: SideMenuListConfig = {
           path: '/dashboard/hotel/settings/payments',
           icon: Wallet,
         },
-        {
-          label: 'Integrations',
-          path: '/dashboard/hotel/integrations',
-          icon: Plug,
-        },
       ],
     },
     {
@@ -551,11 +535,6 @@ export const RestaurantList: SideMenuListConfig = {
           label: 'Payment settings',
           path: '/dashboard/restaurant/settings/payments',
           icon: Wallet,
-        },
-        {
-          label: 'Integrations',
-          path: '/dashboard/restaurant/integrations',
-          icon: Plug,
         },
       ],
     },

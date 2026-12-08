@@ -272,9 +272,12 @@ class StayService {
     const res = await api.get('/stay/settings');
     return unwrap<GuestOrderingSettings>(res);
   }
-  async updateSettings(patch: Partial<GuestOrderingSettings>): Promise<GuestOrderingSettings> {
+  /** `applyToActiveStays` also moves checked-in guests to the default limit. */
+  async updateSettings(
+    patch: Partial<GuestOrderingSettings> & { applyToActiveStays?: boolean }
+  ): Promise<GuestOrderingSettings & { staysUpdated?: number }> {
     const res = await api.patch('/stay/settings', patch);
-    return unwrap<GuestOrderingSettings>(res);
+    return unwrap<GuestOrderingSettings & { staysUpdated?: number }>(res);
   }
   async mintRoomQr(unitId: string): Promise<RoomQr> {
     const res = await api.post('/stay/qr/mint', { unitId });

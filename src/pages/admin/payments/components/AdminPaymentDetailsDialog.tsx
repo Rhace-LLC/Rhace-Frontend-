@@ -10,6 +10,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { toast } from 'react-toastify';
 import BillingModelBadge from '@/components/billing/BillingModelBadge';
+import { formatTimestamp } from '@/utils/dateTime';
 
 interface AdminPayment {
   _id?: string;
@@ -36,8 +37,6 @@ interface AdminPaymentDetailsDialogProps {
   onOpenChange: (open: boolean) => void;
   payment: AdminPayment | null;
 }
-
-const formatDate = (date: string) => new Date(date).toLocaleString();
 
 const money = (value?: number) => `₦${Number(value || 0).toLocaleString()}`;
 
@@ -149,7 +148,7 @@ const AdminPaymentDetailsDialog = ({
           <div>
             <label className="text-sm text-muted-foreground">Date</label>
 
-            <p>{formatDate(payment.createdAt)}</p>
+            <p>{formatTimestamp(payment.createdAt)}</p>
           </div>
 
           <div className="md:col-span-2">

@@ -6,7 +6,6 @@ import ErrorBoundary from '@/components/ErrorBoundary';
 import AdminDashboard from '@/pages/admin/dashboard';
 import AdminPayments from '@/pages/admin/payments';
 import AdminReports from '@/pages/admin/reports';
-import AdminReservations from '@/pages/admin/reservations';
 import AdminReviews from '@/pages/admin/reviews';
 import AdminSettings from '@/pages/admin/settings';
 import AdminUsers from '@/pages/admin/users';
@@ -23,7 +22,6 @@ export const adminDashboardRoutes: RouteObject[] = [
     ),
   },
   { path: 'users', element: <AdminUsers /> },
-  { path: 'reservations', element: <AdminReservations /> },
   { path: 'payments', element: <AdminPayments /> },
   { path: 'reports', element: <AdminReports /> },
   { path: 'reviews', element: <AdminReviews /> },

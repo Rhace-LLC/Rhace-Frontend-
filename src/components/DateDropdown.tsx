@@ -23,6 +23,7 @@ import {
   FiChevronLeft,
   FiChevronRight,
 } from 'react-icons/fi';
+import { formatDate, formatLongMonthYear } from '@/utils/dateTime';
 
 interface DateDropdownProps {
   selectedDate?: Date | null;
@@ -104,7 +105,7 @@ export const DateDropdown = ({ selectedDate, onChange }: DateDropdownProps) => {
       >
         {/* <FiCalendar className="mr-2 text-gray-500" /> */}
         <span className="flex-1 text-sm text-gray-700">
-          {selectedDate ? format(selectedDate, 'MMM d, yyyy') : 'Pick date'}
+          {selectedDate ? formatDate(selectedDate) : 'Pick date'}
         </span>
         <FiChevronDown className="text-gray-500 cursor-pointer " />
       </div>
@@ -115,7 +116,7 @@ export const DateDropdown = ({ selectedDate, onChange }: DateDropdownProps) => {
           {/* header */}
           <div className="flex items-center justify-between mb-2 px-2">
             <span className="text-base flex-1 font-medium text-gray-800">
-              {format(currentMonth, 'MMMM yyyy')}
+              {formatLongMonthYear(currentMonth)}
             </span>
             <button onClick={() => setCurrentMonth(subMonths(currentMonth, 1))}>
               <FiChevronLeft className="w-5 h-5 text-gray-600 cursor-pointer" />

@@ -4,6 +4,7 @@ import { BellRing, Loader2, MapPin, Truck } from 'lucide-react';
 import { ordersApi } from '../api/service';
 import { money } from '../money';
 import { isLinkedStayOrder, type OrderDto } from '../types';
+import { formatTime } from '@/utils/dateTime';
 
 const REJECT_REASONS = [
   'Kitchen is closed',
@@ -30,7 +31,7 @@ function clock(seconds: number): string {
 function destination(order: OrderDto): string {
   const label = order.fulfillment?.locationLabel || 'Hotel delivery';
   const at = order.fulfillment?.scheduledFor
-    ? ` · for ${new Date(order.fulfillment.scheduledFor).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+    ? ` · for ${formatTime(order.fulfillment.scheduledFor)}`
     : '';
   return `${label}${at}`;
 }

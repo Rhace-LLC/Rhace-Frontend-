@@ -10,6 +10,8 @@ import {
   type ServiceKind,
   type ServiceRoute,
 } from '@/services/hotelService.service';
+import ServicePhotoField from './ServicePhotoField';
+import { priceLabel } from '@/features/orders/money';
 
 const ROUTES: ServiceRoute[] = ['housekeeping', 'front_desk', 'concierge', 'spa', 'maintenance'];
 
@@ -26,6 +28,9 @@ export default function HotelServicesPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<HotelServiceItemDto | null>(null);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  // Saved as a price of 0, which is what guests see as "Complimentary".
+  const [complimentary, setComplimentary] = useState(false);
   const [form, setForm] = useState<HotelServiceInput>({
     kind: 'amenity',
     name: '',
@@ -61,10 +66,12 @@ export default function HotelServicesPage() {
 
   const openCreate = () => {
     setEditing(null);
+    setComplimentary(false);
     setForm({
       kind,
       name: '',
       description: '',
+      images: [],
       price: 0,
       categoryId: null,
       routeTo: kind === 'amenity' ? 'housekeeping' : 'spa',
@@ -80,10 +87,12 @@ export default function HotelServicesPage() {
 
   const openEdit = (item: HotelServiceItemDto) => {
     setEditing(item);
+    setComplimentary(item.price === 0);
     setForm({
       kind: item.kind,
       name: item.name,
       description: item.description ?? '',
+      images: item.images ?? [],
       price: item.price,
       categoryId: item.categoryId ?? null,
       routeTo: item.routeTo,
@@ -105,12 +114,15 @@ export default function HotelServicesPage() {
     setModalOpen(true);
   };
 
+  const priced = complimentary || form.price > 0;
+
   const save = async () => {
-    if (!form.name.trim() || saving) return;
+    if (!form.name.trim() || !priced || saving) return;
     setSaving(true);
     try {
-      if (editing) await hotelServiceApi.update(editing._id, form);
-      else await hotelServiceApi.create({ ...form, kind });
+      const input = { ...form, price: complimentary ? 0 : form.price };
+      if (editing) await hotelServiceApi.update(editing._id, input);
+      else await hotelServiceApi.create({ ...input, kind });
       toast.success(editing ? 'Service updated' : 'Service created');
       setModalOpen(false);
       await load();
@@ -213,7 +225,7 @@ export default function HotelServicesPage() {
                         : `max ${item.maxPerOrder}/order`}
                     </p>
                   </td>
-                  <td className="px-4 py-3">{item.price}</td>
+                  <td className="px-4 py-3">{priceLabel(item.price)}</td>
                   <td className="px-4 py-3 capitalize">{item.routeTo.replace('_', ' ')}</td>
                   <td className="px-4 py-3">
                     <button
@@ -249,7 +261,7 @@ export default function HotelServicesPage() {
         </div>
       )}
 
-      <Modal isOpen={modalOpen} onClose={() => !saving && setModalOpen(false)}>
+      <Modal isOpen={modalOpen} onClose={() => !saving && !uploading && setModalOpen(false)}>
         <div className="max-h-[80vh] space-y-3 overflow-y-auto p-1">
           <h3 className="text-lg font-semibold">
             {editing ? 'Edit' : 'New'} {kind === 'amenity' ? 'amenity' : 'experience'}
@@ -271,15 +283,40 @@ export default function HotelServicesPage() {
               rows={2}
             />
           </div>
+          <ServicePhotoField
+            url={form.images?.[0]}
+            uploading={uploading}
+            onUploadingChange={setUploading}
+            onChange={(url) => set('images', url ? [url] : [])}
+          />
+          <label className="flex items-start gap-2 rounded-xl bg-slate-50 p-3">
+            <input
+              type="checkbox"
+              checked={complimentary}
+              onChange={(e) => setComplimentary(e.target.checked)}
+              className="mt-0.5 size-4 accent-slate-900"
+            />
+            <span>
+              <span className="block text-sm font-semibold text-slate-900">Complimentary</span>
+              <span className="block text-xs text-slate-500">
+                Included with the stay. Guests are not charged.
+              </span>
+            </span>
+          </label>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className={labelClass}>Price</label>
+              <label className={labelClass} htmlFor="service-price">
+                Price
+              </label>
               <input
+                id="service-price"
                 type="number"
                 min={0}
-                value={form.price}
+                disabled={complimentary}
+                value={complimentary ? '' : form.price || ''}
+                placeholder={complimentary ? 'No charge' : 'Enter a price'}
                 onChange={(e) => set('price', Number(e.target.value))}
-                className={inputClass}
+                className={`${inputClass} disabled:bg-slate-100 disabled:text-slate-400`}
               />
             </div>
             <div>
@@ -385,7 +422,7 @@ export default function HotelServicesPage() {
           <button
             type="button"
             onClick={save}
-            disabled={saving || !form.name.trim()}
+            disabled={saving || uploading || !form.name.trim() || !priced}
             className="w-full rounded-full bg-slate-900 px-6 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
           >
             {saving ? 'Saving…' : editing ? 'Save changes' : 'Create'}

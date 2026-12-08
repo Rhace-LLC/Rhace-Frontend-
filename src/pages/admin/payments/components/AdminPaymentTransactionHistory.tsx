@@ -17,6 +17,7 @@ import { paymentService } from '@/services/payment.service';
 import BillingModelBadge from '@/components/billing/BillingModelBadge';
 
 import AdminPaymentDetailsDialog from './AdminPaymentDetailsDialog';
+import { formatDateTime } from '@/utils/dateTime';
 
 interface AdminPayment {
   _id?: string;
@@ -28,8 +29,6 @@ interface AdminPayment {
   createdAt?: string;
   [key: string]: unknown;
 }
-
-const formatDate = (date: string) => new Date(date).toLocaleString();
 
 const money = (v?: number) => `₦${Number(v || 0).toLocaleString()}`;
 
@@ -131,7 +130,7 @@ const AdminPaymentTransactionHistory = () => {
 
                     <td className="px-5 py-4 capitalize">{payment.status}</td>
 
-                    <td className="px-5 py-4">{formatDate(payment.createdAt)}</td>
+                    <td className="px-5 py-4">{formatDateTime(payment.createdAt)}</td>
 
                     <td className="px-5 py-4">
                       <DropdownMenu>
