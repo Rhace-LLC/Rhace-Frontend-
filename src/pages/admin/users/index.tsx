@@ -4,7 +4,6 @@ import {
   Eye,
   UserX,
   KeyRound,
-  Star,
   Calendar,
   Search,
   Download,
@@ -53,7 +52,6 @@ import {
   getUsers,
   getUserById,
   updateUserStatus,
-  toggleUserVIP,
   exportUsers,
   getUserReservations,
   getUserStats,
@@ -112,7 +110,7 @@ export default function UserManagement() {
   });
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
-  const { subscribe, unsubscribe, sendMessage } = useWebSocket();
+  const { subscribe, unsubscribe } = useWebSocket();
   const [selectedUser, setSelectedUser] = useState(null);
   const [userDetails, setUserDetails] = useState(null);
   const [detailsLoading, setDetailsLoading] = useState(false);
@@ -129,7 +127,6 @@ export default function UserManagement() {
     active: 0,
     inactive: 0,
     suspended: 0,
-    vip: 0,
   });
 
   const loadStats = async () => {
@@ -143,7 +140,6 @@ export default function UserManagement() {
         active: statsData?.active || 0,
         inactive: statsData?.inactive || 0,
         suspended: statsData?.suspended || 0,
-        vip: statsData?.vip || 0,
       });
       setTotalUsers(statsData?.total || 0);
     } catch (e) {
@@ -250,54 +246,6 @@ export default function UserManagement() {
     } catch (e) {
       console.error('Failed to reset password', e);
       toast.info('Failed to reset password');
-    }
-  };
-
-  const handleMarkAsVIP = async (user) => {
-    if (!user) return;
-    const userId = user.id || user._id || user.userId;
-    if (!userId) {
-      console.error('User ID not found', user);
-      toast.error('User ID not found');
-      return;
-    }
-
-    const newVipStatus = !user.isVip;
-
-    // Optimistically update the local state immediately
-    setUsers((prev) =>
-      prev.map((u) => (u.id === userId || u._id === userId ? { ...u, isVip: newVipStatus } : u))
-    );
-
-    // Update filtered users as well
-    setFilteredUsers((prev) =>
-      prev.map((u) => (u.id === userId || u._id === userId ? { ...u, isVip: newVipStatus } : u))
-    );
-
-    try {
-      await toggleUserVIP(userId, { isVip: newVipStatus });
-
-      // Send WebSocket message for real-time updates to other clients
-      sendMessage('user-updated', { id: userId, isVip: newVipStatus });
-
-      // Reload stats to update VIP count
-      await loadStats();
-
-      toast.info(`VIP status updated successfully for ${user.name || user.email || 'user'}`);
-    } catch (e) {
-      console.error('Failed to toggle VIP status', e);
-
-      // Revert the optimistic update on failure
-      setUsers((prev) =>
-        prev.map((u) => (u.id === userId || u._id === userId ? { ...u, isVip: !newVipStatus } : u))
-      );
-
-      // Revert filtered users as well
-      setFilteredUsers((prev) =>
-        prev.map((u) => (u.id === userId || u._id === userId ? { ...u, isVip: !newVipStatus } : u))
-      );
-
-      toast.info('Failed to update VIP status');
     }
   };
 
@@ -446,10 +394,9 @@ export default function UserManagement() {
       const payload = usersRes?.data;
       const list = extractArray(payload);
 
-      // Normalize VIP field for all users (reservation counts will be lazy-loaded)
+      // Reservation counts are lazy-loaded
       const normalizedUsers = list.map((user) => ({
         ...user,
-        isVip: user.isVip || user.isVIP || false, // Ensure VIP status is properly set
         reservations: user.reservations || 0, // Use cached value or default to 0
       }));
 
@@ -471,7 +418,6 @@ export default function UserManagement() {
         active: 0,
         inactive: 0,
         suspended: 0,
-        vip: 0,
       });
     } finally {
       setLoading(false);
@@ -674,7 +620,7 @@ export default function UserManagement() {
       />
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <Card className="rounded-res-md border border-res-line bg-res-card shadow-res-low">
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
@@ -734,21 +680,6 @@ export default function UserManagement() {
               </div>
             </div>
             <Progress value={(stats.suspended / (stats.total || 1)) * 100} className="mt-4 h-1" />
-          </CardContent>
-        </Card>
-
-        <Card className="rounded-res-md border border-res-line bg-res-card shadow-res-low">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="type-res-small font-medium text-res-ink-muted">VIP Users</p>
-                <p className="text-3xl font-bold text-res-ink">{stats.vip.toLocaleString()}</p>
-              </div>
-              <div className="h-12 w-12 rounded-res-sm bg-res-surface flex items-center justify-center">
-                <Star className="h-6 w-6 text-amber-500" />
-              </div>
-            </div>
-            <Progress value={(stats.vip / (stats.total || 1)) * 100} className="mt-4 h-1" />
           </CardContent>
         </Card>
       </div>
@@ -828,7 +759,6 @@ export default function UserManagement() {
                     Reservations
                   </th>
                   <th className="text-left p-4 text-sm font-semibold text-gray-700">Last Active</th>
-                  <th className="text-left p-4 text-sm font-semibold text-gray-700">VIP</th>
                   <th className="text-left p-4 text-sm font-semibold text-gray-700">Status</th>
                   <th className="text-left p-4 text-sm font-semibold text-gray-700">Actions</th>
                 </tr>
@@ -856,12 +786,6 @@ export default function UserManagement() {
                         <Skeleton className="h-4 w-16" />
                       </td>
                       <td className="p-4">
-                        <Skeleton className="h-4 w-24" />
-                      </td>
-                      <td className="p-4">
-                        <Skeleton className="h-6 w-12 rounded-full" />
-                      </td>
-                      <td className="p-4">
                         <Skeleton className="h-6 w-16 rounded-full" />
                       </td>
                       <td className="p-4">
@@ -871,7 +795,7 @@ export default function UserManagement() {
                   ))
                 ) : filteredUsers.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="p-12 text-center">
+                    <td colSpan={6} className="p-12 text-center">
                       <div className="flex flex-col items-center justify-center">
                         <div className="h-16 w-16 rounded-full bg-gray-100 flex items-center justify-center mb-4">
                           <Users className="h-8 w-8 text-gray-400" />
@@ -924,18 +848,6 @@ export default function UserManagement() {
                       </td>
                       <td className="p-4">
                         <Badge
-                          variant={user.isVip ? 'default' : 'outline'}
-                          className={
-                            user.isVip
-                              ? 'bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600'
-                              : 'bg-gray-100'
-                          }
-                        >
-                          {user.isVip ? 'VIP' : 'Regular'}
-                        </Badge>
-                      </td>
-                      <td className="p-4">
-                        <Badge
                           variant="outline"
                           className={
                             user.status === 'Active'
@@ -966,11 +878,6 @@ export default function UserManagement() {
                               <DropdownMenuItem onClick={() => handleViewProfile(user)}>
                                 <Eye className="h-4 w-4 mr-2" />
                                 View Profile
-                              </DropdownMenuItem>
-
-                              <DropdownMenuItem onClick={() => handleMarkAsVIP(user)}>
-                                <Star className="h-4 w-4 mr-2" />
-                                {user.isVip ? 'Remove VIP' : 'Mark as VIP'}
                               </DropdownMenuItem>
 
                               <DropdownMenuItem onClick={() => handleViewReservations(user)}>
@@ -1190,18 +1097,12 @@ export default function UserManagement() {
                   </Badge>
                 </div>
                 <div>
-                  <Label className="text-sm font-medium text-gray-500">VIP Status</Label>
-                  <Badge variant={userDetails.isVip ? 'default' : 'outline'}>
-                    {userDetails.isVip ? 'VIP Member' : 'Regular User'}
-                  </Badge>
-                </div>
-                <div>
                   <Label className="text-sm font-medium text-gray-500">Reservations</Label>
                   <p className="text-gray-900">
                     {userDetails.reservations ?? userDetails.stats?.reservations ?? 0}
                   </p>
                 </div>
-                <div className="col-span-2">
+                <div>
                   <Label className="text-sm font-medium text-gray-500">Last Active</Label>
                   <p className="text-gray-900">
                     {formatTimestamp(userDetails.lastActiveAt, { fallback: 'Never' })}
