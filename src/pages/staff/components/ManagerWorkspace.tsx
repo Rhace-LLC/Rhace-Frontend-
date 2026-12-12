@@ -353,7 +353,9 @@ export default function ManagerWorkspace() {
                 </div>
               )}
               {tab === 'addons' && <AddOnsPage />}
-              {tab === 'orders' && <ManagerOrdersTab />}
+              {tab === 'orders' && (
+                <ManagerOrdersTab unitNoun={vertical === 'hotel' ? 'Room' : 'Table'} />
+              )}
             </>
           )}
         </>

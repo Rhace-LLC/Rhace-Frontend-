@@ -143,12 +143,17 @@ function endOfDayIso(day: string): string | undefined {
 }
 
 /** Empty-state copy per view — a title plus one helpful line, never a bare "no results". */
-function emptyCopy(view: OrdersView, hasFilters: boolean, hasDateRange: boolean): string {
+function emptyCopy(
+  view: OrdersView,
+  hasFilters: boolean,
+  hasDateRange: boolean,
+  unitNoun: string
+): string {
   if (hasFilters) return 'Nothing matches these filters.';
   if (view === 'reservations') return 'No pre-orders for a booking that starts today.';
   if (view === 'today') return 'Nothing is booked or ordered for today yet.';
   if (hasDateRange) return 'No orders in this date range.';
-  return 'Pre-orders and table orders will show up here.';
+  return `Pre-orders and ${unitNoun.toLowerCase()} orders will show up here.`;
 }
 
 const ITEM_TYPE_LABEL: Record<OrderItemType, string> = {
@@ -205,10 +210,12 @@ function LineVisual({
 function ReservationOrderCard({
   order,
   table,
+  unitNoun,
   onView,
 }: {
   order: OrderDto;
   table: string | null;
+  unitNoun: string;
   onView: () => void;
 }) {
   const lines = order.lines ?? [];
@@ -244,7 +251,8 @@ function ReservationOrderCard({
                 {order.guestName || `Order …${order._id.slice(-6)}`}
               </p>
               <p className="type-res-small mt-0.5 font-normal text-res-ink-muted">
-                {table ?? 'No table yet'} · Pre-order · #{order._id.slice(-6).toUpperCase()}
+                {table ?? `No ${unitNoun.toLowerCase()} yet`} · Pre-order · #
+                {order._id.slice(-6).toUpperCase()}
               </p>
             </div>
             <span
@@ -283,7 +291,12 @@ function ReservationOrderCard({
  * Manager orders oversight: every order on this vendor, read-only.
  * Lists through the staff-scoped vendor lens (backend `orderScope`).
  */
-export function ManagerOrdersTab() {
+export function ManagerOrdersTab({ unitNoun = 'Table' }: { unitNoun?: 'Table' | 'Room' }) {
+  // Hotels seat orders in rooms, so only the wording differs between verticals.
+  const sourceLabels: Record<string, string> = {
+    ...SOURCE_LABEL,
+    quick_order: `${unitNoun} order`,
+  };
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState('');
   const [source, setSource] = useState('');
@@ -346,8 +359,8 @@ export function ManagerOrdersTab() {
     };
   }, []);
 
-  // Table names live on the floor-plan units (`PhysicalUnitDto.label`).
-  // Load every plan layout once so `unitId` resolves to e.g. "Table T1".
+  // Table/room names live on the floor-plan units (`PhysicalUnitDto.label`).
+  // Load every plan layout once so `unitId` resolves to e.g. "Table T1" or "Room 101".
   useEffect(() => {
     let cancelled = false;
     floorPlanService
@@ -374,12 +387,15 @@ export function ManagerOrdersTab() {
     };
   }, []);
 
-  /** "Table T1" for a table order; null when the order has no table. */
+  /** "Table T1" / "Room 101"; null when the order has no unit. */
   const tableLabel = (unitId?: string | null): string | null => {
     if (!unitId) return null;
     const raw = unitLabels[unitId];
-    if (raw) return /^table\b/i.test(raw.trim()) ? raw : `Table ${raw}`;
-    return `Table ${unitId.slice(-4)}`;
+    if (raw) {
+      const alreadyNamed = raw.trim().toLowerCase().startsWith(unitNoun.toLowerCase());
+      return alreadyNamed ? raw : `${unitNoun} ${raw}`;
+    }
+    return `${unitNoun} ${unitId.slice(-4)}`;
   };
 
   const dishesQuery = useVendorDishes(selected?.vendor);
@@ -554,7 +570,7 @@ export function ManagerOrdersTab() {
             >
               {SOURCE_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
-                  {option.label}
+                  {sourceLabels[option.value] ?? option.label}
                 </option>
               ))}
             </select>
@@ -615,7 +631,7 @@ export function ManagerOrdersTab() {
                 {view === 'reservations' ? 'No reservation orders today' : 'No orders yet'}
               </p>
               <p className="type-res-small mx-auto mt-1 max-w-sm font-normal text-res-ink-muted">
-                {emptyCopy(view, hasFilters, hasDateRange)}
+                {emptyCopy(view, hasFilters, hasDateRange, unitNoun)}
               </p>
             </div>
           ) : view === 'reservations' ? (
@@ -625,6 +641,7 @@ export function ManagerOrdersTab() {
                   key={order._id}
                   order={order}
                   table={tableLabel(order.unitId)}
+                  unitNoun={unitNoun}
                   onView={() => setSelected(order)}
                 />
               ))}
@@ -638,7 +655,7 @@ export function ManagerOrdersTab() {
                       Order
                     </th>
                     <th className="type-res-caption px-4 py-3 font-medium tracking-[0.2px] text-res-ink-muted uppercase">
-                      Table
+                      {unitNoun}
                     </th>
                     <th className="type-res-caption px-4 py-3 font-medium tracking-[0.2px] text-res-ink-muted uppercase">
                       Items
@@ -678,7 +695,7 @@ export function ManagerOrdersTab() {
                             {order.guestName || `Order …${order._id.slice(-6)}`}
                           </span>
                           <span className="type-res-small block font-normal text-res-ink-muted">
-                            {SOURCE_LABEL[order.source] ?? order.source} · #
+                            {sourceLabels[order.source] ?? order.source} · #
                             {order._id.slice(-6).toUpperCase()}
                           </span>
                           {order.reservationStart && (
@@ -797,7 +814,7 @@ export function ManagerOrdersTab() {
               isOpen
               onClose={() => setSelected(null)}
               title={`${selected.guestName || 'Order'} · ${money(selected.total)}`}
-              subtitle={`${SOURCE_LABEL[selected.source] ?? selected.source} · ${formatWhen(selected.createdAt)}`}
+              subtitle={`${sourceLabels[selected.source] ?? selected.source} · ${formatWhen(selected.createdAt)}`}
             >
               <div className="space-y-4">
                 {selected.reservationStart && (
@@ -831,7 +848,7 @@ export function ManagerOrdersTab() {
                     Order #{shortId}
                   </span>
                   <span className="type-res-small rounded-full bg-res-surface px-2.5 py-1 font-semibold text-res-ink-muted">
-                    {SOURCE_LABEL[selected.source] ?? selected.source}
+                    {sourceLabels[selected.source] ?? selected.source}
                   </span>
                   {table && (
                     <span className="type-res-small rounded-full bg-res-secondary px-2.5 py-1 font-semibold text-res-brand">

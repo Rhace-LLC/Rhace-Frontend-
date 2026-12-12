@@ -28,7 +28,7 @@ const Images2 = ({ images, name, vendor }: Images2Props) => {
 
   const handleCopy = () => {
     navigator.clipboard
-      .writeText(`https://rhace-frontend.vercel.app/${vendor?.vendorType}/${vendor?._id}`)
+      .writeText(`${window.location.origin}/${vendor?.vendorType}/${vendor?._id}`)
       .then(() => toast.success('Link copied to clipboard!'))
       .catch(() => {
         toast.error('Failed to copy.');
