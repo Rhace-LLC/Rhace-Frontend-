@@ -5,7 +5,6 @@ import {
   BedDouble,
   CalendarPlus,
   Clock,
-  LayoutGrid,
   LogIn,
   LogOut,
   UserPlus,
@@ -126,12 +125,6 @@ export default function Overview() {
           value={c?.pendingExtensions}
           hint="Waiting on you"
           alert
-        />
-        <SectionCard
-          to="/staff/frontdesk/classic"
-          icon={LayoutGrid}
-          title="Classic view"
-          description="The previous front desk workspace."
         />
       </div>
     </div>

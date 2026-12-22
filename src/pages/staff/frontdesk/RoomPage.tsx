@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, CalendarPlus, LogOut, Phone, Mail } from 'lucide-react';
+import { CalendarPlus, LogOut, Phone, Mail } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { apiMessage, frontDeskService } from '@/services/frontdesk.service';
 import { unitReservationService } from '@/services/unitReservation.service';
@@ -51,17 +51,10 @@ export default function RoomPage() {
     void queryClient.invalidateQueries({ queryKey: ['desk-counters'] });
   };
 
-  const back = (
-    <Link to="/staff/frontdesk/rooms" className="type-res-small inline-flex items-center gap-1 font-semibold text-res-brand hover:underline">
-      <ArrowLeft className="h-4 w-4" /> All rooms
-    </Link>
-  );
-
   if (q.isLoading) return <div className="h-64 animate-pulse rounded-res-md bg-res-card" />;
   if (q.isError || !q.data)
     return (
       <div className="space-y-3">
-        {back}
         <EmptyBlock title="Couldn’t load this room" hint="It may have been removed, or the connection dropped." />
       </div>
     );
@@ -92,7 +85,6 @@ export default function RoomPage() {
 
   return (
     <div className="space-y-4">
-      {back}
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="type-res-h1 text-res-ink">Room {o.unit.label}</h1>
         <span className={`type-res-caption rounded-full px-2.5 py-0.5 font-semibold ${meta.pill}`}>{meta.label}</span>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, Upload } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { Modal } from '@/components/others/RhaceModal';
 import { inventoryBlueprintService } from '@/services/inventoryBlueprint.service';
 import { paymentService } from '@/services/payment.service';
@@ -9,8 +10,54 @@ import type { BookingPolicy, EntityShape, InventoryBlueprint, Vertical } from '.
 import type { BlueprintCategoryDto, FloorPlanVertical } from '@/types';
 
 import { formatPrice } from '@/utils/money';
+interface PageInfo {
+  /** Where "back" and the breadcrumb root lead. */
+  backTo: string;
+  backLabel: string;
+}
+
+type FrameProps = Parameters<typeof Modal>[0] & { page?: PageInfo };
+
+/** The same form as a modal, or as a full page with a breadcrumb when `page` is given. */
+function BlueprintFrame({ page, isOpen, onClose, title, subtitle, footer, children }: FrameProps) {
+  if (!page) {
+    return (
+      <Modal isOpen={isOpen} onClose={onClose} title={title} subtitle={subtitle} footer={footer}>
+        {children}
+      </Modal>
+    );
+  }
+  return (
+    <div className="w-full space-y-4 p-4 md:p-6">
+      <nav aria-label="Breadcrumb">
+        <ol className="type-res-small flex flex-wrap items-center gap-1.5 font-normal text-res-ink-muted">
+          <li>
+            <Link to={page.backTo} className="font-semibold text-res-brand hover:underline">
+              {page.backLabel}
+            </Link>
+          </li>
+          <li aria-hidden>
+            <ChevronRight size={14} />
+          </li>
+          <li aria-current="page" className="font-semibold text-res-ink">
+            {title}
+          </li>
+        </ol>
+      </nav>
+      <div>
+        <h1 className="type-res-h2 text-res-ink">{title}</h1>
+        {subtitle && <p className="type-res-small font-normal text-res-ink-muted">{subtitle}</p>}
+      </div>
+      <div className="rounded-res-lg border border-res-line bg-res-card p-5 shadow-res-low">{children}</div>
+      {footer && <div className="flex flex-wrap justify-end gap-2">{footer}</div>}
+    </div>
+  );
+}
+
 interface CreateBlueprintModalProps {
   vertical: Vertical;
+  /** Render as a full page with a breadcrumb instead of a modal. */
+  page?: PageInfo;
   isOpen: boolean;
   initial?: InventoryBlueprint | null;
   onClose: () => void;
@@ -167,6 +214,7 @@ export function CreateBlueprintModal({
   vertical,
   isOpen,
   initial,
+  page,
   onClose,
   onSaved,
 }: CreateBlueprintModalProps) {
@@ -318,7 +366,8 @@ export function CreateBlueprintModal({
   const imageUrls = lines(images);
 
   return (
-    <Modal
+    <BlueprintFrame
+      page={page}
       isOpen={isOpen}
       onClose={saving ? () => undefined : onClose}
       title={initial ? `Edit ${kind.toLowerCase()}` : `Add ${kind.toLowerCase()}`}
@@ -519,7 +568,7 @@ export function CreateBlueprintModal({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className={labelClass} htmlFor="bp-capacity">
-                Seats
+                {vertical === 'hotel' ? 'Sleeps' : 'Seats'}
               </label>
               <input
                 id="bp-capacity"
@@ -532,7 +581,7 @@ export function CreateBlueprintModal({
             </div>
             <div>
               <label className={labelClass} htmlFor="bp-max-capacity">
-                Max seats
+                {vertical === 'hotel' ? 'Max sleeps' : 'Max seats'}
               </label>
               <input
                 id="bp-max-capacity"
@@ -711,7 +760,7 @@ export function CreateBlueprintModal({
             <dl className="mt-3 grid grid-cols-2 gap-2">
               <div className="rounded-res-sm bg-res-card p-2.5 shadow-res-low">
                 <dt className="type-res-caption font-medium tracking-[0.2px] text-res-ink-muted uppercase">
-                  Seats
+                  {vertical === 'hotel' ? 'Sleeps' : 'Seats'}
                 </dt>
                 <dd className="type-res-body mt-0.5 font-semibold text-res-ink">
                   {capacity}
@@ -792,6 +841,6 @@ export function CreateBlueprintModal({
           )}
         </div>
       )}
-    </Modal>
+    </BlueprintFrame>
   );
 }

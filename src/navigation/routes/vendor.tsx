@@ -70,6 +70,7 @@ const PrototypeFloorPlanClub = lazy(() => import('@/pages/vendor/prototype/club/
 const PrototypeManageRoomHotel = lazy(
   () => import('@/pages/vendor/prototype/hotel/ManageRoomHotel')
 );
+const BlueprintFormPage = lazy(() => import('@/features/floor-plan/components/BlueprintFormPage'));
 const PrototypeFloorPlanHotel = lazy(() => import('@/pages/vendor/prototype/hotel/FloorPlanHotel'));
 const PrototypeInventoryRestaurant = lazy(
   () => import('@/pages/vendor/prototype/restaurant/InventoryRestaurant')
@@ -125,6 +126,8 @@ const dashboardRestaurantRoutes: RouteObject[] = [
     path: 'restaurant/table/layouts',
     element: withSuspense(<PrototypeFloorPlanRestaurant />),
   },
+  { path: 'restaurant/inventory/new', element: withSuspense(<BlueprintFormPage vertical="restaurant" />) },
+  { path: 'restaurant/inventory/:blueprintId/edit', element: withSuspense(<BlueprintFormPage vertical="restaurant" />) },
   {
     path: 'restaurant/inventory',
     element: withSuspense(<PrototypeInventoryRestaurant />),
@@ -156,6 +159,8 @@ const hotelVendorRoutes: RouteObject[] = [
     path: 'hotel/room/layouts',
     element: withSuspense(<PrototypeFloorPlanHotel />),
   },
+  { path: 'hotel/inventory/new', element: withSuspense(<BlueprintFormPage vertical="hotel" />) },
+  { path: 'hotel/inventory/:blueprintId/edit', element: withSuspense(<BlueprintFormPage vertical="hotel" />) },
   { path: 'hotel/inventory', element: withSuspense(<PrototypeInventoryHotel />) },
   {
     path: 'hotel/inventory/:blueprintId',
@@ -199,6 +204,8 @@ const clubVendorRoutes: RouteObject[] = [
     path: 'club/table/layouts',
     element: withSuspense(<PrototypeFloorPlanClub />),
   },
+  { path: 'club/inventory/new', element: withSuspense(<BlueprintFormPage vertical="club" />) },
+  { path: 'club/inventory/:blueprintId/edit', element: withSuspense(<BlueprintFormPage vertical="club" />) },
   { path: 'club/inventory', element: withSuspense(<PrototypeInventoryClub />) },
   {
     path: 'club/inventory/:blueprintId',

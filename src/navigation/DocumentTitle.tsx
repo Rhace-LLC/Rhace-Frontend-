@@ -75,6 +75,8 @@ const VENDOR_PAGES: TitleRule[] = [
   ['room', 'Rooms'],
   ['room/layouts', 'Room Layouts'],
   ['inventory', 'Inventory'],
+  ['inventory/new', 'Add inventory'],
+  ['inventory/:blueprintId/edit', 'Edit inventory'],
   ['inventory/:blueprintId', 'Inventory'],
   ['timeline', 'Timeline'],
   ['settings', 'Settings'],

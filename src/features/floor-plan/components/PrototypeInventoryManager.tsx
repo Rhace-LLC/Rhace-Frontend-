@@ -1,12 +1,9 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { useQueryClient } from '@tanstack/react-query';
 import { Armchair, BedDouble, Eye, Pencil, Plus } from 'lucide-react';
 import type { VerticalPlugin } from '../core/plugin';
 import { useBlueprints } from '../api/hooks';
-import { floorPlanKeys } from '../api/keys';
 import { toDomainBlueprint } from '../api/adapter';
-import { CreateBlueprintModal } from './CreateBlueprintModal';
 import { BlueprintDetailView } from './BlueprintDetailView';
 import type { InventoryBlueprint, Vertical } from '../domain/types';
 import { formatBlueprintPricing, getBlueprintPricing } from '../domain/pricing';
@@ -31,7 +28,6 @@ const KIND_PLURAL: Record<Vertical, string> = {
 
 export function PrototypeInventoryManager({ plugin, actions }: PrototypeInventoryManagerProps) {
   const vertical = plugin.id as Vertical;
-  const queryClient = useQueryClient();
   const navigate = useNavigate();
   const location = useLocation();
   const { blueprintId } = useParams<{ blueprintId?: string }>();
@@ -39,12 +35,10 @@ export function PrototypeInventoryManager({ plugin, actions }: PrototypeInventor
 
   const blueprints = useMemo(() => (query.data?.items ?? []).map(toDomainBlueprint), [query.data]);
 
-  const [modal, setModal] = useState<{ open: boolean; initial: InventoryBlueprint | null }>({
-    open: false,
-    initial: null,
-  });
-
-  const closeModal = () => setModal({ open: false, initial: null });
+  // Add and edit open on their own pages; "back" returns to this list.
+  const formState = { from: location.pathname + location.search, fromLabel: 'Inventory' };
+  const openAdd = () => navigate(`${location.pathname}/new`, { state: formState });
+  const openEdit = (id: string) => navigate(`${location.pathname}/${id}/edit`, { state: formState });
 
   if (blueprintId) {
     const basePath = location.pathname.replace(new RegExp(`/${blueprintId}$`), '');
@@ -71,7 +65,7 @@ export function PrototypeInventoryManager({ plugin, actions }: PrototypeInventor
           <div className="flex flex-wrap items-center gap-2">
             {actions}
             <button
-              onClick={() => setModal({ open: true, initial: null })}
+              onClick={openAdd}
               className="type-res-body flex cursor-pointer items-center gap-1.5 rounded-full bg-res-brand px-5 py-2.5 font-semibold text-res-ink-inverted shadow-res-low transition-colors outline-none hover:bg-res-brand-hover focus-visible:ring-2 focus-visible:ring-res-brand"
             >
               <Plus size={15} /> Add {CONFIG_LABEL[vertical].toLowerCase()}
@@ -80,7 +74,7 @@ export function PrototypeInventoryManager({ plugin, actions }: PrototypeInventor
         </div>
 
         {query.isLoading ? (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 min-[1580px]:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="rounded-res-md bg-res-card p-1.5 shadow-res-low">
                 <div className="h-32 animate-pulse rounded-res-sm bg-res-surface" />
@@ -98,14 +92,14 @@ export function PrototypeInventoryManager({ plugin, actions }: PrototypeInventor
               Add your first one to start taking bookings.
             </p>
             <button
-              onClick={() => setModal({ open: true, initial: null })}
+              onClick={openAdd}
               className="type-res-body mt-4 inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-res-brand px-5 py-2.5 font-semibold text-res-ink-inverted shadow-res-low transition-colors hover:bg-res-brand-hover"
             >
               <Plus size={15} /> Add {CONFIG_LABEL[vertical].toLowerCase()}
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 min-[1580px]:grid-cols-4">
             {blueprints.map((blueprint) => (
               <article
                 key={blueprint.id}
@@ -128,7 +122,9 @@ export function PrototypeInventoryManager({ plugin, actions }: PrototypeInventor
                   </div>
 
                   <dl className="grid grid-cols-2 gap-2">
-                    <div className="rounded-res-sm bg-res-surface p-2.5">
+                    <div
+                      className={`rounded-res-sm bg-res-surface p-2.5 ${vertical === 'hotel' ? 'col-span-2' : ''}`}
+                    >
                       <dt className="type-res-caption font-medium tracking-[0.2px] text-res-ink-muted uppercase">
                         {getBlueprintPricing(blueprint).mode === 'room' ? 'Per night' : 'Deposit'}
                       </dt>
@@ -138,15 +134,28 @@ export function PrototypeInventoryManager({ plugin, actions }: PrototypeInventor
                     </div>
                     <div className="rounded-res-sm bg-res-surface p-2.5">
                       <dt className="type-res-caption font-medium tracking-[0.2px] text-res-ink-muted uppercase">
-                        Seats
+                        {vertical === 'hotel' ? 'Sleeps' : 'Seats'}
                       </dt>
                       <dd className="type-res-body mt-0.5 font-semibold text-res-ink">
-                        {blueprint.capacity}
-                        {blueprint.maxCapacity && blueprint.maxCapacity !== blueprint.capacity
-                          ? `–${blueprint.maxCapacity}`
-                          : ''}
+                        {vertical === 'hotel'
+                          ? blueprint.capacity
+                          : `${blueprint.capacity}${
+                              blueprint.maxCapacity && blueprint.maxCapacity !== blueprint.capacity
+                                ? `–${blueprint.maxCapacity}`
+                                : ''
+                            }`}
                       </dd>
                     </div>
+                    {vertical === 'hotel' && (
+                      <div className="rounded-res-sm bg-res-surface p-2.5">
+                        <dt className="type-res-caption font-medium tracking-[0.2px] text-res-ink-muted uppercase">
+                          Max
+                        </dt>
+                        <dd className="type-res-body mt-0.5 font-semibold text-res-ink">
+                          {blueprint.maxCapacity ?? blueprint.capacity}
+                        </dd>
+                      </div>
+                    )}
                   </dl>
 
                   {blueprint.amenities.length > 0 && (
@@ -167,16 +176,16 @@ export function PrototypeInventoryManager({ plugin, actions }: PrototypeInventor
                     </div>
                   )}
 
-                  <div className="mt-auto flex flex-col gap-2 pt-1">
+                  <div className="mt-auto grid grid-cols-2 gap-2 pt-1">
                     <button
-                      onClick={() => setModal({ open: true, initial: blueprint })}
+                      onClick={() => openEdit(blueprint.id)}
                       className="type-res-small flex cursor-pointer items-center justify-center gap-1.5 rounded-full bg-res-surface px-3 py-2.5 font-semibold text-res-ink transition-colors outline-none hover:text-res-brand focus-visible:ring-2 focus-visible:ring-res-brand"
                     >
                       <Pencil size={13} /> Edit details
                     </button>
                     <button
                       onClick={() => navigate(`${location.pathname}/${blueprint.id}`)}
-                      className="type-res-small flex cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 py-2 font-semibold text-res-ink-muted transition-colors outline-none hover:text-res-ink focus-visible:ring-2 focus-visible:ring-res-brand"
+                      className="type-res-small flex cursor-pointer items-center justify-center gap-1.5 rounded-full bg-res-secondary px-3 py-2.5 font-semibold text-res-brand transition-colors outline-none hover:bg-res-secondary/70 focus-visible:ring-2 focus-visible:ring-res-brand"
                     >
                       <Eye size={13} /> View
                     </button>
@@ -188,16 +197,6 @@ export function PrototypeInventoryManager({ plugin, actions }: PrototypeInventor
         )}
       </div>
 
-      <CreateBlueprintModal
-        vertical={vertical}
-        isOpen={modal.open}
-        initial={modal.initial}
-        onClose={closeModal}
-        onSaved={() => {
-          closeModal();
-          queryClient.invalidateQueries({ queryKey: floorPlanKeys.all });
-        }}
-      />
     </div>
   );
 }

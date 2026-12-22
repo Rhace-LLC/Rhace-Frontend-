@@ -67,6 +67,9 @@ export function MoneyFlowCard({
             <dd className="type-res-h3 text-res-brand tabular-nums">{money(net)}</dd>
           </div>
         </dl>
+        <p className="type-res-caption mt-2 text-res-ink-muted">
+          Commission applies to online payments only. Cash, POS and transfer are yours in full.
+        </p>
         <button
           type="button"
           onClick={() => setShowFees((v) => !v)}

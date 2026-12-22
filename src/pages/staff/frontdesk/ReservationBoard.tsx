@@ -163,15 +163,22 @@ export default function ReservationBoard({ mode }: { mode: BoardMode }) {
           ]
         : [];
 
-  const showDates = mode !== 'inhouse' && view !== 'overdue';
+  const overdueView = mode === 'departures' && view === 'overdue';
+  const showDates = mode !== 'inhouse' && !overdueView;
+  const heading = overdueView
+    ? {
+        title: 'Overdue stays',
+        blurb: 'Guests still in their room past their check-out time. Settle up, extend or check them out.',
+      }
+    : COPY[mode];
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="type-res-h2 text-res-ink">{COPY[mode].title}</h1>
+          <h1 className="type-res-h2 text-res-ink">{heading.title}</h1>
           <p className="type-res-small font-normal text-res-ink-muted">
-            {COPY[mode].blurb}
+            {heading.blurb}
             {showDates && ` · ${dayLabel(date)}`}
           </p>
         </div>
@@ -205,8 +212,16 @@ export default function ReservationBoard({ mode }: { mode: BoardMode }) {
         <EmptyBlock title="Couldn’t load guests" hint="Check your connection and try again." />
       ) : rows.length === 0 ? (
         <EmptyBlock
-          title={q ? `No guests match “${q}”` : `No ${COPY[mode].title.toLowerCase()} here`}
-          hint={q ? 'Try a different name, phone number or room.' : showDates ? 'Pick another day above.' : undefined}
+          title={q ? `No guests match “${q}”` : overdueView ? 'No overdue stays' : `No ${COPY[mode].title.toLowerCase()} here`}
+          hint={
+            q
+              ? 'Try a different name, phone number or room.'
+              : overdueView
+                ? 'Everyone has left on time.'
+                : showDates
+                  ? 'Pick another day above.'
+                  : undefined
+          }
         />
       ) : (
         <ul className="space-y-2">

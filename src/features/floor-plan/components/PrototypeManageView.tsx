@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { useQueryClient } from '@tanstack/react-query';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Box, ExternalLink, Plus } from 'lucide-react';
 import type { VerticalPlugin } from '../core/plugin';
 import { allBlueprints, setRuntimeBlueprints } from '../domain/blueprintStore';
@@ -9,11 +8,9 @@ import { toDomainBlueprint } from '../api/adapter';
 import { useApiFloorPlanStore } from '../api/useApiFloorPlanStore';
 import { useEnsureBlueprints, useResolvedFloorPlan } from '../api/useResolvedFloorPlan';
 import { useCreateUnit } from '../api/hooks';
-import { floorPlanKeys } from '../api/keys';
 import { isAvailableState, isLocked } from '../domain/reservations';
 import { defaultStateFor } from '../domain/states';
 import { LockBadge } from './LockBadge';
-import { CreateBlueprintModal } from './CreateBlueprintModal';
 import { AddPhysicalUnitModal, type UnitPlacementInput } from './AddPhysicalUnitModal';
 import { UnitManageModal } from './UnitManageModal';
 import type { InventoryBlueprint, PhysicalUnit, Vertical } from '../domain/types';
@@ -48,8 +45,9 @@ export function PrototypeManageView({
   planId: preferredPlanId,
 }: PrototypeManageViewProps) {
   const vertical = plugin.id as Vertical;
+  const navigate = useNavigate();
+  const location = useLocation();
   const kind = KIND_LABEL[vertical];
-  const queryClient = useQueryClient();
   const { planId, isLoading } = useResolvedFloorPlan(
     plugin.id as FloorPlanVertical,
     preferredPlanId
@@ -66,7 +64,6 @@ export function PrototypeManageView({
   const createUnit = useCreateUnit();
 
   const [filter, setFilter] = useState<UnitFilter>('all');
-  const [blueprintModalOpen, setBlueprintModalOpen] = useState(false);
   const [addUnitOpen, setAddUnitOpen] = useState(false);
   const [manageUnitId, setManageUnitId] = useState<string | null>(null);
 
@@ -153,7 +150,11 @@ export function PrototypeManageView({
           </div>
           <div className="flex flex-wrap gap-2">
             <button
-              onClick={() => setBlueprintModalOpen(true)}
+              onClick={() =>
+                navigate(`/dashboard/${vertical}/inventory/new`, {
+                  state: { from: location.pathname + location.search, fromLabel: 'Manage' },
+                })
+              }
               className="type-res-small flex cursor-pointer items-center gap-1.5 rounded-full bg-res-card px-4 py-2.5 font-semibold text-res-ink shadow-res-low transition-all outline-none hover:text-res-brand hover:shadow-res-medium focus-visible:ring-2 focus-visible:ring-res-brand"
             >
               <Plus size={14} /> Add {kind.toLowerCase()} type
@@ -247,7 +248,7 @@ export function PrototypeManageView({
                         <h2 className="type-res-h3 line-clamp-1 text-res-ink">{blueprint.name}</h2>
                         <p className="type-res-small line-clamp-1 font-normal text-res-ink-muted">
                           {blueprint.type} ·{' '}
-                          {formatBlueprintPricing(getBlueprintPricing(blueprint))} · seats{' '}
+                          {formatBlueprintPricing(getBlueprintPricing(blueprint))} · {blueprint.vertical === 'hotel' ? 'sleeps' : 'seats'}{' '}
                           {blueprint.capacity}
                         </p>
                       </div>
@@ -300,16 +301,6 @@ export function PrototypeManageView({
           </div>
         )}
       </div>
-
-      <CreateBlueprintModal
-        vertical={vertical}
-        isOpen={blueprintModalOpen}
-        onClose={() => setBlueprintModalOpen(false)}
-        onSaved={() => {
-          setBlueprintModalOpen(false);
-          queryClient.invalidateQueries({ queryKey: floorPlanKeys.all });
-        }}
-      />
 
       <AddPhysicalUnitModal
         vertical={vertical}

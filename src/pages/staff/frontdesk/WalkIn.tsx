@@ -1,8 +1,8 @@
 import { useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import { ArrowLeft, BedDouble, Check, Copy, Users } from 'lucide-react';
+import { BedDouble, Check, Copy, Users } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { apiMessage, frontDeskService, type WalkInResult, type WalkInRoomType } from '@/services/frontdesk.service';
 import { formatPrice } from '@/utils/money';
@@ -138,9 +138,6 @@ export default function WalkIn() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
-      <Link to="/staff/frontdesk" className="type-res-small inline-flex items-center gap-1 font-semibold text-res-brand hover:underline">
-        <ArrowLeft className="h-4 w-4" /> Front desk
-      </Link>
       <div>
         <h1 className="type-res-h2 text-res-ink">New walk-in</h1>
         <p className="type-res-small font-normal text-res-ink-muted">Check a guest in now. We pick a free room of the type you choose.</p>

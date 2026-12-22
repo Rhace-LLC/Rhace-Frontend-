@@ -29,6 +29,16 @@ export type PolicyKind =
   | 'check_out'
   | 'entry_time'
   | 'hold_buffer'
+  | 'booking_window'
+  | 'min_notice'
+  | 'no_show'
+  | 'id_required'
+  | 'children'
+  | 'pets'
+  | 'smoking'
+  | 'min_stay'
+  | 'max_stay'
+  | 'security_deposit'
   | 'other';
 
 export interface BookingPolicy {

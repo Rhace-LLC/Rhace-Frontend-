@@ -2,7 +2,8 @@ import { useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import QRCode from 'react-qr-code';
 import { toast } from 'react-toastify';
-import { Download, Printer, RefreshCcw, Search, Users } from 'lucide-react';
+import { Download, Printer, RefreshCcw, Search, Settings2, Users } from 'lucide-react';
+import { Modal } from '@/components/others/RhaceModal';
 import DashboardPageHeader from '@/components/dashboard/DashboardPageHeader';
 import { downloadRoomQr } from '@/features/stay/qrDownload';
 import {
@@ -12,7 +13,6 @@ import {
   type TableQr,
 } from '@/services/tableOrdering.service';
 
-const card = 'rounded-res-lg border border-res-line bg-res-card shadow-res-low';
 const field =
   'type-res-body h-10 w-24 rounded-res-sm border border-res-line bg-res-surface px-3 font-normal text-res-ink outline-none focus:border-res-brand';
 
@@ -52,66 +52,178 @@ function Toggle({
   );
 }
 
-function Settings() {
+function NumberField({
+  label,
+  hint,
+  value,
+  min,
+  max,
+  onChange,
+}: {
+  label: string;
+  hint: string;
+  value: string;
+  min: number;
+  max: number;
+  onChange: (value: string) => void;
+}) {
+  const n = Number(value);
+  const bad = !Number.isInteger(n) || n < min || n > max;
+  return (
+    <label className="block space-y-1.5">
+      <span className="type-res-body block font-semibold text-res-ink">{label}</span>
+      <span className="type-res-small block font-normal text-res-ink-muted">{hint}</span>
+      <input
+        type="number"
+        inputMode="numeric"
+        min={min}
+        max={max}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        aria-invalid={bad}
+        className={`${field} ${bad ? 'border-res-danger' : ''}`}
+      />
+      {bad && (
+        <span className="type-res-small block font-normal text-res-danger">
+          Enter a whole number from {min} to {max}.
+        </span>
+      )}
+    </label>
+  );
+}
+
+/** Opens the ordering settings in a dialog, so the page itself stays about the codes. */
+function SettingsButton() {
   const queryClient = useQueryClient();
   const { data } = useQuery({ queryKey: ['table-qr-settings'], queryFn: () => tableQrService.settings() });
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState<{
+    enabled: boolean;
+    requireAcceptance: boolean;
+    sessionHours: string;
+    maxOrdersPerHour: string;
+  } | null>(null);
+
   const save = useMutation({
     mutationFn: (patch: Partial<TableOrderRules>) => tableQrService.updateSettings(patch),
     onSuccess: (next) => {
       queryClient.setQueryData(['table-qr-settings'], next);
-      toast.success('Saved');
+      toast.success('Settings saved');
+      setOpen(false);
     },
-    onError: (error) => toast.error(apiMessage(error) ?? 'Could not save'),
+    onError: (error) => toast.error(apiMessage(error) ?? 'Could not save the settings'),
   });
-  if (!data) return <div className="h-32 animate-pulse rounded-res-lg bg-res-card" />;
+
+  const show = () => {
+    if (!data) return;
+    setDraft({
+      enabled: data.enabled,
+      requireAcceptance: data.requireAcceptance,
+      sessionHours: String(data.sessionHours),
+      maxOrdersPerHour: String(data.maxOrdersPerHour),
+    });
+    setOpen(true);
+  };
+
+  const hours = Number(draft?.sessionHours);
+  const orders = Number(draft?.maxOrdersPerHour);
+  const valid =
+    Number.isInteger(hours) && hours >= 1 && hours <= 24 && Number.isInteger(orders) && orders >= 1 && orders <= 100;
+  const changed =
+    !!data &&
+    !!draft &&
+    (draft.enabled !== data.enabled ||
+      draft.requireAcceptance !== data.requireAcceptance ||
+      hours !== data.sessionHours ||
+      orders !== data.maxOrdersPerHour);
 
   return (
-    <section className={`${card} space-y-4 p-5`}>
-      <Toggle
-        checked={data.enabled}
-        onChange={(enabled) => save.mutate({ enabled })}
-        label="Let guests order from the table"
-        hint="Guests scan the code, pick a nickname and order. No account needed."
-      />
-      <div className={data.enabled ? 'space-y-4 border-t border-res-line pt-4' : 'pointer-events-none space-y-4 border-t border-res-line pt-4 opacity-50'}>
-        <Toggle
-          checked={data.requireAcceptance}
-          onChange={(requireAcceptance) => save.mutate({ requireAcceptance })}
-          label="A waiter confirms each order"
-          hint="Orders reach the kitchen only after your waiter confirms them at the table."
-        />
-        <div className="flex flex-wrap gap-6">
-          <label className="space-y-1">
-            <span className="type-res-small block font-semibold text-res-ink">Session length (hours)</span>
-            <input
-              type="number"
-              min={1}
-              max={24}
-              defaultValue={data.sessionHours}
-              onBlur={(event) => {
-                const value = Number(event.target.value);
-                if (value !== data.sessionHours && value >= 1 && value <= 24) save.mutate({ sessionHours: value });
-              }}
-              className={field}
+    <>
+      <button
+        type="button"
+        onClick={show}
+        disabled={!data}
+        className="type-res-small inline-flex cursor-pointer items-center gap-2 rounded-full border border-res-line bg-res-card px-4 py-2 font-semibold text-res-ink hover:bg-res-surface disabled:opacity-60"
+      >
+        <Settings2 className="size-4" aria-hidden /> Ordering settings
+        {data && (
+          <span
+            className={`rounded-full px-2 py-0.5 text-[11px] ${data.enabled ? 'bg-res-secondary text-res-brand' : 'bg-res-surface text-res-ink-muted'}`}
+          >
+            {data.enabled ? 'On' : 'Off'}
+          </span>
+        )}
+      </button>
+
+      <Modal
+        isOpen={open && !!draft}
+        onClose={() => (save.isPending ? undefined : setOpen(false))}
+        title="Table ordering settings"
+        subtitle="Choose how guests order from the code on their table."
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              className="type-res-small cursor-pointer rounded-full border border-res-line bg-res-card px-4 py-2.5 font-semibold text-res-ink hover:text-res-brand"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={!changed || !valid || save.isPending}
+              onClick={() =>
+                draft &&
+                save.mutate({
+                  enabled: draft.enabled,
+                  requireAcceptance: draft.requireAcceptance,
+                  sessionHours: hours,
+                  maxOrdersPerHour: orders,
+                })
+              }
+              className="type-res-small cursor-pointer rounded-full bg-res-brand px-5 py-2.5 font-semibold text-res-ink-inverted disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {save.isPending ? 'Saving…' : 'Save settings'}
+            </button>
+          </>
+        }
+      >
+        {draft && (
+          <div className="space-y-5">
+            <Toggle
+              checked={draft.enabled}
+              onChange={(enabled) => setDraft({ ...draft, enabled })}
+              label="Let guests order from the table"
+              hint="Guests scan the code, pick a nickname and order. No account needed."
             />
-          </label>
-          <label className="space-y-1">
-            <span className="type-res-small block font-semibold text-res-ink">Orders per guest, per hour</span>
-            <input
-              type="number"
-              min={1}
-              max={100}
-              defaultValue={data.maxOrdersPerHour}
-              onBlur={(event) => {
-                const value = Number(event.target.value);
-                if (value !== data.maxOrdersPerHour && value >= 1 && value <= 100) save.mutate({ maxOrdersPerHour: value });
-              }}
-              className={field}
-            />
-          </label>
-        </div>
-      </div>
-    </section>
+            <div className={draft.enabled ? 'space-y-5' : 'pointer-events-none space-y-5 opacity-50'}>
+              <Toggle
+                checked={draft.requireAcceptance}
+                onChange={(requireAcceptance) => setDraft({ ...draft, requireAcceptance })}
+                label="A waiter confirms each order"
+                hint="Orders reach the kitchen only after your waiter confirms them at the table."
+              />
+              <NumberField
+                label="Session length (hours)"
+                hint="How long a guest stays signed in at a table after scanning. When it runs out they scan the code again. Use longer for slow dinners and club nights, shorter to be safer."
+                value={draft.sessionHours}
+                min={1}
+                max={24}
+                onChange={(sessionHours) => setDraft({ ...draft, sessionHours })}
+              />
+              <NumberField
+                label="Orders per guest, per hour"
+                hint="The most orders one guest can send in an hour. It stops accidental repeats and spam. A guest who reaches the limit is asked to call a waiter."
+                value={draft.maxOrdersPerHour}
+                min={1}
+                max={100}
+                onChange={(maxOrdersPerHour) => setDraft({ ...draft, maxOrdersPerHour })}
+              />
+            </div>
+          </div>
+        )}
+      </Modal>
+    </>
   );
 }
 
@@ -244,8 +356,6 @@ export default function TableQrPage() {
           title="Table QR codes"
           subtitle={'Guests scan the code on their table, pick a nickname and order from their phone.'}
         />
-        <Settings />
-
         <div className="flex flex-wrap items-center gap-2">
           <span className="relative inline-flex items-center sm:w-64">
             <Search className="pointer-events-none absolute left-3 size-4 text-res-ink-muted" aria-hidden />
@@ -261,7 +371,8 @@ export default function TableQrPage() {
             {allShownSelected ? 'Clear selection' : 'Select all'}
           </button>
           <span className="type-res-small font-normal text-res-ink-muted">{selected.size} selected</span>
-          <span className="ml-auto flex gap-2">
+          <span className="ml-auto flex flex-wrap gap-2">
+            <SettingsButton />
             <button
               type="button"
               disabled={selected.size === 0 || rotate.isPending}

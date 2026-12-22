@@ -185,7 +185,7 @@ export function BlueprintDetailView({ plugin, blueprint, onBack }: BlueprintDeta
                 <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                   <div className="rounded-res-sm bg-res-surface p-3">
                     <dt className="type-res-caption font-medium tracking-[0.2px] text-res-ink-muted uppercase">
-                      Seats
+                      {vertical === 'hotel' ? 'Sleeps' : 'Seats'}
                     </dt>
                     <dd className="type-res-body mt-1 font-semibold text-res-ink">
                       {blueprint.capacity}
