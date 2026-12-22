@@ -83,6 +83,9 @@ export interface StayDto {
 export interface RoomQr {
   unitId: string;
   label: string;
+  /** Where the room sits, used by the QR page filters. */
+  floorId?: string;
+  sectionId?: string;
   token: string;
   path: string;
   qrVersion?: number;

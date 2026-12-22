@@ -6,6 +6,13 @@ import { inventoryBlueprintService } from '@/services/inventoryBlueprint.service
 import { paymentService } from '@/services/payment.service';
 import { uploadImageToCloudinary } from '@/lib/cloudinary';
 import { toDomainBlueprint } from '../api/adapter';
+import { BlueprintRulesEditor } from './BlueprintRulesEditor';
+import {
+  derivedFields,
+  policiesFromRules,
+  rulesFromPolicies,
+  type RuleState,
+} from '../domain/bookingRules';
 import type { BookingPolicy, EntityShape, InventoryBlueprint, Vertical } from '../domain/types';
 import type { BlueprintCategoryDto, FloorPlanVertical } from '@/types';
 
@@ -165,34 +172,6 @@ const AMENITY_PRESETS: Record<Vertical, string[]> = {
   ],
 };
 
-const POLICY_PRESETS: Record<Vertical, BookingPolicy[]> = {
-  hotel: [
-    { id: 'p_cancel_24', kind: 'cancellation', label: 'Free cancellation up to 24h' },
-    { id: 'p_cancel_48', kind: 'cancellation', label: 'Free cancellation up to 48h' },
-    { id: 'p_non_ref', kind: 'cancellation', label: 'Non-refundable' },
-    { id: 'p_checkin', kind: 'check_in', label: 'Check-in from 3:00 PM' },
-    { id: 'p_checkout', kind: 'check_out', label: 'Check-out by 11:00 AM' },
-    { id: 'p_no_smoke', kind: 'other', label: 'No smoking' },
-    { id: 'p_pets', kind: 'other', label: 'Pets allowed' },
-  ],
-  club: [
-    { id: 'p_mins', kind: 'minimum_spend', label: 'Minimum spend required' },
-    { id: 'p_dress', kind: 'dress_code', label: 'Smart / upscale dress code' },
-    { id: 'p_age', kind: 'age_limit', label: '21+ only' },
-    { id: 'p_entry', kind: 'entry_time', label: 'Entry by 11:30 PM' },
-    { id: 'p_hold', kind: 'hold_buffer', label: 'Table held for 15 minutes' },
-    { id: 'p_no_drinks', kind: 'other', label: 'No outside drinks' },
-  ],
-  restaurant: [
-    { id: 'p_turn_90', kind: 'turn_time', label: '90-minute turn limit' },
-    { id: 'p_turn_120', kind: 'turn_time', label: '2-hour turn limit' },
-    { id: 'p_hold', kind: 'hold_buffer', label: '15-minute hold buffer' },
-    { id: 'p_cancel_24', kind: 'cancellation', label: 'Free cancellation up to 24h' },
-    { id: 'p_dress', kind: 'dress_code', label: 'Smart casual' },
-    { id: 'p_no_food', kind: 'other', label: 'No outside food' },
-  ],
-};
-
 const inputClass =
   'w-full rounded-res-sm border border-res-line bg-res-surface px-3 py-2.5 type-res-body font-normal text-res-ink outline-none placeholder:text-res-ink-muted focus:border-res-brand';
 const labelClass = 'type-res-small mb-1.5 block font-medium text-res-ink-muted';
@@ -229,7 +208,7 @@ export function CreateBlueprintModal({
   const [maxCapacity, setMaxCapacity] = useState('2');
   const [amenityList, setAmenityList] = useState<string[]>([]);
   const [customAmenity, setCustomAmenity] = useState('');
-  const [selectedPolicies, setSelectedPolicies] = useState<string[]>([]);
+  const [ruleState, setRuleState] = useState<RuleState>({ values: {}, custom: [] });
   const [images, setImages] = useState('');
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
@@ -251,7 +230,12 @@ export function CreateBlueprintModal({
     setCapacity(String(initial?.capacity ?? 2));
     setMaxCapacity(String(initial?.maxCapacity ?? initial?.capacity ?? 2));
     setAmenityList((initial?.amenities ?? []).map((a) => a.label));
-    setSelectedPolicies((initial?.bookingPolicies ?? []).map((p) => p.label));
+    setRuleState(
+      rulesFromPolicies(vertical, initial?.bookingPolicies ?? [], {
+        currency: initial?.currency ?? 'NGN',
+        minimumSpend: (initial as { minimumSpend?: number } | null | undefined)?.minimumSpend,
+      })
+    );
     setImages((initial?.images ?? []).join('\n'));
     setUploadError(null);
     setCurrency(initial?.currency ?? 'NGN');
@@ -260,7 +244,7 @@ export function CreateBlueprintModal({
       .getPaymentInfo()
       .then((info) => setStripeReady(Boolean(info?.stripe?.ready)))
       .catch(() => setStripeReady(false));
-  }, [isOpen, initial]);
+  }, [isOpen, initial, vertical]);
 
   const toggleAmenity = (label: string) => {
     setAmenityList((prev) =>
@@ -273,12 +257,6 @@ export function CreateBlueprintModal({
     if (!label || amenityList.includes(label)) return;
     setAmenityList((prev) => [...prev, label]);
     setCustomAmenity('');
-  };
-
-  const togglePolicy = (label: string) => {
-    setSelectedPolicies((prev) =>
-      prev.includes(label) ? prev.filter((p) => p !== label) : [...prev, label]
-    );
   };
 
   const handleImageFiles = async (files: FileList) => {
@@ -310,11 +288,9 @@ export function CreateBlueprintModal({
     );
   };
 
-  const buildPolicies = (): BookingPolicy[] =>
-    selectedPolicies.map((label) => {
-      const preset = POLICY_PRESETS[vertical].find((p) => p.label === label);
-      return preset ?? { id: `policy_${slug(label)}`, kind: 'other', label };
-    });
+  const ruleContext = { currency };
+  const buildPolicies = (): BookingPolicy[] => policiesFromRules(vertical, ruleState, ruleContext);
+  const policies = buildPolicies();
 
   const handleSave = async () => {
     if (!name.trim() || saving) return;
@@ -335,7 +311,9 @@ export function CreateBlueprintModal({
         description: description.trim(),
         allowedPaymentStrategies: [],
         amenities: amenityList.map((label) => ({ id: slug(label), label })),
-        bookingPolicies: buildPolicies(),
+        bookingPolicies: policies,
+        ...(vertical === 'restaurant' ? { turnTimeMinutes: derivedFields(vertical, ruleState).turnTimeMinutes } : {}),
+        ...(vertical === 'club' ? { minimumSpend: derivedFields(vertical, ruleState).minimumSpend } : {}),
         images: lines(images),
       };
       const response = initial?.id
@@ -657,22 +635,16 @@ export function CreateBlueprintModal({
 
           <div>
             <span className={labelClass}>House rules</span>
-            <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-              {POLICY_PRESETS[vertical].map((policy) => (
-                <label
-                  key={policy.id}
-                  className="type-res-small flex cursor-pointer items-center gap-2 rounded-res-sm bg-res-surface px-3 py-2.5 font-normal text-res-ink"
-                >
-                  <input
-                    type="checkbox"
-                    checked={selectedPolicies.includes(policy.label)}
-                    onChange={() => togglePolicy(policy.label)}
-                    className="h-4 w-4 shrink-0 accent-res-brand"
-                  />
-                  {policy.label}
-                </label>
-              ))}
-            </div>
+            <p className="type-res-small mb-3 font-normal text-res-ink-muted">
+              Switch on only what applies. Each topic takes one setting, so guests never see two
+              rules that contradict each other.
+            </p>
+            <BlueprintRulesEditor
+              vertical={vertical}
+              state={ruleState}
+              onChange={setRuleState}
+              ctx={ruleContext}
+            />
           </div>
 
           <div>
@@ -806,16 +778,16 @@ export function CreateBlueprintModal({
 
           <div>
             <p className="type-res-caption mb-2 font-medium tracking-[0.2px] text-res-ink-muted uppercase">
-              House rules ({selectedPolicies.length})
+              House rules ({policies.length})
             </p>
-            {selectedPolicies.length === 0 ? (
+            {policies.length === 0 ? (
               <p className="type-res-small font-normal text-res-ink-muted">None added</p>
             ) : (
               <ul className="space-y-1.5">
-                {selectedPolicies.map((label) => (
-                  <li key={label} className="type-res-small flex gap-2 font-normal text-res-ink">
+                {policies.map((policy) => (
+                  <li key={policy.id} className="type-res-small flex gap-2 font-normal text-res-ink">
                     <span className="mt-1.5 inline-block size-1 shrink-0 rounded-full bg-res-brand" />
-                    {label}
+                    {policy.label}
                   </li>
                 ))}
               </ul>

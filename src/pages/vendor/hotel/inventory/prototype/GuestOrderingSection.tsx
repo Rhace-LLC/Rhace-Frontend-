@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import { ChevronLeft, Download, Printer, QrCode, RefreshCcw, Settings2 } from 'lucide-react';
 import { downloadRoomQr } from '@/features/stay/qrDownload';
@@ -8,8 +8,13 @@ import type { FloorPlanDto } from '@/types';
 import OrderingSettingsDialog from './OrderingSettingsDialog';
 import RoomQrCard from './RoomQrCard';
 
+const filterSelect =
+  'type-res-body h-10 rounded-res-sm bg-res-surface px-3 font-normal text-res-ink outline-none focus-visible:ring-2 focus-visible:ring-res-brand';
+
 const secondaryButton =
   'type-res-body flex items-center gap-1.5 rounded-full bg-res-card px-5 py-2.5 font-semibold text-res-ink shadow-res-high transition-colors outline-none hover:text-res-brand focus-visible:ring-2 focus-visible:ring-res-brand disabled:opacity-60';
+
+const ALL = '__all__';
 
 /** Room QR generation/printing per floor plan, plus guest-ordering settings. */
 const GuestOrderingSection = ({ onBack }: { onBack: () => void }) => {
@@ -19,6 +24,9 @@ const GuestOrderingSection = ({ onBack }: { onBack: () => void }) => {
   const [planId, setPlanId] = useState('');
   const [qrs, setQrs] = useState<RoomQr[]>([]);
   const [generating, setGenerating] = useState(false);
+  // Section / floor filters start on "All" so every room's QR is visible.
+  const [sectionFilter, setSectionFilter] = useState(ALL);
+  const [floorFilter, setFloorFilter] = useState(ALL);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkRotating, setBulkRotating] = useState(false);
   const gridRef = useRef<HTMLDivElement>(null);
@@ -42,6 +50,8 @@ const GuestOrderingSection = ({ onBack }: { onBack: () => void }) => {
   // Load existing QRs whenever the floor plan changes.
   const loadQrs = useCallback(async () => {
     setSelected(new Set());
+    setSectionFilter(ALL);
+    setFloorFilter(ALL);
     if (!planId) {
       setQrs([]);
       return;
@@ -57,7 +67,25 @@ const GuestOrderingSection = ({ onBack }: { onBack: () => void }) => {
     void loadQrs();
   }, [loadQrs]);
 
-  const allSelected = qrs.length > 0 && selected.size === qrs.length;
+  const sections = useMemo(
+    () => Array.from(new Set(qrs.map((q) => q.sectionId).filter((v): v is string => !!v))).sort(),
+    [qrs]
+  );
+  const floors = useMemo(
+    () => Array.from(new Set(qrs.map((q) => q.floorId).filter((v): v is string => !!v))).sort(),
+    [qrs]
+  );
+  const visibleQrs = useMemo(
+    () =>
+      qrs.filter(
+        (q) =>
+          (sectionFilter === ALL || q.sectionId === sectionFilter) &&
+          (floorFilter === ALL || q.floorId === floorFilter)
+      ),
+    [qrs, sectionFilter, floorFilter]
+  );
+
+  const allSelected = visibleQrs.length > 0 && visibleQrs.every((q) => selected.has(q.unitId));
   const hasSelection = selected.size > 0;
 
   useEffect(() => {
@@ -190,12 +218,12 @@ const GuestOrderingSection = ({ onBack }: { onBack: () => void }) => {
 
         <div className="flex min-h-[68px] flex-wrap items-center justify-between gap-3 rounded-res-md bg-res-card px-4 py-3 shadow-res-low print:hidden">
           <div className="flex flex-wrap items-center gap-4">
-            <label className="type-res-body flex items-center gap-2 font-semibold text-res-ink">
-              Floor plan
+            {plans.length > 1 && (
               <select
+                aria-label="Building"
                 value={planId}
                 onChange={(e) => setPlanId(e.target.value)}
-                className="type-res-body h-10 rounded-res-sm bg-res-surface px-3 text-res-ink outline-none focus-visible:ring-2 focus-visible:ring-res-brand"
+                className={filterSelect}
               >
                 {plans.map((p) => (
                   <option key={p._id} value={p._id}>
@@ -203,7 +231,41 @@ const GuestOrderingSection = ({ onBack }: { onBack: () => void }) => {
                   </option>
                 ))}
               </select>
-            </label>
+            )}
+            {qrs.length > 0 && (
+              <>
+                <label className="type-res-body flex items-center gap-2 font-semibold text-res-ink">
+                  Section
+                  <select
+                    value={sectionFilter}
+                    onChange={(e) => setSectionFilter(e.target.value)}
+                    className={filterSelect}
+                  >
+                    <option value={ALL}>All sections</option>
+                    {sections.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="type-res-body flex items-center gap-2 font-semibold text-res-ink">
+                  Floor
+                  <select
+                    value={floorFilter}
+                    onChange={(e) => setFloorFilter(e.target.value)}
+                    className={filterSelect}
+                  >
+                    <option value={ALL}>All floors</option>
+                    {floors.map((f) => (
+                      <option key={f} value={f}>
+                        {f}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </>
+            )}
             {qrs.length > 0 && (
               <label className="type-res-body flex cursor-pointer items-center gap-2 text-res-ink">
                 <input
@@ -211,11 +273,11 @@ const GuestOrderingSection = ({ onBack }: { onBack: () => void }) => {
                   type="checkbox"
                   checked={allSelected}
                   onChange={() =>
-                    setSelected(allSelected ? new Set() : new Set(qrs.map((q) => q.unitId)))
+                    setSelected(allSelected ? new Set() : new Set(visibleQrs.map((q) => q.unitId)))
                   }
                   className="size-4 cursor-pointer accent-res-brand"
                 />
-                {hasSelection ? `${selected.size} of ${qrs.length} selected` : 'Select all'}
+                {hasSelection ? `${selected.size} of ${visibleQrs.length} selected` : 'Select all'}
               </label>
             )}
           </div>
@@ -240,14 +302,18 @@ const GuestOrderingSection = ({ onBack }: { onBack: () => void }) => {
           )}
         </div>
 
-        {qrs.length === 0 ? (
+        {visibleQrs.length === 0 ? (
           <div className="rounded-res-lg bg-res-card px-6 py-14 text-center shadow-res-low">
             <span className="mb-3 inline-flex size-12 items-center justify-center rounded-full bg-res-secondary">
               <QrCode className="size-6 text-res-brand" />
             </span>
-            <p className="type-res-h3 text-res-ink">No QR codes yet</p>
+            <p className="type-res-h3 text-res-ink">
+              {qrs.length > 0 ? 'Nothing to show' : 'No QR codes yet'}
+            </p>
             <p className="type-res-body mt-1 font-normal text-slate-500">
-              Select a floor plan and generate QR codes for your rooms.
+              {qrs.length > 0
+                ? 'No rooms match these filters.'
+                : 'Generate QR codes for your rooms.'}
             </p>
           </div>
         ) : (
@@ -255,7 +321,7 @@ const GuestOrderingSection = ({ onBack }: { onBack: () => void }) => {
             ref={gridRef}
             className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
           >
-            {qrs.map((q) => (
+            {visibleQrs.map((q) => (
               <RoomQrCard
                 key={q.unitId}
                 qr={q}

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import DashboardPageHeader from '@/components/dashboard/DashboardPageHeader';
 import DashboardButton from '@/components/dashboard/ui/DashboardButton';
-import { Add, ArrowsRight, Export } from '@/components/dashboard/ui/svg';
+import { Add, ArrowsRight } from '@/components/dashboard/ui/svg';
 import { useAuth } from '@/contexts/AuthContext';
 import { ChevronLeft, ChevronRight, Pencil, Search } from 'lucide-react';
 import { useSearchParams } from 'react-router';
@@ -344,7 +344,6 @@ const MenuDashboard = ({
           subtitle="Create, price and organize the dishes guests can order."
           actions={
             <>
-              <DashboardButton variant="secondary" text="Export" icon={<Export />} />
               {vendorId && (
                 <DashboardButton
                   variant="secondary"

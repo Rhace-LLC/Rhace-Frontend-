@@ -2,7 +2,14 @@ import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import type { CanvasMode } from '../../core/types';
 
+/** Sentinel value for the "All …" choice, used by read-only inventory filters. */
+export const SCOPE_ALL = '__all__';
+
 interface ScopeNavProps {
+  /** When set, the area dropdown gets a leading "all" option with this label. */
+  allAreasLabel?: string;
+  /** When set, the floor dropdown gets a leading "all" option with this label. */
+  allFloorsLabel?: string;
   mode?: CanvasMode;
   areaLabel?: string;
   areaOptions?: string[];
@@ -73,6 +80,8 @@ function DeleteControl({
 }
 
 export function ScopeNav({
+  allAreasLabel,
+  allFloorsLabel,
   mode,
   areaLabel,
   areaOptions = [],
@@ -99,7 +108,10 @@ export function ScopeNav({
               onChange={(e) => onSelectArea?.(e.target.value)}
               className={inputClass}
             >
-              {areaOptions.length === 0 && <option value="">No {areaLabel.toLowerCase()}</option>}
+              {allAreasLabel && <option value={SCOPE_ALL}>{allAreasLabel}</option>}
+              {!allAreasLabel && areaOptions.length === 0 && (
+                <option value="">No {areaLabel.toLowerCase()}</option>
+              )}
               {areaOptions.map((option) => (
                 <option key={option} value={option}>
                   {option}
@@ -130,11 +142,12 @@ export function ScopeNav({
           >
             {/* Empty state: legacy plans can have no floors recorded. Without
                 this the select renders zero options and looks broken. */}
-            {floorOptions.length === 0 && <option value="">No floors yet</option>}
+            {allFloorsLabel && <option value={SCOPE_ALL}>{allFloorsLabel}</option>}
+            {!allFloorsLabel && floorOptions.length === 0 && <option value="">No floors yet</option>}
             {/* Self-heal: show the active value even when it is not in the
                 list (e.g. restored plan with a stale floor string), otherwise
                 React renders the select with no visible selection. */}
-            {activeFloor && !floorOptions.includes(activeFloor) && (
+            {activeFloor && activeFloor !== SCOPE_ALL && !floorOptions.includes(activeFloor) && (
               <option value={activeFloor}>{activeFloor}</option>
             )}
             {floorOptions.map((floor) => (

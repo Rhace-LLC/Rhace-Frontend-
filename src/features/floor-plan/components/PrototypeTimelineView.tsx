@@ -9,6 +9,8 @@ import { useEnsureBlueprints, useResolvedFloorPlan } from '../api/useResolvedFlo
 import { useFloorPlanRealtimeInvalidation } from '../api/useFloorPlanRealtime';
 import { useFloorPlanTimeline, useReassignUnitReservation } from '../api/hooks';
 import { GrandTimeline } from './GrandTimeline';
+import { ReservationDetailModal } from './ReservationDetailModal';
+import { unitDisplayName } from '../domain/unitDisplay';
 import type { Vertical } from '../domain/types';
 import type { FloorPlanVertical } from '@/types';
 
@@ -68,6 +70,14 @@ export function PrototypeTimelineView({
     [timelineQuery.data]
   );
 
+  const [openReservationId, setOpenReservationId] = useState<string | null>(null);
+  const openDto =
+    timelineQuery.data?.reservations.find((r) => (r._id ?? r.id) === openReservationId) ?? null;
+  const openUnit = openDto ? allUnits.find((u) => u.id === openDto.unitId) : undefined;
+  const openBlueprint = blueprints.find(
+    (b) => b.id === (openDto?.blueprintId ?? openUnit?.blueprintId)
+  );
+
   const reassignMutation = useReassignUnitReservation();
   const [highlightUnitId, setHighlightUnitId] = useState<string | null>(null);
 
@@ -89,7 +99,7 @@ export function PrototypeTimelineView({
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-sm font-semibold text-gray-900">{plugin.label} Reservation Calendar</h1>
         <span className="text-[11px] text-gray-400">
-          Drag a booking onto another unit of the same blueprint to reassign.
+          Click a booking for details. Drag it onto another unit of the same blueprint to reassign.
         </span>
       </div>
 
@@ -101,8 +111,16 @@ export function PrototypeTimelineView({
           reservations={reservations}
           highlightUnitId={highlightUnitId}
           onReassign={handleReassign}
+          onOpenReservation={setOpenReservationId}
         />
       </div>
+
+      <ReservationDetailModal
+        reservation={openDto}
+        unitName={openUnit ? unitDisplayName(openUnit.label, vertical, openUnit.id) : undefined}
+        blueprintName={openBlueprint?.name}
+        onClose={() => setOpenReservationId(null)}
+      />
 
       {highlightUnitId && (
         <p className="text-[11px] text-gray-400">

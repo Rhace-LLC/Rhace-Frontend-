@@ -62,7 +62,7 @@ const roleLabel = (role?: string) => {
 type VendorVertical = 'hotel' | 'club' | 'restaurant';
 
 const ROLES_BY_VERTICAL: Record<VendorVertical, StaffRole[]> = {
-  hotel: ['manager', 'front_desk', 'housekeeping', 'service_staff', 'waiter', 'chef', 'cashier', 'staff'],
+  hotel: ['manager', 'front_desk', 'housekeeping', 'service_staff', 'cashier', 'staff'],
   restaurant: ['manager', 'waiter', 'chef', 'bartender', 'cashier', 'staff'],
   club: ['manager', 'vip_host', 'bartender', 'bar_staff', 'waiter', 'cashier', 'staff'],
 };
@@ -319,8 +319,11 @@ export function AllStaffTab({
       setStaff((prev) => prev.map((s) => (s._id === edit.staff?._id ? { ...s, ...updated } : s)));
       toast.success('Role updated');
       setEdit({ open: false, staff: null, role: 'staff' });
-    } catch {
-      toast.error('Failed to update role');
+    } catch (error) {
+      toast.error(
+        (error as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+          'Failed to update role'
+      );
     }
   };
 

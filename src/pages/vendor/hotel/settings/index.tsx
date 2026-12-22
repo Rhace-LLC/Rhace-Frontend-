@@ -1,47 +1,71 @@
 // HotelSettings.tsx
 
-import TagInput from '@/components/TagInput';
 import DashboardPageHeader from '@/components/dashboard/DashboardPageHeader';
-import { Card } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
+import { FormField, fieldClass } from '@/components/ui/form-field';
 import {
   Building2,
-  Clock,
   DollarSign,
-  Tag,
   Save,
   RotateCcw,
-  Briefcase,
-  Coffee,
-  Wifi,
-  ParkingCircle,
   Dog,
   Users,
   Ban,
+  ImageIcon,
+  Sparkles,
+  type LucideIcon,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import { useState, type ReactNode } from 'react';
 import { toast } from 'react-toastify';
 import { authService } from '@/services/auth.service';
-import type { RootState, AppDispatch } from '@/redux/store';
+import { BusinessLogo } from '@/pages/vendor/shared/components/BusinessInfo';
+import { GalleryEditor } from '@/pages/vendor/shared/components/GalleryEditor';
 import { PaymentSettingsLink } from '@/pages/vendor/shared/payments/components/PaymentSettingsLink';
+
+/** A settings section: icon + title + one-line purpose, then its fields. */
+const Section = ({
+  icon: Icon,
+  title,
+  description,
+  children,
+}: {
+  icon: LucideIcon;
+  title: string;
+  description: string;
+  children: ReactNode;
+}) => (
+  <section className="rounded-res-md bg-res-card p-6 shadow-res-medium md:p-8">
+    <div className="mb-6 flex items-center gap-3">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-res-sm bg-res-secondary">
+        <Icon className="size-[18px] text-res-brand" strokeWidth={1.75} />
+      </span>
+      <div>
+        <h2 className="type-res-h3 text-res-ink">{title}</h2>
+        <p className="type-res-small text-res-ink-muted">{description}</p>
+      </div>
+    </div>
+    <div className="space-y-5">{children}</div>
+  </section>
+);
 
 const HotelSettings = () => {
   const { vendor, setVendor } = useAuth();
   const [formData, setFormData] = useState<any>(vendor);
   const [isLoading, setIsLoading] = useState(false);
-  const dispatch = useDispatch<AppDispatch>();
 
-  const updateField = (field, value) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
+  const updateField = (field: string, value: unknown) => {
+    setFormData((prev: any) => ({ ...prev, [field]: value }));
   };
 
   const handleSubmit = async () => {
     setIsLoading(true);
     try {
-      const user = await authService.vendorUpdate(formData);
+      const vendorId = vendor?._id || vendor?.id;
+      if (!vendorId) {
+        toast.error('Vendor ID not found. Please re-login.');
+        return;
+      }
+      const user = await authService.vendorUpdate(formData, vendorId);
       setVendor(user?.vendor);
       toast.success('Successfully updated hotel settings!');
     } catch (error) {
@@ -57,240 +81,235 @@ const HotelSettings = () => {
     toast.info('Changes have been reset');
   };
 
+  const policyToggles = [
+    {
+      icon: Dog,
+      label: 'Pets allowed',
+      checked: formData.petPolicy !== 'no',
+      onChange: (on: boolean) => updateField('petPolicy', on ? 'allowed' : 'no'),
+    },
+    {
+      icon: Ban,
+      label: 'Smoking allowed',
+      checked: formData.smokingPolicy === 'allowed',
+      onChange: (on: boolean) => updateField('smokingPolicy', on ? 'allowed' : 'no'),
+    },
+    {
+      icon: Users,
+      label: 'Children welcome',
+      checked: formData.childrenPolicy !== 'no',
+      onChange: (on: boolean) => updateField('childrenPolicy', on ? 'allowed' : 'no'),
+    },
+  ];
+
   return (
     <div className="min-h-screen">
-      <div className="px-4 py-8 md:px-6 lg:px-8">
-        {/* Header Section */}
+      <div className="mx-auto max-w-5xl px-4 py-8 md:px-6 lg:px-8">
         <DashboardPageHeader
-          title="Hotel Settings"
-          subtitle="Manage your hotel profile, amenities, pricing, and booking preferences"
+          title="Hotel settings"
+          subtitle="Your public profile, photos, pricing, policies and booking preferences, all in one place"
         />
 
-        <div className="grid gap-6 mt-6">
-          {/* Business Information Card */}
-          <Card className="rounded-res-lg border border-res-line bg-res-card shadow-res-low overflow-hidden">
-            <div className="p-6 md:p-8 space-y-6">
-              <div className="flex items-center justify-between border-b border-res-line pb-4">
-                <h2 className="type-res-h2 text-res-ink flex items-center gap-2">
-                  <span className="p-1.5 bg-res-surface rounded-res-sm">
-                    <Building2 className="w-5 h-5 text-res-brand" />
-                  </span>
-                  Business Information
-                </h2>
-                <div className="type-res-small text-res-ink-muted font-mono">Hotel details</div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <Input
-                  placeholder="Hotel Name"
-                  value={formData.businessName}
-                  onChange={(e) => updateField('businessName', e.target.value)}
-                  className="focus:ring-2 focus:ring-res-brand focus:border-res-brand transition-all"
-                />
-                <Input
-                  placeholder="Phone Number"
-                  value={formData.phone}
-                  onChange={(e) => updateField('phone', e.target.value)}
-                  className="focus:ring-2 focus:ring-res-brand focus:border-res-brand transition-all"
-                />
-              </div>
-
-              <Input
-                placeholder="https://yourhotel.com"
-                value={formData.website}
-                onChange={(e) => updateField('website', e.target.value)}
-                className="focus:ring-2 focus:ring-res-brand focus:border-res-brand transition-all"
+        <div className="mt-6 grid gap-6">
+          <Section
+            icon={Sparkles}
+            title="Brand & photos"
+            description="Your logo and the gallery guests see on your listing"
+          >
+            <div className="space-y-2">
+              <p className="type-res-body font-semibold text-res-ink">Logo</p>
+              <BusinessLogo
+                value={formData.logo}
+                onChange={(value) => updateField('logo', value)}
               />
-
-              <div className="space-y-6">
-                <Textarea
-                  placeholder="Describe your hotel's unique features, ambiance, and what makes it special..."
-                  value={formData.businessDescription}
-                  onChange={(e) => updateField('businessDescription', e.target.value)}
-                  className="focus:ring-2 focus:ring-res-brand focus:border-res-brand transition-all min-h-[100px]"
-                />
-                <Textarea
-                  placeholder="Enter your hotel's complete address..."
-                  value={formData.address}
-                  onChange={(e) => updateField('address', e.target.value)}
-                  className="focus:ring-2 focus:ring-res-brand focus:border-res-brand transition-all"
-                />
-              </div>
             </div>
-          </Card>
-
-          {/* Amenities Card - Optional section for hotels */}
-          <Card className="rounded-res-lg border border-res-line bg-res-card shadow-res-low overflow-hidden">
-            <div className="p-6 md:p-8 space-y-6">
-              <div className="flex items-center justify-between border-b border-res-line pb-4">
-                <h2 className="type-res-h2 text-res-ink flex items-center gap-2">
-                  <span className="p-1.5 bg-res-surface rounded-res-sm">
-                    <Briefcase className="w-5 h-5 text-res-brand" />
-                  </span>
-                  Amenities & Services
-                </h2>
-                <div className="type-res-small text-res-ink-muted font-mono">Guest experience</div>
-              </div>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div className="flex items-center gap-2 p-3 bg-res-surface rounded-res-sm border border-res-line">
-                  <Wifi className="w-4 h-4 text-res-brand" />
-                  <span className="type-res-small text-res-ink">Free WiFi</span>
-                </div>
-                <div className="flex items-center gap-2 p-3 bg-res-surface rounded-res-sm border border-res-line">
-                  <Coffee className="w-4 h-4 text-res-brand" />
-                  <span className="type-res-small text-res-ink">Breakfast</span>
-                </div>
-                <div className="flex items-center gap-2 p-3 bg-res-surface rounded-res-sm border border-res-line">
-                  <ParkingCircle className="w-4 h-4 text-res-brand" />
-                  <span className="type-res-small text-res-ink">Free Parking</span>
-                </div>
-                <div className="flex items-center gap-2 p-3 bg-res-surface rounded-res-sm border border-res-line">
-                  <Clock className="w-4 h-4 text-res-brand" />
-                  <span className="type-res-small text-res-ink">24/7 Service</span>
-                </div>
-              </div>
-              <p className="type-res-small text-res-ink-muted mt-2">
-                Standard amenities shown. Customize in advanced settings.
+            <div className="space-y-2">
+              <p className="type-res-body flex items-center gap-1.5 font-semibold text-res-ink">
+                <ImageIcon className="size-4 text-res-brand" strokeWidth={1.75} /> Gallery photos
               </p>
+              <GalleryEditor
+                value={formData.profileImages}
+                onChange={(urls) => updateField('profileImages', urls)}
+                hint="High-quality photos of your hotel. Recommended: 1200×800px."
+              />
             </div>
-          </Card>
+          </Section>
 
-          {/* Pricing & Offers Card */}
-          <Card className="rounded-res-lg border border-res-line bg-res-card shadow-res-low overflow-hidden">
-            <div className="p-6 md:p-8 space-y-6">
-              <div className="flex items-center justify-between border-b border-res-line pb-4">
-                <h2 className="type-res-h2 text-res-ink flex items-center gap-2">
-                  <span className="p-1.5 bg-res-surface rounded-res-sm">
-                    <DollarSign className="w-5 h-5 text-res-brand" />
-                  </span>
-                  Pricing & Offers
-                </h2>
-                <div className="type-res-small text-res-ink-muted font-mono">Revenue settings</div>
-              </div>
-              <div className="space-y-6">
-                <Input
+          <Section
+            icon={Building2}
+            title="Business information"
+            description="What guests see on your public hotel page"
+          >
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+              <FormField label="Hotel name" required>
+                <input
+                  className={fieldClass}
+                  placeholder="e.g. Grand Palm Hotel"
+                  value={formData.businessName ?? ''}
+                  onChange={(e) => updateField('businessName', e.target.value)}
+                />
+              </FormField>
+              <FormField label="Phone number" hint="Guests and front desk use this to reach you">
+                <input
+                  type="tel"
+                  className={fieldClass}
+                  placeholder="e.g. 0803 000 0000"
+                  value={formData.phone ?? ''}
+                  onChange={(e) => updateField('phone', e.target.value)}
+                />
+              </FormField>
+            </div>
+
+            <FormField label="Website" hint="Optional">
+              <input
+                type="url"
+                className={fieldClass}
+                placeholder="https://yourhotel.com"
+                value={formData.website ?? ''}
+                onChange={(e) => updateField('website', e.target.value)}
+              />
+            </FormField>
+
+            <FormField
+              label="About the hotel"
+              hint="Features, ambiance and what makes your hotel special"
+            >
+              <textarea
+                className={`${fieldClass} min-h-[110px] resize-y`}
+                placeholder="Tell guests what to expect…"
+                value={formData.businessDescription ?? ''}
+                onChange={(e) => updateField('businessDescription', e.target.value)}
+              />
+            </FormField>
+
+            <FormField label="Address" hint="Full street address, city and state">
+              <textarea
+                className={`${fieldClass} min-h-[84px] resize-y`}
+                placeholder="Enter your hotel's complete address"
+                value={formData.address ?? ''}
+                onChange={(e) => updateField('address', e.target.value)}
+              />
+            </FormField>
+          </Section>
+
+          <Section
+            icon={DollarSign}
+            title="Pricing & offers"
+            description="The headline price and promotion on your listing"
+          >
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+              <FormField
+                label="Starting price per night (₦)"
+                hint="The “from” price shown on search results"
+              >
+                <input
                   type="number"
-                  placeholder="Starting Price Per Night (₦)"
-                  value={formData.priceRange}
+                  min={0}
+                  inputMode="numeric"
+                  className={fieldClass}
+                  placeholder="e.g. 45000"
+                  value={formData.priceRange ?? ''}
                   onChange={(e) => updateField('priceRange', Number(e.target.value))}
-                  className="focus:ring-2 focus:ring-res-brand focus:border-res-brand transition-all"
                 />
-                <Input
-                  placeholder="e.g., Weekend discount, Free breakfast, Early bird special"
-                  value={formData.offer}
+              </FormField>
+              <FormField label="Current offer" hint="Optional promotion shown on your listing">
+                <input
+                  className={fieldClass}
+                  placeholder="e.g. Weekend discount, free breakfast"
+                  value={formData.offer ?? ''}
                   onChange={(e) => updateField('offer', e.target.value)}
-                  className="focus:ring-2 focus:ring-res-brand focus:border-res-brand transition-all"
                 />
-              </div>
+              </FormField>
             </div>
-          </Card>
+          </Section>
 
-          {/* Hotel Policies Card */}
-          <Card className="rounded-res-lg border border-res-line bg-res-card shadow-res-low overflow-hidden">
-            <div className="p-6 md:p-8 space-y-6">
-              <div className="flex items-center justify-between border-b border-res-line pb-4">
-                <h2 className="type-res-h2 text-res-ink flex items-center gap-2">
-                  <span className="p-1.5 bg-res-surface rounded-res-sm">
-                    <Ban className="w-5 h-5 text-res-brand" />
-                  </span>
-                  Hotel Policies
-                </h2>
-                <div className="type-res-small text-res-ink-muted font-mono">Booking rules</div>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <label className="type-res-small font-medium text-res-ink">Check-In Time</label>
-                  <input
-                    type="time"
-                    value={formData.checkInTime || '14:00'}
-                    onChange={(e) => updateField('checkInTime', e.target.value)}
-                    className="w-full px-3 py-2 border border-res-line rounded-res-sm focus:ring-2 focus:ring-res-brand focus:border-res-brand type-res-small bg-res-card text-res-ink"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label className="type-res-small font-medium text-res-ink">Check-Out Time</label>
-                  <input
-                    type="time"
-                    value={formData.checkOutTime || '12:00'}
-                    onChange={(e) => updateField('checkOutTime', e.target.value)}
-                    className="w-full px-3 py-2 border border-res-line rounded-res-sm focus:ring-2 focus:ring-res-brand focus:border-res-brand type-res-small bg-res-card text-res-ink"
-                  />
-                </div>
-              </div>
-              <Textarea
-                placeholder="Describe your cancellation policy, deadlines, fees, etc."
+          <Section
+            icon={Ban}
+            title="Hotel policies"
+            description="Check-in rules and what guests can and cannot do"
+          >
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+              <FormField label="Check-in time" hint="Earliest time guests can arrive">
+                <input
+                  type="time"
+                  className={fieldClass}
+                  value={formData.checkInTime || '14:00'}
+                  onChange={(e) => updateField('checkInTime', e.target.value)}
+                />
+              </FormField>
+              <FormField label="Check-out time" hint="Latest time guests must leave">
+                <input
+                  type="time"
+                  className={fieldClass}
+                  value={formData.checkOutTime || '12:00'}
+                  onChange={(e) => updateField('checkOutTime', e.target.value)}
+                />
+              </FormField>
+            </div>
+
+            <FormField
+              label="Cancellation policy"
+              hint="Deadlines, fees and refund rules guests agree to when booking"
+            >
+              <textarea
+                className={`${fieldClass} min-h-[96px] resize-y`}
+                placeholder="e.g. Free cancellation up to 48 hours before check-in"
                 value={formData.cancellationPolicy || ''}
                 onChange={(e) => updateField('cancellationPolicy', e.target.value)}
-                className="focus:ring-2 focus:ring-res-brand focus:border-res-brand transition-all min-h-[80px]"
               />
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <label className="flex items-center gap-2 p-3 bg-res-surface rounded-res-sm border border-res-line cursor-pointer transition-colors hover:bg-res-surface/70">
-                  <input
-                    type="checkbox"
-                    checked={formData.petPolicy !== 'no'}
-                    onChange={(e) => updateField('petPolicy', e.target.checked ? 'allowed' : 'no')}
-                    className="rounded border-res-line text-res-brand focus:ring-res-brand"
-                  />
-                  <Dog className="w-4 h-4 text-res-brand" />
-                  <span className="type-res-small text-res-ink">Pets Allowed</span>
-                </label>
-                <label className="flex items-center gap-2 p-3 bg-res-surface rounded-res-sm border border-res-line cursor-pointer transition-colors hover:bg-res-surface/70">
-                  <input
-                    type="checkbox"
-                    checked={formData.smokingPolicy === 'allowed'}
-                    onChange={(e) =>
-                      updateField('smokingPolicy', e.target.checked ? 'allowed' : 'no')
-                    }
-                    className="rounded border-res-line text-res-brand focus:ring-res-brand"
-                  />
-                  <Ban className="w-4 h-4 text-res-brand" />
-                  <span className="type-res-small text-res-ink">Smoking Allowed</span>
-                </label>
-                <label className="flex items-center gap-2 p-3 bg-res-surface rounded-res-sm border border-res-line cursor-pointer transition-colors hover:bg-res-surface/70">
-                  <input
-                    type="checkbox"
-                    checked={formData.childrenPolicy !== 'no'}
-                    onChange={(e) =>
-                      updateField('childrenPolicy', e.target.checked ? 'allowed' : 'no')
-                    }
-                    className="rounded border-res-line text-res-brand focus:ring-res-brand"
-                  />
-                  <Users className="w-4 h-4 text-res-brand" />
-                  <span className="type-res-small text-res-ink">Children Welcome</span>
-                </label>
+            </FormField>
+
+            <fieldset>
+              <legend className="type-res-body mb-1.5 font-semibold text-res-ink">
+                House rules
+              </legend>
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+                {policyToggles.map(({ icon: Icon, label, checked, onChange }) => (
+                  <label
+                    key={label}
+                    className="flex cursor-pointer items-center gap-2.5 rounded-res-sm bg-res-surface px-4 py-3 transition-colors has-[:checked]:bg-res-secondary"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={(e) => onChange(e.target.checked)}
+                      className="size-4 cursor-pointer accent-res-brand"
+                    />
+                    <Icon className="size-4 text-res-brand" strokeWidth={1.75} />
+                    <span className="type-res-body font-medium text-res-ink">{label}</span>
+                  </label>
+                ))}
               </div>
-            </div>
-          </Card>
+            </fieldset>
+          </Section>
 
           {/* Payment settings live on their own page */}
-
           <PaymentSettingsLink />
 
-          {/* Action Buttons */}
-          <div className="flex justify-end gap-3 mt-6 pb-8">
+          <div className="flex justify-end gap-3 pb-8">
             <button
               type="button"
               onClick={handleReset}
-              className="type-res-small inline-flex cursor-pointer items-center gap-2 rounded-full bg-res-card px-6 py-2.5 font-semibold text-res-ink shadow-res-low transition-all outline-none hover:text-res-brand hover:shadow-res-medium focus-visible:ring-2 focus-visible:ring-res-brand"
+              className="type-res-body inline-flex cursor-pointer items-center gap-2 rounded-full bg-res-card px-6 py-2.5 font-semibold text-res-ink shadow-res-low transition-all outline-none hover:text-res-brand hover:shadow-res-medium focus-visible:ring-2 focus-visible:ring-res-brand"
             >
-              <RotateCcw className="w-4 h-4" />
+              <RotateCcw className="size-4" strokeWidth={1.75} />
               Reset
             </button>
             <button
               type="button"
               disabled={isLoading}
               onClick={handleSubmit}
-              className="type-res-small inline-flex cursor-pointer items-center gap-2 rounded-full bg-res-brand px-6 py-2.5 font-semibold text-res-ink-inverted shadow-res-low transition-all outline-none hover:shadow-res-medium focus-visible:ring-2 focus-visible:ring-res-brand disabled:cursor-wait disabled:opacity-60"
+              className="type-res-body inline-flex cursor-pointer items-center gap-2 rounded-full bg-res-brand px-6 py-2.5 font-semibold text-res-ink-inverted shadow-res-low transition-all outline-none hover:bg-res-brand-hover hover:shadow-res-medium focus-visible:ring-2 focus-visible:ring-res-brand focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60"
             >
               {isLoading ? (
                 <>
-                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  Saving...
+                  <div className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                  Saving…
                 </>
               ) : (
                 <>
-                  <Save className="w-4 h-4 transition-transform group-hover:scale-110 duration-200" />
-                  Save Changes
+                  <Save className="size-4" strokeWidth={1.75} />
+                  Save changes
                 </>
               )}
             </button>

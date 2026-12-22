@@ -142,7 +142,7 @@ const HotelDashboard = () => {
       <div className="max-w-7xl mx-auto space-y-6">
         {/* Alert Banner */}
         {showAlert && upcomingCount > 0 && (
-          <div className="bg-yellow-50 border-l-4 border-yellow-400 rounded-lg p-4 flex items-center justify-between">
+          <div className="bg-yellow-50 rounded-[20px] p-4 flex items-center justify-between">
             <div className="flex items-center">
               <Clock className="w-5 h-5 text-yellow-600 mr-3" />
               <p className="text-yellow-800 text-sm font-medium">
@@ -168,13 +168,13 @@ const HotelDashboard = () => {
         {/* FIX: old getHotelStats() recalculated pending payments client-side from
               raw reservation data. Now reads directly from todayStats[3] which the
               backend correctly aggregates as a monetary sum. */}
-        <div className="grid grid-cols-1 bg-white md:grid-cols-2 lg:grid-cols-4 gap-4 rounded-lg border border-gray-200">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 bg-white rounded-[20px] shadow-[0px_4px_16px_0px_rgba(0,0,0,0.03)]">
           {reservationStats.todayStats.map((stat, index) => {
             const Icon = statsConfig[index].icon;
             return (
               <div
                 key={index}
-                className="flex justify-between p-5 border-b lg:border-b-0 lg:border-r border-gray-100 last:border-0"
+                className="flex justify-between p-6 border-b lg:border-b-0 lg:border-r border-[#F0F2F5] last:border-0"
               >
                 <div>
                   <p className="text-sm text-gray-600 mb-1">{statsConfig[index].title}</p>
@@ -190,7 +190,7 @@ const HotelDashboard = () => {
                   </p>
                 </div>
                 <div
-                  className={`w-12 h-12 ${statsConfig[index].bgColor} rounded-lg flex items-center justify-center flex-shrink-0`}
+                  className={`w-12 h-12 ${statsConfig[index].bgColor} rounded-2xl flex items-center justify-center flex-shrink-0`}
                 >
                   <Icon
                     className={`w-6 h-6 ${statsConfig[index].iconColor}`}
@@ -205,9 +205,9 @@ const HotelDashboard = () => {
         {/* Main Content Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Today's Hotel Reservations */}
-          <div className="bg-white rounded-lg border border-gray-200">
-            <div className="p-5 border-b border-gray-200 flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-gray-900">Today's Hotel Reservations</h3>
+          <div className="bg-white rounded-[20px] shadow-[0px_4px_16px_0px_rgba(0,0,0,0.03)]">
+            <div className="px-6 pt-6 pb-1 flex items-center justify-between">
+              <h3 className="text-base font-semibold tracking-tight text-gray-900">Today's Hotel Reservations</h3>
               <a
                 href={`/dashboard/${vendor.vendorType}/bookings`}
                 className="text-teal-600 hover:text-teal-700 text-sm font-medium flex items-center"
@@ -215,15 +215,15 @@ const HotelDashboard = () => {
                 View All <ChevronRight className="w-4 h-4 ml-1" />
               </a>
             </div>
-            <div className="p-5 space-y-3">
+            <div className="px-6 pb-6 pt-3 space-y-2">
               {hotelReservations.length > 0 ? (
                 hotelReservations.slice(0, 5).map((reservation) => (
                   <div
                     key={reservation._id}
-                    className="flex items-center justify-between hover:bg-gray-50 p-2 rounded-lg transition-colors"
+                    className="flex items-center justify-between hover:bg-[#F6F7F9] p-2 rounded-xl transition-colors"
                   >
                     <div className="flex items-center flex-1">
-                      <div className="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center mr-3">
+                      <div className="w-10 h-10 bg-[#F6F7F9] rounded-full flex items-center justify-center mr-3">
                         <User className="w-5 h-5 text-gray-600" />
                       </div>
                       <div className="flex-1 min-w-0">
@@ -250,7 +250,7 @@ const HotelDashboard = () => {
                       </div>
                       <div className="min-w-[90px]">
                         <span
-                          className={`inline-block px-3 py-1 text-xs font-medium rounded ${
+                          className={`inline-block px-3 py-1 text-xs font-medium rounded-full ${
                             reservation.reservationStatus === 'upcoming'
                               ? 'bg-teal-50 text-teal-700'
                               : reservation.reservationStatus === 'completed'
@@ -274,9 +274,9 @@ const HotelDashboard = () => {
           </div>
 
           {/* Hotel Booking Trends — Recharts (same as restaurant) */}
-          <div className="bg-white rounded-lg border border-gray-200">
-            <div className="p-5 border-b border-gray-200 flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-gray-900">Hotel Booking Trends</h3>
+          <div className="bg-white rounded-[20px] shadow-[0px_4px_16px_0px_rgba(0,0,0,0.03)]">
+            <div className="px-6 pt-6 pb-1 flex items-center justify-between">
+              <h3 className="text-base font-semibold tracking-tight text-gray-900">Hotel Booking Trends</h3>
               <div className="flex items-center gap-3">
                 <a
                   href={`/dashboard/${vendor.vendorType}/bookings`}
@@ -287,14 +287,14 @@ const HotelDashboard = () => {
                 <select
                   value={timeFilter}
                   onChange={(e) => setTimeFilter(e.target.value)}
-                  className="text-sm border border-gray-300 rounded-md px-3 py-1.5 bg-white cursor-pointer"
+                  className="text-xs font-medium text-gray-700 border-0 rounded-full px-3 py-1.5 bg-[#F6F7F9] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#0A6C6D]/30"
                 >
                   <option>Weekly</option>
                   <option>Monthly</option>
                 </select>
               </div>
             </div>
-            <div className="p-5 w-full">
+            <div className="px-6 pb-6 pt-3 w-full">
               <div className="flex items-center gap-6 mb-6">
                 <div className="flex items-center">
                   <div className="w-3 h-3 bg-blue-400 rounded-full mr-2" />
@@ -332,14 +332,14 @@ const HotelDashboard = () => {
         {/* Bottom Section */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Guest Frequency */}
-          <div className="bg-white rounded-lg border border-gray-200">
-            <div className="p-5 border-b border-gray-200 flex items-center justify-between">
-              <h3 className="text-base font-semibold text-gray-900">Guest Frequency</h3>
+          <div className="bg-white rounded-[20px] shadow-[0px_4px_16px_0px_rgba(0,0,0,0.03)]">
+            <div className="px-6 pt-6 pb-1 flex items-center justify-between">
+              <h3 className="text-base font-semibold tracking-tight text-gray-900">Guest Frequency</h3>
               <div className="flex items-center gap-2">
                 <select
                   value={timeFilter}
                   onChange={(e) => setTimeFilter(e.target.value)}
-                  className="text-sm border border-gray-300 rounded-md px-2 py-1 bg-white cursor-pointer"
+                  className="text-xs font-medium text-gray-700 border-0 rounded-full px-3 py-1.5 bg-[#F6F7F9] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#0A6C6D]/30"
                 >
                   <option>Weekly</option>
                   <option>Monthly</option>
@@ -349,7 +349,7 @@ const HotelDashboard = () => {
                 </button>
               </div>
             </div>
-            <div className="p-5 flex flex-col items-center">
+            <div className="px-6 pb-6 pt-3 flex flex-col items-center">
               {freqTotal === 0 ? (
                 <div className="h-48 flex flex-col items-center justify-center gap-2">
                   <ListX className="size-5 text-gray-400" />
@@ -364,7 +364,7 @@ const HotelDashboard = () => {
                         cy="96"
                         r="70"
                         fill="none"
-                        stroke="#E5E7EB"
+                        stroke="#F0F2F5"
                         strokeWidth="24"
                       />
                       <circle
@@ -421,14 +421,14 @@ const HotelDashboard = () => {
           </div>
 
           {/* Revenue by Room Category */}
-          <div className="bg-white rounded-lg border border-gray-200">
-            <div className="p-5 border-b border-gray-200 flex items-center justify-between">
-              <h3 className="text-base font-semibold text-gray-900">Revenue (Room Category)</h3>
+          <div className="bg-white rounded-[20px] shadow-[0px_4px_16px_0px_rgba(0,0,0,0.03)]">
+            <div className="px-6 pt-6 pb-1 flex items-center justify-between">
+              <h3 className="text-base font-semibold tracking-tight text-gray-900">Revenue (Room Category)</h3>
               <div className="flex items-center gap-2">
                 <select
                   value={revenueFilter}
                   onChange={(e) => setRevenueFilter(e.target.value)}
-                  className="text-sm border border-gray-300 rounded-md px-2 py-1 bg-white cursor-pointer"
+                  className="text-xs font-medium text-gray-700 border-0 rounded-full px-3 py-1.5 bg-[#F6F7F9] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#0A6C6D]/30"
                 >
                   <option>Weekly</option>
                   <option>Monthly</option>
@@ -438,7 +438,7 @@ const HotelDashboard = () => {
                 </button>
               </div>
             </div>
-            <div className="p-5">
+            <div className="px-6 pb-6 pt-3">
               {revenueData.items.length === 0 ? (
                 <div className="h-40 flex flex-col items-center justify-center gap-2">
                   <ListX className="size-5 text-gray-400" />
@@ -472,10 +472,10 @@ const HotelDashboard = () => {
                     {revenueData.items.map((item, i) => (
                       <div
                         key={i}
-                        className="flex items-center justify-between text-sm hover:bg-gray-50 p-1 rounded transition-colors"
+                        className="flex items-center justify-between text-sm hover:bg-[#F6F7F9] p-1.5 rounded-xl transition-colors"
                       >
                         <div className="flex items-center">
-                          <div className={`w-3 h-3 rounded-sm ${item.color} mr-2`} />
+                          <div className={`w-3 h-3 rounded-full ${item.color} mr-2`} />
                           <span className="text-gray-900 font-medium">{item.category}</span>
                         </div>
                         <div className="flex items-center gap-4">
@@ -491,14 +491,14 @@ const HotelDashboard = () => {
           </div>
 
           {/* Booking Source */}
-          <div className="bg-white rounded-lg border border-gray-200">
-            <div className="p-5 border-b border-gray-200 flex items-center justify-between">
-              <h3 className="text-base font-semibold text-gray-900">Booking Source</h3>
+          <div className="bg-white rounded-[20px] shadow-[0px_4px_16px_0px_rgba(0,0,0,0.03)]">
+            <div className="px-6 pt-6 pb-1 flex items-center justify-between">
+              <h3 className="text-base font-semibold tracking-tight text-gray-900">Booking Source</h3>
               <div className="flex items-center gap-2">
                 <select
                   value={sourceFilter}
                   onChange={(e) => setSourceFilter(e.target.value)}
-                  className="text-sm border border-gray-300 rounded-md px-2 py-1 bg-white cursor-pointer"
+                  className="text-xs font-medium text-gray-700 border-0 rounded-full px-3 py-1.5 bg-[#F6F7F9] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#0A6C6D]/30"
                 >
                   <option>Weekly</option>
                   <option>Monthly</option>
@@ -508,7 +508,7 @@ const HotelDashboard = () => {
                 </button>
               </div>
             </div>
-            <div className="p-5 flex flex-col items-center">
+            <div className="px-6 pb-6 pt-3 flex flex-col items-center">
               {sourceData.total === 0 ? (
                 <div className="h-48 flex flex-col items-center justify-center gap-2">
                   <ListX className="size-5 text-gray-400" />
@@ -523,7 +523,7 @@ const HotelDashboard = () => {
                         cy="96"
                         r="70"
                         fill="none"
-                        stroke="#E5E7EB"
+                        stroke="#F0F2F5"
                         strokeWidth="24"
                       />
                       {sourceData.sources.map((source, i) => {
@@ -556,7 +556,7 @@ const HotelDashboard = () => {
                     {sourceData.sources.map((source, i) => (
                       <div
                         key={i}
-                        className="flex items-center justify-between hover:bg-gray-50 p-1 rounded transition-colors"
+                        className="flex items-center justify-between hover:bg-[#F6F7F9] p-1.5 rounded-xl transition-colors"
                       >
                         <div className="flex items-center">
                           <div
@@ -579,11 +579,11 @@ const HotelDashboard = () => {
 
         {/* Room Type Breakdown */}
         {roomsBreakdown.length > 0 && (
-          <div className="bg-white rounded-lg border border-gray-200">
-            <div className="p-5 border-b border-gray-200">
-              <h3 className="text-base font-semibold text-gray-900">Room Type Breakdown</h3>
+          <div className="bg-white rounded-[20px] shadow-[0px_4px_16px_0px_rgba(0,0,0,0.03)]">
+            <div className="px-6 pt-6 pb-1">
+              <h3 className="text-base font-semibold tracking-tight text-gray-900">Room Type Breakdown</h3>
             </div>
-            <div className="p-5">
+            <div className="px-6 pb-6 pt-3">
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                 {roomsBreakdown.map((room, i) => {
                   const colors = [
@@ -597,7 +597,7 @@ const HotelDashboard = () => {
                   return (
                     <div
                       key={i}
-                      className="flex items-center justify-between p-3 rounded-lg border border-gray-100 hover:bg-gray-50 transition-colors"
+                      className="flex items-center justify-between p-3 rounded-xl bg-[#F6F7F9]/60 hover:bg-[#F6F7F9] transition-colors"
                     >
                       <div className="flex items-center flex-1 min-w-0">
                         <div

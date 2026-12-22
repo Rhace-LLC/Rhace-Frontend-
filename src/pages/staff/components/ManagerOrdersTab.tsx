@@ -105,6 +105,10 @@ const actionClass =
   'type-res-small cursor-pointer rounded-full bg-res-surface px-3.5 py-1.5 font-semibold text-res-ink transition-colors outline-none hover:text-res-brand focus-visible:ring-2 focus-visible:ring-res-brand';
 
 /** “in 3h 20m” / “started 25m ago”, so staff can see how close service is. */
+/** "Reservation starts" only makes sense before the booking time; afterwards say it started. */
+const reservationLabel = (start?: string | Date | null) =>
+  start && new Date(start).getTime() <= Date.now() ? 'Reservation started' : 'Reservation starts';
+
 function untilStart(iso?: string | null): string {
   if (!iso) return '';
   const date = parseDate(iso);
@@ -231,7 +235,7 @@ function ReservationOrderCard({
         {/* The giant sign: when this booking starts. */}
         <div className="flex shrink-0 flex-col justify-center gap-1 bg-res-brand px-6 py-5 text-res-ink-inverted md:w-64">
           <span className="type-res-caption flex items-center gap-1.5 font-semibold tracking-[0.2em] text-res-ink-inverted/75 uppercase">
-            <CalendarClock className="h-3.5 w-3.5" /> Reservation starts
+            <CalendarClock className="h-3.5 w-3.5" /> {reservationLabel(order.reservationStart)}
           </span>
           <span className="text-4xl leading-none font-bold tabular-nums">
             {formatTime(order.reservationStart)}
@@ -707,7 +711,7 @@ export function ManagerOrdersTab({ unitNoun = 'Table' }: { unitNoun?: 'Table' | 
                           {order.reservationStart && (
                             <span className="type-res-caption mt-1 inline-flex items-center gap-1 rounded-full bg-res-brand px-2.5 py-1 font-semibold text-res-ink-inverted">
                               <CalendarClock className="h-3 w-3" />
-                              Reservation starts {formatTime(order.reservationStart)}
+                              {reservationLabel(order.reservationStart)} {formatTime(order.reservationStart)}
                             </span>
                           )}
                         </td>
@@ -827,7 +831,7 @@ export function ManagerOrdersTab({ unitNoun = 'Table' }: { unitNoun?: 'Table' | 
                   <div className="flex flex-wrap items-center justify-between gap-3 rounded-res-md bg-res-brand px-4 py-3 text-res-ink-inverted">
                     <div>
                       <p className="type-res-caption font-semibold tracking-[0.2em] text-res-ink-inverted/75 uppercase">
-                        Reservation starts
+                        {reservationLabel(selected.reservationStart)}
                       </p>
                       <p className="text-3xl leading-tight font-bold tabular-nums">
                         {formatTime(selected.reservationStart)}

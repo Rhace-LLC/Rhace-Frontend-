@@ -39,7 +39,6 @@ import ClubFloorLayout from '@/pages/vendor/club/tables/layout';
 // Vendor - Hotel
 import AddRooms from '@/pages/vendor/hotel/rooms/add';
 import HotelDashboard from '@/pages/vendor/hotel/dashboard';
-import HotelProfile from '@/pages/vendor/hotel/profile';
 import NotificationsPage from '@/pages/notifications';
 import RoomsManagement from '@/pages/vendor/hotel/rooms';
 import HotelRoomLayout from '@/pages/vendor/hotel/rooms/layout';
@@ -178,7 +177,7 @@ const hotelVendorRoutes: RouteObject[] = [
   { path: 'hotel/staffs/shifts', element: <ShiftManagerPage /> },
   { path: 'hotel/staffs/reports', element: <ReportsPage /> },
   { path: 'hotel/staffs/activity', element: <ActivityPage /> },
-  { path: 'hotel/profile', element: <HotelProfile /> },
+  { path: 'hotel/profile', element: <Navigate replace to="/dashboard/hotel/settings" /> },
   { path: 'hotel/settings', element: <HotelSettings /> },
   { path: 'hotel/notifications', element: <NotificationsPage /> },
   { path: 'hotel/settings/payments', element: <PaymentSettingsPage /> },

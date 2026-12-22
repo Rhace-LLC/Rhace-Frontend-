@@ -11,6 +11,7 @@ import { useCreateUnit } from '../api/hooks';
 import { isAvailableState, isLocked } from '../domain/reservations';
 import { defaultStateFor } from '../domain/states';
 import { LockBadge } from './LockBadge';
+import { ScopeNav, SCOPE_ALL } from './overlays/ScopeNav';
 import { AddPhysicalUnitModal, type UnitPlacementInput } from './AddPhysicalUnitModal';
 import { UnitManageModal } from './UnitManageModal';
 import type { InventoryBlueprint, PhysicalUnit, Vertical } from '../domain/types';
@@ -64,12 +65,20 @@ export function PrototypeManageView({
   const createUnit = useCreateUnit();
 
   const [filter, setFilter] = useState<UnitFilter>('all');
+  // Area / floor filters are view-only and start on "All" so nothing is hidden.
+  const [areaScope, setAreaScope] = useState(SCOPE_ALL);
+  const [floorScope, setFloorScope] = useState(SCOPE_ALL);
   const [addUnitOpen, setAddUnitOpen] = useState(false);
   const [manageUnitId, setManageUnitId] = useState<string | null>(null);
 
-  const scopedEntities = plugin.filterEntities
-    ? plugin.filterEntities(plan, plan.entities)
-    : plan.entities;
+  const scopedEntities = plan.entities.filter((e) => {
+    if (e.spatialData.layer === 'structure') return true;
+    if (floorScope !== SCOPE_ALL && (e.spatialData.floor ?? plan.floor) !== floorScope) {
+      return false;
+    }
+    if (areaScope !== SCOPE_ALL && e.businessData.area !== areaScope) return false;
+    return true;
+  });
 
   const scopedUnits = scopedEntities
     .filter((e) => e.spatialData.layer !== 'structure' && e.spatialData.layer !== 'area')
@@ -175,20 +184,20 @@ export function PrototypeManageView({
           </div>
         </div>
 
-        {plugin.renderManageHeader && (
+        {(floors.length > 0 || sections.length > 0) && (
           <div className="mb-5 rounded-res-lg bg-res-card p-4 shadow-res-low">
-            {plugin.renderManageHeader({
-              plan: store.plan,
-              mode: 'manage',
-              setPlanMeta: store.setPlanMeta,
-              mutate: store.mutate,
-              addSection: store.addSection,
-              deleteSection: store.deleteSection,
-              addFloor: store.addFloor,
-              deleteFloor: store.deleteFloor,
-              addEntity: store.addEntity,
-              updateEntity: (id, patch) => store.updateEntity(id, patch),
-            })}
+            <ScopeNav
+              mode="manage"
+              areaLabel={sections.length > 0 ? (vertical === 'hotel' ? 'Section' : 'Area') : undefined}
+              areaOptions={sections}
+              activeArea={areaScope}
+              onSelectArea={setAreaScope}
+              allAreasLabel={vertical === 'hotel' ? 'All sections' : 'All areas'}
+              floorOptions={floors}
+              activeFloor={floorScope}
+              onSelectFloor={setFloorScope}
+              allFloorsLabel="All floors"
+            />
           </div>
         )}
 
