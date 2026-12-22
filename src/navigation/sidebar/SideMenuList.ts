@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   LayoutGrid,
   LogOut,
+  QrCode,
   Receipt,
   Settings,
   Tags,
@@ -139,6 +140,11 @@ export const ClubList: SideMenuListConfig = {
           label: 'Layout',
           path: '/dashboard/club/table/layouts',
           icon: LayoutGrid,
+        },
+        {
+          label: 'Table QR codes',
+          path: '/dashboard/club/table-qr',
+          icon: QrCode,
         },
         {
           label: 'Reservation Calendar',
@@ -462,6 +468,11 @@ export const RestaurantList: SideMenuListConfig = {
           label: 'Layout',
           path: '/dashboard/restaurant/table/layouts',
           icon: LayoutGrid,
+        },
+        {
+          label: 'Table QR codes',
+          path: '/dashboard/restaurant/table-qr',
+          icon: QrCode,
         },
         {
           label: 'Reservation Calendar',

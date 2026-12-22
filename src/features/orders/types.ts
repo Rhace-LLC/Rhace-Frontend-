@@ -56,6 +56,9 @@ export interface OrderDto {
   /** Staff member the order is attributed to (POS-created orders). */
   staffId?: string;
   guestName?: string;
+  /** "table_qr" when the guest ordered from a table QR code with a nickname. */
+  channel?: 'table_qr';
+  tableLabel?: string;
   guestPhone?: string;
   guestEmail?: string;
   reservation?: string | null;

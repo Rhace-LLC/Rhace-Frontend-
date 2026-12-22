@@ -16,7 +16,7 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import { useCreateOrder } from '@/features/orders/api/hooks';
 import { ordersApi, todayServiceWindow } from '@/features/orders/api/service';
-import { useOrderRealtime } from '@/features/orders/realtime';
+import { useOrderRealtime, useTableCallAlerts } from '@/features/orders/realtime';
 import type { CreateOrderLineInput, OrderDto } from '@/features/orders/types';
 import { OrderBuilder } from '@/features/orders';
 import { money } from '@/features/orders/money';
@@ -96,6 +96,7 @@ const isStaleOrder = (order: OrderDto): boolean =>
   minutesSince(order.createdAt) >= STALE_MINUTES;
 
 export default function WaiterWorkspace() {
+  useTableCallAlerts();
   const { staff } = useAuth();
   const myStaffId = staff?._id ?? staff?.id;
 

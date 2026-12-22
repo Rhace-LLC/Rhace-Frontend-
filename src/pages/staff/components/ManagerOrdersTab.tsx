@@ -11,7 +11,7 @@ import {
 import { ordersApi, todayServiceWindow } from '@/features/orders/api/service';
 import { money } from '@/features/orders/money';
 import { useVendorBottleSets, useVendorDishes, useVendorDrinks } from '@/features/orders';
-import { useOrderRealtime } from '@/features/orders/realtime';
+import { useOrderRealtime, useTableCallAlerts } from '@/features/orders/realtime';
 import { InRoomDiningLane } from '@/features/orders/components/InRoomDiningLane';
 import { floorPlanService } from '@/services/floorPlan.service';
 import { staffService, type StaffMember } from '@/services/staff.service';
@@ -315,6 +315,7 @@ export function ManagerOrdersTab({ unitNoun = 'Table' }: { unitNoun?: 'Table' | 
   const [laneOrders, setLaneOrders] = useState<OrderDto[]>([]);
   const [liveTick, setLiveTick] = useState(0);
   useOrderRealtime(true, () => setLiveTick((t) => t + 1));
+  useTableCallAlerts();
   useEffect(() => {
     if (liveTick === 0) return;
     const timer = setTimeout(() => setRefreshKey((k) => k + 1), 300);
@@ -697,6 +698,11 @@ export function ManagerOrdersTab({ unitNoun = 'Table' }: { unitNoun?: 'Table' | 
                           <span className="type-res-small block font-normal text-res-ink-muted">
                             {sourceLabels[order.source] ?? order.source} · #
                             {order._id.slice(-6).toUpperCase()}
+                            {order.channel === 'table_qr' && (
+                              <span className="ml-1.5 rounded-full bg-res-secondary px-2 py-0.5 text-[11px] font-semibold text-res-brand">
+                                QR · {order.tableLabel ?? 'table'}
+                              </span>
+                            )}
                           </span>
                           {order.reservationStart && (
                             <span className="type-res-caption mt-1 inline-flex items-center gap-1 rounded-full bg-res-brand px-2.5 py-1 font-semibold text-res-ink-inverted">

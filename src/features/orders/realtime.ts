@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
+import { toast } from 'react-toastify';
 import { envConfig } from '@/envloader';
 import { socketHandshakeAuth } from '@/lib/storage';
 
@@ -83,4 +84,25 @@ export function useOrderRealtime(
   }, [enabled]);
 
   return { connected };
+}
+
+interface TableCallPayload {
+  unitLabel?: string;
+  nickname?: string;
+}
+
+/** Floor alert when a guest taps "Request the bill" or "Call a waiter" on their table. */
+export function useTableCallAlerts(enabled = true): void {
+  useVendorEvents(
+    enabled ? ['table:bill_requested', 'table:waiter_called'] : [],
+    (event, payload) => {
+      const { unitLabel = 'A table', nickname = 'A guest' } = (payload ?? {}) as TableCallPayload;
+      toast.info(
+        event === 'table:bill_requested'
+          ? `${unitLabel}: ${nickname} wants the bill`
+          : `${unitLabel}: ${nickname} is calling a waiter`,
+        { autoClose: 12000, toastId: `${event}:${unitLabel}` }
+      );
+    }
+  );
 }

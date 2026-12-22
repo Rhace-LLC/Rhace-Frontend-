@@ -1,3 +1,4 @@
+import { useTableCallAlerts } from '@/features/orders/realtime';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
@@ -208,6 +209,7 @@ const VALID_TABS = new Set<string>([
  * enter the vendor dashboard shell (which would strand it on auth).
  */
 export default function ManagerWorkspace() {
+  useTableCallAlerts();
   const { staff } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const [vertical, setVertical] = useState<VenueVertical | null>(null);

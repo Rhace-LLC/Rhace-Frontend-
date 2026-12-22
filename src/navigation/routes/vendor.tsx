@@ -1,6 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import { lazy, Suspense } from 'react';
 import type { ReactNode } from 'react';
+import TableQrPage from '@/pages/vendor/shared/tableqr';
 import { Navigate, useParams, type RouteObject } from 'react-router-dom';
 
 import Onboard from '@/pages/vendor/onboarding';
@@ -113,6 +114,7 @@ const dashboardRestaurantRoutes: RouteObject[] = [
   { path: 'restaurant/menu/drink-categories', element: <CategoriesPage kind="drink" /> },
   { path: 'restaurant/menu/item/new', element: <CreateMenuItem /> },
   { path: 'restaurant/menu/items/:id/edit', element: <CreateMenuItem /> },
+  { path: 'restaurant/table-qr', element: <TableQrPage /> },
   { path: 'restaurant/tables', element: <RestaurantTableManagement /> },
   { path: 'restaurant/tables/layout', element: <RestaurantFloorLayout /> },
   {
@@ -189,6 +191,7 @@ const clubVendorRoutes: RouteObject[] = [
   { path: 'club/drinks', element: <DrinksTable vertical="club" /> },
   { path: 'club/drinks/categories', element: <CategoriesPage kind="drink" /> },
   { path: 'club/addons', element: <AddOnsPage /> },
+  { path: 'club/table-qr', element: <TableQrPage /> },
   { path: 'club/tables', element: <ManageTables /> },
   { path: 'club/tables/layout', element: <ClubFloorLayout /> },
   { path: 'club/table', element: withSuspense(<PrototypeManageTableClub />) },

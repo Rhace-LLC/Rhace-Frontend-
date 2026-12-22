@@ -41,6 +41,7 @@ import AcceptInvitePage from '@/pages/vendor-staff/accept-invite';
 
 import PaystackCallback from '@/components/PaystackCallback';
 import QrRedirectPage from '@/pages/public/qr-redirect';
+import TableOrderPage from '@/pages/public/table-order';
 import StayGate from '@/pages/public/stay/StayGate';
 import StayPaymentComplete from '@/pages/public/stay/StayPaymentComplete';
 import StayResume from '@/pages/public/stay/StayResume';
@@ -123,6 +124,7 @@ export const publicRoutes: RouteObject[] = [
   { path: '/paystack/callback', element: <PaystackCallback /> },
   { path: '/payment/callback', element: <PaystackCallback /> },
   { path: '/q/:token', element: <QrRedirectPage /> },
+  { path: '/t/:token', element: <TableOrderPage /> },
 
   // Phase 1 guest stay app (own token storage; never AuthContext).
   // Phase 8: installed-app start page (more specific than /stay/:token).
