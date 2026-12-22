@@ -110,7 +110,7 @@ const PARTNER_PUBLIC_RULES: TitleRule[] = [
   ['/auth/vendor/forgot-password', 'Forgot Password'],
   ['/auth/vendor/reset-password', 'Reset Password'],
   ['/auth/vendor/otp', 'Verify Account'],
-  ['/auth/vendor/onboarding', 'Onboarding'],
+  ['/auth/vendor/onboarding', 'Profile'],
   ['/dashboard/hotel/addrooms', 'Add Rooms'],
   ['/vendor-staff/accept-invite', 'Accept Invite'],
 ];

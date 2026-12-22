@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import Sidebar from '@/navigation/sidebar';
 import VendorHeader from './_sub_component/VendorHeader';
+import { ProfileWelcomeModal } from '@/pages/vendor/shared/profile/nudges';
 
 const VendorLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -31,6 +32,8 @@ const VendorLayout = () => {
           <Outlet />
         </main>
       </div>
+
+      <ProfileWelcomeModal />
 
       {sidebarOpen && (
         <div

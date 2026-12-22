@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { AuthVendor } from '@/types';
+import { ProfileProgressChip } from '@/pages/vendor/shared/profile/nudges';
 
 interface HeaderProps {
   onMenuClick: () => void;
@@ -56,6 +57,11 @@ const Header = ({ onMenuClick }: HeaderProps) => {
 
   // From the URL, so links never point at /dashboard/undefined/… while auth loads.
   const vertical = verticalFromPath(pathname);
+  const handleProfile = () => {
+    setDropdownOpen(false);
+    navigate(`/dashboard/${vertical}/profile`);
+  };
+
   const handleSettings = () => {
     setDropdownOpen(false);
     navigate(`/dashboard/${vertical}/settings`);
@@ -148,6 +154,14 @@ const Header = ({ onMenuClick }: HeaderProps) => {
                   </div>
                 </div>
                 <div className="p-1.5">
+                  <button
+                    onClick={handleProfile}
+                    className="type-res-small flex w-full cursor-pointer items-center gap-2.5 rounded-res-sm px-3 py-2.5 font-semibold text-res-ink transition-colors outline-none hover:bg-res-surface focus-visible:ring-2 focus-visible:ring-res-brand"
+                  >
+                    <User className="h-4 w-4 text-res-brand" />
+                    <span>Profile</span>
+                    <ProfileProgressChip />
+                  </button>
                   <button
                     onClick={handleSettings}
                     className="type-res-small flex w-full cursor-pointer items-center gap-2.5 rounded-res-sm px-3 py-2.5 font-semibold text-res-ink transition-colors outline-none hover:bg-res-surface focus-visible:ring-2 focus-visible:ring-res-brand"

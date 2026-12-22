@@ -56,6 +56,7 @@ const Signup = () => {
     password: '',
     confirmPassword: '',
   });
+  const [vendorType, setVendorType] = useState<'hotel' | 'restaurant' | 'club' | ''>('');
   const [formData, setFormData] = useState({
     businessName: '',
     email: '',
@@ -68,9 +69,13 @@ const Signup = () => {
       if (!formValidation()) {
         return;
       }
+      if (!vendorType) {
+        toast.error('Choose what kind of venue you run.');
+        return;
+      }
       setError({ email: '', password: '', businessName: '', confirmPassword: '' });
       setIsloading(true);
-      await authService.vendorRegister(formData);
+      await authService.vendorRegister({ ...formData, vendorType });
       toast.success('Congratulations!. Next: verify your email');
       // FIX: Keep the structural URL layout raw, and ONLY encode the raw dynamic email variable
       const safeEmail = encodeURIComponent(formData.email);
@@ -141,6 +146,33 @@ const Signup = () => {
               </p>
             </CardHeader>
             <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <p className="text-sm font-medium text-gray-700">What do you run?</p>
+                <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Venue type">
+                  {(
+                    [
+                      ['hotel', 'Hotel'],
+                      ['restaurant', 'Restaurant'],
+                      ['club', 'Club'],
+                    ] as const
+                  ).map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      role="radio"
+                      aria-checked={vendorType === value}
+                      onClick={() => setVendorType(value)}
+                      className={`h-11 rounded-xl text-sm font-semibold transition-colors ${
+                        vendorType === value
+                          ? 'bg-[#0A6C6D] text-white'
+                          : 'bg-gray-100 text-gray-700 hover:bg-[#E0F2F1]'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
               <div className="space-y-2">
                 <Label htmlFor="businessName" className="text-sm font-medium text-gray-700">
                   Business Name

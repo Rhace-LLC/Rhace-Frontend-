@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
+import { Link, useLocation } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { AlertCircle, CheckCircle2, Clock, Globe, Landmark, Loader2 } from 'lucide-react';
 import DashboardPageHeader from '@/components/dashboard/DashboardPageHeader';
@@ -127,6 +128,8 @@ function ProviderRow({
 /** Vendor payment settings: payout account, Naira providers and Stripe (foreign currency). */
 export default function PaymentSettings() {
   const [params, setParams] = useSearchParams();
+  const { pathname } = useLocation();
+  const profileBase = pathname.split('/').slice(0, 3).join('/'); // /dashboard/<type>
   const [data, setData] = useState<PaymentAccountDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -297,9 +300,17 @@ export default function PaymentSettings() {
       {/* Payout account */}
       <Card title="Payout account">
         {data.bank.onFile === false ? (
-          <p className="type-res-small text-res-ink-muted">
-            No bank account on file yet. Contact support to add one before setting up payments.
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="type-res-small text-res-ink-muted">
+              No payout account yet. Add one in your Profile before setting up payments.
+            </p>
+            <Link
+              to={`${profileBase}/profile?step=payout`}
+              className="type-res-small rounded-full bg-res-brand px-4 py-2 font-semibold text-res-ink-inverted shadow-res-low transition-colors hover:bg-res-brand-hover"
+            >
+              Add payout account
+            </Link>
+          </div>
         ) : (
           <div className="flex items-center gap-4 rounded-res-md bg-res-surface p-4">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-res-sm bg-res-card text-res-brand shadow-res-low">

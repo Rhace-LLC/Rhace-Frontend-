@@ -5,6 +5,7 @@ import {
   PrepaidIcon,
 } from '@/components/icons/icons';
 import DashboardPageHeader from '@/components/dashboard/DashboardPageHeader';
+import { ProfileBanner } from '@/pages/vendor/shared/profile/nudges';
 
 import UniversalLoader from '@/components/user/ui/LogoLoader';
 import { reservationService } from '@/services/reservation.service';
@@ -173,6 +174,8 @@ const ClubDashboard = () => {
           title={`Welcome Back, ${capitalize(vendor.businessName)}!`}
           subtitle="Here's what is happening at your club today."
         />
+
+        <ProfileBanner />
 
         {/* Stats Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 bg-white rounded-[20px] shadow-[0px_4px_16px_0px_rgba(0,0,0,0.03)]">

@@ -7,6 +7,7 @@ import { authService } from '@/services/auth.service';
 import { parseRequestError } from '@/services/request_helpers';
 import { useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'react-toastify';
+import { useAuth } from '@/contexts/AuthContext';
 import {
   InputOTP,
   InputOTPGroup,
@@ -21,6 +22,7 @@ const Otp = () => {
   const [searchParams] = useSearchParams();
   const email = searchParams.get('email') || 'john@example.com';
   const navigate = useNavigate();
+  const { setVendor } = useAuth();
   const [value, setValue] = useState('');
   const [isLoading, setIsloading] = useState(false);
   const [isResending, setIsResending] = useState(false);
@@ -61,7 +63,14 @@ const Otp = () => {
       }
       const res = await authService.vendorVerifyOTP(email, value);
       toast.success(res.message);
-      navigate(`/auth/vendor/login`);
+      if (res.vendor && res.vendorType) {
+        // Signed in by verifying: land on the dashboard overview.
+        setVendor(res.vendor);
+        sessionStorage.setItem('vendorId', res.vendor._id || res.vendor.id);
+        navigate(`/dashboard/${res.vendorType}`);
+      } else {
+        navigate(`/auth/vendor/login`);
+      }
     } catch (err) {
       const message = parseRequestError(err, 'Invalid OTP.');
       setError(message);

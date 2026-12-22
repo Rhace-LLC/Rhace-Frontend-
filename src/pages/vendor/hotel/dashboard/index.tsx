@@ -1,4 +1,5 @@
 import DashboardPageHeader from '@/components/dashboard/DashboardPageHeader';
+import { ProfileBanner } from '@/pages/vendor/shared/profile/nudges';
 import UniversalLoader from '@/components/user/ui/LogoLoader';
 import {
   BookingsIcon,
@@ -163,6 +164,8 @@ const HotelDashboard = () => {
           title={`Welcome Back, ${capitalize(vendor.businessName)}!`}
           subtitle="Here's what is happening with your hotel today."
         />
+
+        <ProfileBanner />
 
         {/* Stats Grid */}
         {/* FIX: old getHotelStats() recalculated pending payments client-side from

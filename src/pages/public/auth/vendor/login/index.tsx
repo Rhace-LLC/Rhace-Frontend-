@@ -54,11 +54,7 @@ const Login = () => {
         const vendorData = user.vendor;
 
         const dashboardPath = `/dashboard/${vendorData.vendorType}`;
-        if (!vendorData.isOnboarded) {
-          navigate('/auth/vendor/onboarding');
-        } else {
-          navigate(redirectTo === '/dashboard' ? dashboardPath : dashboardPath);
-        }
+        navigate(redirectTo === '/dashboard' ? dashboardPath : dashboardPath);
       }
     } catch (err) {
       const message = parseRequestError(err, 'Invalid email or password');

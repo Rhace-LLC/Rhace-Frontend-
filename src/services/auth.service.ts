@@ -80,15 +80,18 @@ class AuthService {
     businessName,
     email,
     password,
+    vendorType,
   }: {
     businessName: string;
     email: string;
     password: string;
+    vendorType: 'hotel' | 'restaurant' | 'club';
   }) {
     const res = await api.post('/auth/vendors/register', {
       businessName,
       email,
       password,
+      vendorType,
     });
     return res.data;
   }
@@ -108,6 +111,8 @@ class AuthService {
 
   async vendorVerifyOTP(email: string, otp: string) {
     const res = await api.post('/auth/vendors/verify-otp', { email, otp });
+    // Verifying signs the vendor in, so they go straight to the dashboard.
+    if (res.data?.accessToken) sessionStorage.setItem('token', res.data.accessToken);
     return res.data;
   }
 

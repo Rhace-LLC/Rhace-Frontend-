@@ -2,24 +2,12 @@
 
 import DashboardPageHeader from '@/components/dashboard/DashboardPageHeader';
 import { FormField, fieldClass } from '@/components/ui/form-field';
-import {
-  Building2,
-  DollarSign,
-  Save,
-  RotateCcw,
-  Dog,
-  Users,
-  Ban,
-  ImageIcon,
-  Sparkles,
-  type LucideIcon,
-} from 'lucide-react';
+import { Save, RotateCcw, Dog, Users, Ban, type LucideIcon } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useState, type ReactNode } from 'react';
 import { toast } from 'react-toastify';
 import { authService } from '@/services/auth.service';
-import { BusinessLogo } from '@/pages/vendor/shared/components/BusinessInfo';
-import { GalleryEditor } from '@/pages/vendor/shared/components/GalleryEditor';
+import { MovedToProfileNote } from '@/pages/vendor/shared/profile/MovedToProfileNote';
 import { PaymentSettingsLink } from '@/pages/vendor/shared/payments/components/PaymentSettingsLink';
 
 /** A settings section: icon + title + one-line purpose, then its fields. */
@@ -107,121 +95,11 @@ const HotelSettings = () => {
       <div className="mx-auto max-w-5xl px-4 py-8 md:px-6 lg:px-8">
         <DashboardPageHeader
           title="Hotel settings"
-          subtitle="Your public profile, photos, pricing, policies and booking preferences, all in one place"
+          subtitle="Check-in rules, house policies and payments. Your logo, photos and business details are in Profile."
         />
 
         <div className="mt-6 grid gap-6">
-          <Section
-            icon={Sparkles}
-            title="Brand & photos"
-            description="Your logo and the gallery guests see on your listing"
-          >
-            <div className="space-y-2">
-              <p className="type-res-body font-semibold text-res-ink">Logo</p>
-              <BusinessLogo
-                value={formData.logo}
-                onChange={(value) => updateField('logo', value)}
-              />
-            </div>
-            <div className="space-y-2">
-              <p className="type-res-body flex items-center gap-1.5 font-semibold text-res-ink">
-                <ImageIcon className="size-4 text-res-brand" strokeWidth={1.75} /> Gallery photos
-              </p>
-              <GalleryEditor
-                value={formData.profileImages}
-                onChange={(urls) => updateField('profileImages', urls)}
-                hint="High-quality photos of your hotel. Recommended: 1200×800px."
-              />
-            </div>
-          </Section>
-
-          <Section
-            icon={Building2}
-            title="Business information"
-            description="What guests see on your public hotel page"
-          >
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-              <FormField label="Hotel name" required>
-                <input
-                  className={fieldClass}
-                  placeholder="e.g. Grand Palm Hotel"
-                  value={formData.businessName ?? ''}
-                  onChange={(e) => updateField('businessName', e.target.value)}
-                />
-              </FormField>
-              <FormField label="Phone number" hint="Guests and front desk use this to reach you">
-                <input
-                  type="tel"
-                  className={fieldClass}
-                  placeholder="e.g. 0803 000 0000"
-                  value={formData.phone ?? ''}
-                  onChange={(e) => updateField('phone', e.target.value)}
-                />
-              </FormField>
-            </div>
-
-            <FormField label="Website" hint="Optional">
-              <input
-                type="url"
-                className={fieldClass}
-                placeholder="https://yourhotel.com"
-                value={formData.website ?? ''}
-                onChange={(e) => updateField('website', e.target.value)}
-              />
-            </FormField>
-
-            <FormField
-              label="About the hotel"
-              hint="Features, ambiance and what makes your hotel special"
-            >
-              <textarea
-                className={`${fieldClass} min-h-[110px] resize-y`}
-                placeholder="Tell guests what to expect…"
-                value={formData.businessDescription ?? ''}
-                onChange={(e) => updateField('businessDescription', e.target.value)}
-              />
-            </FormField>
-
-            <FormField label="Address" hint="Full street address, city and state">
-              <textarea
-                className={`${fieldClass} min-h-[84px] resize-y`}
-                placeholder="Enter your hotel's complete address"
-                value={formData.address ?? ''}
-                onChange={(e) => updateField('address', e.target.value)}
-              />
-            </FormField>
-          </Section>
-
-          <Section
-            icon={DollarSign}
-            title="Pricing & offers"
-            description="The headline price and promotion on your listing"
-          >
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-              <FormField
-                label="Starting price per night (₦)"
-                hint="The “from” price shown on search results"
-              >
-                <input
-                  type="number"
-                  min={0}
-                  inputMode="numeric"
-                  className={fieldClass}
-                  placeholder="e.g. 45000"
-                  value={formData.priceRange ?? ''}
-                  onChange={(e) => updateField('priceRange', Number(e.target.value))}
-                />
-              </FormField>
-              <FormField label="Current offer" hint="Optional promotion shown on your listing">
-                <input
-                  className={fieldClass}
-                  placeholder="e.g. Weekend discount, free breakfast"
-                  value={formData.offer ?? ''}
-                  onChange={(e) => updateField('offer', e.target.value)}
-                />
-              </FormField>
-            </div>
-          </Section>
+          <MovedToProfileNote vendorType="hotel" />
 
           <Section
             icon={Ban}

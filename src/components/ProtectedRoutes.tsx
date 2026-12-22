@@ -54,12 +54,9 @@ export default function ProtectedRoute() {
       return false;
     }
 
-    // Always allow dashboard if onboarded, flexible type matching
-    if (vendorData.isOnboarded !== false) {
-      return path.startsWith('/dashboard');
-    }
-
-    return path.startsWith('/auth/vendor/onboarding');
+    // Vendors reach the dashboard straight after signup; finishing the profile
+    // is nudged from inside the dashboard, never forced.
+    return path.startsWith('/dashboard');
   };
   const isAuthorized = authorized();
   if (isCheckingAuth || authLoading) {
@@ -80,9 +77,6 @@ export default function ProtectedRoute() {
   if (!isAuthorized) {
     if (admin) {
       return <Navigate to="/dashboard/admin" replace />;
-    }
-    if (vendorData && !vendorData.isOnboarded) {
-      return <Navigate to="/auth/vendor/onboarding" replace />;
     }
     if (vendorData) {
       // Redirect to their correct dashboard if they try to access a wrong one

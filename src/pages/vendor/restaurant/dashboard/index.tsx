@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import type { RootState } from '@/redux/store';
 import DashboardPageHeader from '@/components/dashboard/DashboardPageHeader';
+import { ProfileBanner } from '@/pages/vendor/shared/profile/nudges';
 import { StatCard } from '@/components/dashboard/stats/mainStats';
 import { Calendar, CardPay, Cash2, Group3 } from '@/components/dashboard/ui/svg';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
@@ -88,6 +89,8 @@ const VendorDashboard = () => {
           title={`Welcome Back, ${capitalize(vendor.businessName)}!`}
           subtitle="Here's what is happening today."
         />
+
+        <ProfileBanner />
 
         {/* Stats Grid */}
         <div className="grid grid-cols-2 md:grid-cols-4 bg-white rounded-[20px] shadow-[0px_4px_16px_0px_rgba(0,0,0,0.03)]">

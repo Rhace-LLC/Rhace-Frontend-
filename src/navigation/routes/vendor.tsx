@@ -4,7 +4,8 @@ import type { ReactNode } from 'react';
 import TableQrPage from '@/pages/vendor/shared/tableqr';
 import { Navigate, useParams, type RouteObject } from 'react-router-dom';
 
-import Onboard from '@/pages/vendor/onboarding';
+import VendorProfilePage from '@/pages/vendor/shared/profile';
+import { useAuth } from '@/contexts/AuthContext';
 
 // Vendor Dashboard
 import VendorDashboard from '@/pages/vendor/restaurant/dashboard';
@@ -141,8 +142,7 @@ const dashboardRestaurantRoutes: RouteObject[] = [
   },
   { path: 'restaurant/settings', element: <RestaurantSettings /> },
   { path: 'restaurant/notifications', element: <NotificationsPage /> },
-  // Restaurant settings hold the venue profile; keep old profile links working.
-  { path: 'restaurant/profile', element: <Navigate replace to="/dashboard/restaurant/settings" /> },
+  { path: 'restaurant/profile', element: <VendorProfilePage /> },
   { path: 'restaurant/settings/payments', element: <PaymentSettingsPage /> },
   { path: 'restaurant/linked-hotels', element: <LinkedHotelsPage /> },
 ];
@@ -177,7 +177,7 @@ const hotelVendorRoutes: RouteObject[] = [
   { path: 'hotel/staffs/shifts', element: <ShiftManagerPage /> },
   { path: 'hotel/staffs/reports', element: <ReportsPage /> },
   { path: 'hotel/staffs/activity', element: <ActivityPage /> },
-  { path: 'hotel/profile', element: <Navigate replace to="/dashboard/hotel/settings" /> },
+  { path: 'hotel/profile', element: <VendorProfilePage /> },
   { path: 'hotel/settings', element: <HotelSettings /> },
   { path: 'hotel/notifications', element: <NotificationsPage /> },
   { path: 'hotel/settings/payments', element: <PaymentSettingsPage /> },
@@ -227,16 +227,23 @@ const clubVendorRoutes: RouteObject[] = [
   { path: 'club/add-drinks', element: <BottleServiceManager /> },
   { path: 'club/settings', element: <ClubSettings /> },
   { path: 'club/notifications', element: <NotificationsPage /> },
-  { path: 'club/profile', element: <Navigate replace to="/dashboard/club/settings" /> },
+  { path: 'club/profile', element: <VendorProfilePage /> },
   { path: 'club/settings/payments', element: <PaymentSettingsPage /> },
   { path: 'club/linked-hotels', element: <LinkedHotelsPage /> },
 ];
 
 // Routes that render outside the vendor dashboard shell.
 export const vendorStandaloneRoutes: RouteObject[] = [
-  { path: '/auth/vendor/onboarding', element: <Onboard /> },
+  // The onboarding wizard is now the Profile page; keep old links working.
+  { path: '/auth/vendor/onboarding', element: <OnboardingRedirect /> },
   { path: '/dashboard/hotel/addrooms', element: <AddRooms /> },
 ];
+
+function OnboardingRedirect() {
+  const { vendor } = useAuth();
+  const type = vendor?.vendorType;
+  return <Navigate replace to={type ? `/dashboard/${type}/profile` : '/auth/vendor/login'} />;
+}
 
 function BlueprintRedirect({ to }: { to: string }) {
   const { blueprintId } = useParams();
