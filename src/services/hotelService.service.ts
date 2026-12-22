@@ -2,7 +2,17 @@ import api from '@/lib/axios';
 import { guestApi } from './stay.service';
 
 export type ServiceKind = 'amenity' | 'experience';
-export type ServiceRoute = 'housekeeping' | 'front_desk' | 'concierge' | 'spa' | 'maintenance';
+/** A department code: 'housekeeping' | 'front_desk' or any department the hotel created. */
+export type ServiceRoute = string;
+
+export interface ServiceDepartmentDto {
+  _id: string | null;
+  code: string;
+  name: string;
+  active: boolean;
+  system: boolean;
+  implicit?: boolean;
+}
 
 export interface HotelServiceItemDto {
   _id: string;
@@ -34,7 +44,7 @@ export interface HotelServiceInput {
   images?: string[];
   price: number;
   categoryId?: string | null;
-  routeTo: ServiceRoute;
+  routeTo?: ServiceRoute;
   maxPerOrder?: number;
   trackStock?: boolean;
   stock?: number | null;
@@ -168,6 +178,18 @@ class HotelServiceApi {
   ): Promise<ServiceBookingDto> {
     const res = await api.patch(`/hotel-services/bookings/${id}`, input);
     return unwrap<ServiceBookingDto>(res);
+  }
+  async departments(): Promise<ServiceDepartmentDto[]> {
+    return unwrap<ServiceDepartmentDto[]>(await api.get('/hotel-services/departments'));
+  }
+  async createDepartment(name: string): Promise<ServiceDepartmentDto> {
+    return unwrap<ServiceDepartmentDto>(await api.post('/hotel-services/departments', { name }));
+  }
+  async updateDepartment(
+    code: string,
+    patch: { name?: string; active?: boolean }
+  ): Promise<ServiceDepartmentDto> {
+    return unwrap<ServiceDepartmentDto>(await api.patch(`/hotel-services/departments/${code}`, patch));
   }
   /** Lane-board feed: recent hotel-service request lines. */
   async requestsFeed(routeTo?: string): Promise<ServiceRequestDto[]> {

@@ -22,7 +22,6 @@ export function CategoriesPage({ kind }: { kind: Kind }) {
   const [modalOpen, setModalOpen] = useState(false);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [order, setOrder] = useState('0');
   const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState<CategoryDto | null>(null);
 
@@ -51,7 +50,6 @@ export function CategoriesPage({ kind }: { kind: Kind }) {
     setEditing(null);
     setName('');
     setDescription('');
-    setOrder('0');
   };
 
   const openCreate = () => {
@@ -63,7 +61,6 @@ export function CategoriesPage({ kind }: { kind: Kind }) {
     setEditing(category);
     setName(category.name);
     setDescription(category.description ?? '');
-    setOrder(String(category.order ?? 0));
     setModalOpen(true);
   };
 
@@ -81,14 +78,12 @@ export function CategoriesPage({ kind }: { kind: Kind }) {
         await service.update(editing._id, {
           name: name.trim(),
           description: description.trim(),
-          order: Number(order) || 0,
         });
         toast.success('Category updated');
       } else {
         await service.create({
           name: name.trim(),
           description: description.trim(),
-          order: Number(order) || 0,
           ...(kind === 'service' ? { kind: 'service' as const } : {}),
         });
         toast.success('Category created');
@@ -157,12 +152,6 @@ export function CategoriesPage({ kind }: { kind: Kind }) {
             <thead>
               <tr className="border-b border-gray-100 text-xs uppercase tracking-wide text-gray-400">
                 <th className="px-4 py-3 font-medium">Name</th>
-                <th
-                  className="px-4 py-3 font-medium"
-                  title="Display position — lower numbers appear first on the guest menu"
-                >
-                  Sort order
-                </th>
                 <th className="px-4 py-3 font-medium">Status</th>
                 <th className="px-4 py-3 text-right font-medium">Actions</th>
               </tr>
@@ -178,7 +167,6 @@ export function CategoriesPage({ kind }: { kind: Kind }) {
                       </p>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-gray-600">{category.order ?? 0}</td>
                   <td className="px-4 py-3">
                     <button
                       type="button"
@@ -278,24 +266,6 @@ export function CategoriesPage({ kind }: { kind: Kind }) {
                 placeholder={`e.g. ${kind === 'drink' ? 'Signature pours to start the night' : 'Small plates to start the meal'}`}
                 className="type-res-body w-full rounded-res-sm border border-res-line bg-res-surface px-3 py-2.5 font-normal text-res-ink outline-none placeholder:text-res-ink-muted focus:border-res-brand"
               />
-            </div>
-            <div>
-              <label
-                className="type-res-small mb-1.5 block font-medium text-res-ink-muted"
-                htmlFor="category-order"
-              >
-                Sort order
-              </label>
-              <input
-                id="category-order"
-                type="number"
-                value={order}
-                onChange={(e) => setOrder(e.target.value)}
-                className="type-res-body w-full rounded-res-sm border border-res-line bg-res-surface px-3 py-2.5 font-normal text-res-ink outline-none placeholder:text-res-ink-muted focus:border-res-brand"
-              />
-              <p className="type-res-small mt-1.5 font-normal text-res-ink-muted">
-                Display position — lower numbers appear first on the guest menu.
-              </p>
             </div>
           </div>
         </Modal>

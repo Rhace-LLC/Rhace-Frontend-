@@ -15,7 +15,8 @@ export type GuestRealtimeEvent =
   | 'order:accepted'
   | 'order:rejected'
   | 'order:status'
-  | 'stay:credit-limit';
+  | 'stay:credit-limit'
+  | 'extension:updated';
 
 /**
  * Guest realtime: the stay socket joins `stay:<stayId>` (server-side from the
@@ -44,6 +45,7 @@ export function useGuestRealtime(onEvent: (event: GuestRealtimeEvent, payload: u
       'order:rejected',
       'order:status',
       'stay:credit-limit',
+      'extension:updated',
     ];
     for (const event of events) {
       socket.on(event, (payload: unknown) => handlerRef.current(event, payload));

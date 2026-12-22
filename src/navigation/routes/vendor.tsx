@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import { lazy, Suspense } from 'react';
 import type { ReactNode } from 'react';
-import { Navigate, type RouteObject } from 'react-router-dom';
+import { Navigate, useParams, type RouteObject } from 'react-router-dom';
 
 import Onboard from '@/pages/vendor/onboarding';
 
@@ -116,23 +116,23 @@ const dashboardRestaurantRoutes: RouteObject[] = [
   { path: 'restaurant/tables', element: <RestaurantTableManagement /> },
   { path: 'restaurant/tables/layout', element: <RestaurantFloorLayout /> },
   {
-    path: 'restaurant/table/prototype',
+    path: 'restaurant/table',
     element: withSuspense(<PrototypeManageTableRestaurant />),
   },
   {
-    path: 'restaurant/table/layouts/prototype',
+    path: 'restaurant/table/layouts',
     element: withSuspense(<PrototypeFloorPlanRestaurant />),
   },
   {
-    path: 'restaurant/inventory/prototype',
+    path: 'restaurant/inventory',
     element: withSuspense(<PrototypeInventoryRestaurant />),
   },
   {
-    path: 'restaurant/inventory/prototype/:blueprintId',
+    path: 'restaurant/inventory/:blueprintId',
     element: withSuspense(<PrototypeInventoryRestaurant />),
   },
   {
-    path: 'restaurant/timeline/prototype',
+    path: 'restaurant/timeline',
     element: withSuspense(<PrototypeTimelineRestaurant />),
   },
   { path: 'restaurant/settings', element: <RestaurantSettings /> },
@@ -149,17 +149,17 @@ const hotelVendorRoutes: RouteObject[] = [
   { path: 'hotel/orders', element: <VendorOrdersPage /> },
   { path: 'hotel/rooms', element: <RoomsManagement /> },
   { path: 'hotel/rooms/layout', element: <HotelRoomLayout /> },
-  { path: 'hotel/room/prototype', element: withSuspense(<PrototypeManageRoomHotel />) },
+  { path: 'hotel/room', element: withSuspense(<PrototypeManageRoomHotel />) },
   {
-    path: 'hotel/room/layouts/prototype',
+    path: 'hotel/room/layouts',
     element: withSuspense(<PrototypeFloorPlanHotel />),
   },
-  { path: 'hotel/inventory/prototype', element: withSuspense(<PrototypeInventoryHotel />) },
+  { path: 'hotel/inventory', element: withSuspense(<PrototypeInventoryHotel />) },
   {
-    path: 'hotel/inventory/prototype/:blueprintId',
+    path: 'hotel/inventory/:blueprintId',
     element: withSuspense(<PrototypeInventoryHotel />),
   },
-  { path: 'hotel/timeline/prototype', element: withSuspense(<PrototypeTimelineHotel />) },
+  { path: 'hotel/timeline', element: withSuspense(<PrototypeTimelineHotel />) },
   { path: 'hotel/payments', element: <PaymentDashboard /> },
   { path: 'hotel/payments/transactions', element: <PaymentsTabRedirect tab="transactions" /> },
   { path: 'hotel/refunds', element: <PaymentsTabRedirect tab="refunds" /> },
@@ -191,17 +191,17 @@ const clubVendorRoutes: RouteObject[] = [
   { path: 'club/addons', element: <AddOnsPage /> },
   { path: 'club/tables', element: <ManageTables /> },
   { path: 'club/tables/layout', element: <ClubFloorLayout /> },
-  { path: 'club/table/prototype', element: withSuspense(<PrototypeManageTableClub />) },
+  { path: 'club/table', element: withSuspense(<PrototypeManageTableClub />) },
   {
-    path: 'club/table/layouts/prototype',
+    path: 'club/table/layouts',
     element: withSuspense(<PrototypeFloorPlanClub />),
   },
-  { path: 'club/inventory/prototype', element: withSuspense(<PrototypeInventoryClub />) },
+  { path: 'club/inventory', element: withSuspense(<PrototypeInventoryClub />) },
   {
-    path: 'club/inventory/prototype/:blueprintId',
+    path: 'club/inventory/:blueprintId',
     element: withSuspense(<PrototypeInventoryClub />),
   },
-  { path: 'club/timeline/prototype', element: withSuspense(<PrototypeTimelineClub />) },
+  { path: 'club/timeline', element: withSuspense(<PrototypeTimelineClub />) },
   { path: 'club/reservations', element: <VendorReservationsPage vertical="club" /> },
   { path: 'club/orders', element: <VendorOrdersPage /> },
   { path: 'club/payments', element: <PaymentDashboard /> },
@@ -229,9 +229,28 @@ export const vendorStandaloneRoutes: RouteObject[] = [
   { path: '/dashboard/hotel/addrooms', element: <AddRooms /> },
 ];
 
+function BlueprintRedirect({ to }: { to: string }) {
+  const { blueprintId } = useParams();
+  return <Navigate replace to={`${to}/${blueprintId ?? ''}`} />;
+}
+
+// These pages used to live under a "/prototype" suffix. Keep saved links and bookmarks working.
+const legacyPrototypeRedirects: RouteObject[] = ['restaurant', 'hotel', 'club'].flatMap((v) => {
+  const section = v === 'hotel' ? 'room' : 'table';
+  const base = `/dashboard/${v}`;
+  return [
+    { path: `${v}/${section}/prototype`, element: <Navigate replace to={`${base}/${section}`} /> },
+    { path: `${v}/${section}/layouts/prototype`, element: <Navigate replace to={`${base}/${section}/layouts`} /> },
+    { path: `${v}/inventory/prototype`, element: <Navigate replace to={`${base}/inventory`} /> },
+    { path: `${v}/inventory/prototype/:blueprintId`, element: <BlueprintRedirect to={`${base}/inventory`} /> },
+    { path: `${v}/timeline/prototype`, element: <Navigate replace to={`${base}/timeline`} /> },
+  ];
+});
+
 // Routes rendered inside the VendorLayout shell.
 export const vendorDashboardRoutes: RouteObject[] = [
   ...dashboardRestaurantRoutes,
   ...hotelVendorRoutes,
   ...clubVendorRoutes,
+  ...legacyPrototypeRedirects,
 ];

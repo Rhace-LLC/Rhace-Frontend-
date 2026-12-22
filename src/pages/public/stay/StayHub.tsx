@@ -57,6 +57,7 @@ type Tab = (typeof TABS)[number]['id'];
 const StayHub = ({ roomToken, room }: Props) => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const [extensionTick, setExtensionTick] = useState(0);
   const [me, setMe] = useState<GuestMe | null>(null);
   const [folio, setFolio] = useState<StayFolio | null>(null);
   const [loading, setLoading] = useState(true);
@@ -194,6 +195,13 @@ const StayHub = ({ roomToken, room }: Props) => {
   // Live tab + tracker via socket, with polling fallback while the bill is open.
   useGuestRealtime((event, payload) => {
     reloadAll();
+    if (event === 'extension:updated') {
+      setExtensionTick((n) => n + 1);
+      const next = (payload as { status?: string } | null)?.status;
+      if (next === 'applied' || next === 'approved') toast.success('Your stay has been extended');
+      else if (next === 'declined') toast.info('The front desk could not extend your stay');
+      else if (next === 'countered') toast.info('The front desk offered a different date');
+    }
     const status = (payload as { status?: string; rejectReason?: string } | null) ?? {};
     if (event === 'order:accepted') toast.success('The restaurant confirmed your order');
     if (event === 'order:rejected') {
@@ -319,6 +327,7 @@ const StayHub = ({ roomToken, room }: Props) => {
             room={room}
             onRefresh={reloadAll}
             onLock={() => void logout()}
+            refreshKey={extensionTick}
           />
         )}
       </main>

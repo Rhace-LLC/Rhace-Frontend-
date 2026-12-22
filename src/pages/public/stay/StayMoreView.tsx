@@ -5,6 +5,7 @@ import type { GuestMe, ResolvedRoom } from '@/services/stay.service';
 import { cn } from '@/lib/utils';
 import * as styles from './styles';
 import StayOrdersView from './StayOrdersView';
+import StayExtendView from './StayExtendView';
 import { Screen } from './ui';
 import { formatWhen } from '@/utils/dateTime';
 
@@ -16,6 +17,7 @@ const StayMoreView = ({
   room,
   onRefresh,
   onLock,
+  refreshKey,
 }: {
   orders: OrderDto[] | null;
   roomToken: string;
@@ -23,6 +25,7 @@ const StayMoreView = ({
   room: ResolvedRoom | null;
   onRefresh: () => void;
   onLock: () => void;
+  refreshKey?: number;
 }) => {
   const details = [
     ['Hotel', room?.hotelName],
@@ -34,6 +37,8 @@ const StayMoreView = ({
   return (
     <div className="space-y-6">
       <StayOrdersView orders={orders} roomToken={roomToken} onRefresh={onRefresh} />
+
+      <StayExtendView me={me} refreshKey={refreshKey} />
 
       <Screen title="Your stay">
         <dl className={cn(styles.card, 'divide-y divide-res-line px-4')}>

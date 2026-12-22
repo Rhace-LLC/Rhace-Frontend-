@@ -32,6 +32,7 @@ import {
 } from '@/components/ui/table';
 import { Modal } from '@/components/others/RhaceModal';
 import { staffService, type StaffMember, type StaffRole } from '@/services/staff.service';
+import DepartmentPicker from './DepartmentPicker';
 import { formatDate } from '@/utils/dateTime';
 
 const ROLE_OPTIONS: { value: StaffRole; label: string }[] = [
@@ -43,6 +44,7 @@ const ROLE_OPTIONS: { value: StaffRole; label: string }[] = [
   { value: 'bar_staff', label: 'Bar Staff' },
   { value: 'front_desk', label: 'Front Desk' },
   { value: 'housekeeping', label: 'Housekeeping' },
+  { value: 'service_staff', label: 'Service staff' },
   { value: 'cashier', label: 'Cashier' },
   { value: 'staff', label: 'General Staff' },
 ];
@@ -60,7 +62,7 @@ const roleLabel = (role?: string) => {
 type VendorVertical = 'hotel' | 'club' | 'restaurant';
 
 const ROLES_BY_VERTICAL: Record<VendorVertical, StaffRole[]> = {
-  hotel: ['manager', 'front_desk', 'housekeeping', 'waiter', 'chef', 'cashier', 'staff'],
+  hotel: ['manager', 'front_desk', 'housekeeping', 'service_staff', 'waiter', 'chef', 'cashier', 'staff'],
   restaurant: ['manager', 'waiter', 'chef', 'bartender', 'cashier', 'staff'],
   club: ['manager', 'vip_host', 'bartender', 'bar_staff', 'waiter', 'cashier', 'staff'],
 };
@@ -97,6 +99,7 @@ interface InviteFormState {
   role: StaffRole;
   phone: string;
   validHours: number;
+  serviceDepartments: string[];
 }
 
 const emptyInvite: InviteFormState = {
@@ -105,12 +108,14 @@ const emptyInvite: InviteFormState = {
   role: 'staff',
   phone: '',
   validHours: 24,
+  serviceDepartments: [],
 };
 
 interface EditState {
   open: boolean;
   staff: StaffMember | null;
   role: StaffRole;
+  serviceDepartments?: string[];
 }
 
 function NativeSelect({
@@ -229,6 +234,7 @@ export function AllStaffTab({
         role: invite.role,
         phone: invite.phone || undefined,
         validHours: invite.validHours,
+        serviceDepartments: invite.role === 'service_staff' ? invite.serviceDepartments : undefined,
       });
       setStaff((prev) => [res.staff, ...prev]);
       toast.success('Invitation sent');
@@ -305,7 +311,11 @@ export function AllStaffTab({
   const handleSaveRole = async () => {
     if (!edit.staff) return;
     try {
-      const updated = await staffService.updateStaffRole(edit.staff._id, edit.role);
+      const updated = await staffService.updateStaffRole(
+        edit.staff._id,
+        edit.role,
+        edit.role === 'service_staff' ? (edit.serviceDepartments ?? []) : []
+      );
       setStaff((prev) => prev.map((s) => (s._id === edit.staff?._id ? { ...s, ...updated } : s)));
       toast.success('Role updated');
       setEdit({ open: false, staff: null, role: 'staff' });
@@ -563,6 +573,7 @@ export function AllStaffTab({
                                     open: true,
                                     staff: member,
                                     role: (member.role as StaffRole) || 'staff',
+                                    serviceDepartments: member.serviceDepartments ?? [],
                                   })
                                 }
                                 className="type-res-small cursor-pointer rounded-res-sm font-medium text-res-ink focus:bg-res-surface focus:text-res-brand"
@@ -681,6 +692,14 @@ export function AllStaffTab({
                 ))}
               </select>
             </div>
+            {invite.role === 'service_staff' && (
+              <div className="sm:col-span-2">
+                <DepartmentPicker
+                  value={invite.serviceDepartments}
+                  onChange={(serviceDepartments) => setInvite((p) => ({ ...p, serviceDepartments }))}
+                />
+              </div>
+            )}
             <div>
               <label className={labelClass} htmlFor="invite-phone">
                 Phone <span className="font-normal">(optional)</span>
@@ -753,6 +772,14 @@ export function AllStaffTab({
               </option>
             ))}
           </select>
+          {edit.role === 'service_staff' && (
+            <div className="mt-4">
+              <DepartmentPicker
+                value={edit.serviceDepartments ?? []}
+                onChange={(serviceDepartments) => setEdit((p) => ({ ...p, serviceDepartments }))}
+              />
+            </div>
+          )}
         </div>
       </Modal>
     </div>

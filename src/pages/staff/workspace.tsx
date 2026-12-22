@@ -18,6 +18,7 @@ import WaiterWorkspace from './components/WaiterWorkspace';
 import VipHostWorkspace from './components/VipHostWorkspace';
 import FrontDeskWorkspace from './components/FrontDeskWorkspace';
 import HousekeepingWorkspace from './components/HousekeepingWorkspace';
+import ServiceStaffWorkspace from './components/ServiceStaffWorkspace';
 import ManagerWorkspace from './components/ManagerWorkspace';
 import MyStationsCard from './components/MyStationsCard';
 import { formatLongDay, formatRelative, minutesSince } from '@/utils/dateTime';
@@ -90,7 +91,8 @@ export default function StaffWorkspace() {
       role === 'waiter' ||
       role === 'vip_host' ||
       role === 'front_desk' ||
-      role === 'housekeeping'
+      role === 'housekeeping' ||
+      role === 'service_staff'
     )
       return;
     try {
@@ -166,6 +168,10 @@ export default function StaffWorkspace() {
 
   if (role === 'housekeeping') {
     return <HousekeepingWorkspace />;
+  }
+
+  if (role === 'service_staff') {
+    return <ServiceStaffWorkspace />;
   }
 
   if (role === 'manager') {

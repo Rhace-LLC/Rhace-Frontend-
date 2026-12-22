@@ -12,6 +12,7 @@ export const STAFF_ROLE_TO_SLUG: Record<string, string> = {
   bar_staff: 'cellar',
   front_desk: 'frontdesk',
   housekeeping: 'housekeeping',
+  service_staff: 'services',
   cashier: 'cashier',
   staff: 'general',
 };

@@ -10,6 +10,7 @@ export type StaffRole =
   | 'bar_staff'
   | 'front_desk'
   | 'housekeeping'
+  | 'service_staff'
   | 'cashier'
   | 'staff';
 
@@ -26,6 +27,8 @@ export interface StaffMember {
   photo?: string;
   branch?: { _id: string; name?: string } | string;
   vendor?: string;
+  /** Department codes a service_staff member works (e.g. 'spa'). */
+  serviceDepartments?: string[];
   lastLoginAt?: string;
   createdAt?: string;
   permissions?: Record<string, boolean>;
@@ -49,6 +52,7 @@ export interface InviteStaffInput {
   phone?: string;
   branch?: string;
   validHours?: number;
+  serviceDepartments?: string[];
 }
 
 export interface StaffShiftDto {
@@ -272,8 +276,8 @@ class StaffService {
     return res.data as StaffMember;
   }
 
-  async updateStaffRole(id: string, role: string) {
-    const res = await api.patch(`/staff/${id}/roles`, { role });
+  async updateStaffRole(id: string, role: string, serviceDepartments?: string[]) {
+    const res = await api.patch(`/staff/${id}/roles`, { role, serviceDepartments });
     return res.data as StaffMember;
   }
 

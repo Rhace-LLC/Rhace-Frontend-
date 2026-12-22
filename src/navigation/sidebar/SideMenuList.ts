@@ -122,27 +122,27 @@ export const ClubList: SideMenuListConfig = {
     },
     {
       label: 'Inventory',
-      path: '/dashboard/club/table/prototype',
+      path: '/dashboard/club/table',
       icon: Boxes,
       children: [
         {
           label: 'All Inventory',
-          path: '/dashboard/club/inventory/prototype',
+          path: '/dashboard/club/inventory',
           icon: Boxes,
         },
         {
           label: 'Manage',
-          path: '/dashboard/club/table/prototype',
+          path: '/dashboard/club/table',
           icon: LayoutGrid,
         },
         {
           label: 'Layout',
-          path: '/dashboard/club/table/layouts/prototype',
+          path: '/dashboard/club/table/layouts',
           icon: LayoutGrid,
         },
         {
           label: 'Reservation Calendar',
-          path: '/dashboard/club/timeline/prototype',
+          path: '/dashboard/club/timeline',
           icon: CalendarCheck,
         },
       ],
@@ -264,27 +264,27 @@ export const HotelList: SideMenuListConfig = {
     },
     {
       label: 'Inventory',
-      path: '/dashboard/hotel/room/prototype',
+      path: '/dashboard/hotel/room',
       icon: Boxes,
       children: [
         {
           label: 'All Inventory',
-          path: '/dashboard/hotel/inventory/prototype',
+          path: '/dashboard/hotel/inventory',
           icon: Boxes,
         },
         {
           label: 'Manage',
-          path: '/dashboard/hotel/room/prototype',
+          path: '/dashboard/hotel/room',
           icon: LayoutGrid,
         },
         {
           label: 'Layout',
-          path: '/dashboard/hotel/room/layouts/prototype',
+          path: '/dashboard/hotel/room/layouts',
           icon: LayoutGrid,
         },
         {
           label: 'Reservation Calendar',
-          path: '/dashboard/hotel/timeline/prototype',
+          path: '/dashboard/hotel/timeline',
           icon: CalendarCheck,
         },
       ],
@@ -445,27 +445,27 @@ export const RestaurantList: SideMenuListConfig = {
     },
     {
       label: 'Inventory',
-      path: '/dashboard/restaurant/table/prototype',
+      path: '/dashboard/restaurant/table',
       icon: Boxes,
       children: [
         {
           label: 'All Inventory',
-          path: '/dashboard/restaurant/inventory/prototype',
+          path: '/dashboard/restaurant/inventory',
           icon: Boxes,
         },
         {
           label: 'Manage',
-          path: '/dashboard/restaurant/table/prototype',
+          path: '/dashboard/restaurant/table',
           icon: LayoutGrid,
         },
         {
           label: 'Layout',
-          path: '/dashboard/restaurant/table/layouts/prototype',
+          path: '/dashboard/restaurant/table/layouts',
           icon: LayoutGrid,
         },
         {
           label: 'Reservation Calendar',
-          path: '/dashboard/restaurant/timeline/prototype',
+          path: '/dashboard/restaurant/timeline',
           icon: CalendarCheck,
         },
       ],

@@ -8,12 +8,10 @@ import {
   type HotelServiceInput,
   type HotelServiceItemDto,
   type ServiceKind,
-  type ServiceRoute,
 } from '@/services/hotelService.service';
 import ServicePhotoField from './ServicePhotoField';
 import { priceLabel } from '@/features/orders/money';
 
-const ROUTES: ServiceRoute[] = ['housekeeping', 'front_desk', 'concierge', 'spa', 'maintenance'];
 
 const inputClass =
   'w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-slate-900';
@@ -37,7 +35,6 @@ export default function HotelServicesPage() {
     description: '',
     price: 0,
     categoryId: null,
-    routeTo: 'housekeeping',
     maxPerOrder: 10,
     active: true,
     experience: null,
@@ -74,7 +71,6 @@ export default function HotelServicesPage() {
       images: [],
       price: 0,
       categoryId: null,
-      routeTo: kind === 'amenity' ? 'housekeeping' : 'spa',
       maxPerOrder: 10,
       active: true,
       experience:
@@ -95,7 +91,6 @@ export default function HotelServicesPage() {
       images: item.images ?? [],
       price: item.price,
       categoryId: item.categoryId ?? null,
-      routeTo: item.routeTo,
       maxPerOrder: item.maxPerOrder,
       trackStock: item.trackStock,
       stock: item.stock,
@@ -209,7 +204,6 @@ export default function HotelServicesPage() {
               <tr className="border-b border-gray-100 text-xs uppercase tracking-wide text-gray-400">
                 <th className="px-4 py-3 font-medium">Name</th>
                 <th className="px-4 py-3 font-medium">Price</th>
-                <th className="px-4 py-3 font-medium">Routes to</th>
                 <th className="px-4 py-3 font-medium">Status</th>
                 <th className="px-4 py-3 text-right font-medium">Actions</th>
               </tr>
@@ -226,7 +220,6 @@ export default function HotelServicesPage() {
                     </p>
                   </td>
                   <td className="px-4 py-3">{priceLabel(item.price)}</td>
-                  <td className="px-4 py-3 capitalize">{item.routeTo.replace('_', ' ')}</td>
                   <td className="px-4 py-3">
                     <button
                       type="button"
@@ -336,20 +329,6 @@ export default function HotelServicesPage() {
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className={labelClass}>Routes to</label>
-              <select
-                value={form.routeTo}
-                onChange={(e) => set('routeTo', e.target.value as ServiceRoute)}
-                className={inputClass}
-              >
-                {ROUTES.map((r) => (
-                  <option key={r} value={r}>
-                    {r.replace('_', ' ')}
-                  </option>
-                ))}
-              </select>
-            </div>
             <div>
               <label className={labelClass}>Max per order</label>
               <input

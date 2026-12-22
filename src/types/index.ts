@@ -88,6 +88,8 @@ export interface AuthStaff {
   role: string;
   vendor?: string;
   branch?: string;
+  /** Departments a service_staff member works (e.g. 'spa'). */
+  serviceDepartments?: string[];
   permissions?: Record<string, boolean>;
   photo?: string;
   expiresAt?: string | number;

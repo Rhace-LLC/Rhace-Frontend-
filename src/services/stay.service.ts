@@ -174,8 +174,54 @@ export interface StayFolio {
   } | null;
 }
 
+/** A guest's request to stay longer (see the front desk Extensions inbox). */
+export interface GuestExtensionCheck {
+  nightsAdded: number;
+  rate: number;
+  total: number;
+  currency: string;
+  currentEnd: string;
+  requestedEnd: string;
+  availability: 'available' | 'partial' | 'conflict';
+  maxAvailableEnd: string | null;
+  reason?: string;
+}
+
+export interface GuestExtension {
+  _id: string;
+  requestedEnd: string;
+  originalEnd: string;
+  nightsAdded: number;
+  quote: { rate: number; total: number; currency: string };
+  status: 'requested' | 'countered' | 'approved' | 'declined' | 'cancelled' | 'expired' | 'applied';
+  declineReason?: string;
+  counterEnd?: string | null;
+  counterQuote?: { total?: number };
+  createdAt: string;
+}
+
 /** Guest (unauthenticated + session) endpoints. */
 export const guestStayApi = {
+  async checkExtension(newEnd: string): Promise<GuestExtensionCheck> {
+    const res = await guestApi.get('/stay/extension/check', { params: { newEnd } });
+    return unwrap<GuestExtensionCheck>(res);
+  },
+  async requestExtension(input: {
+    newEnd: string;
+    note?: string;
+    idempotencyKey: string;
+  }): Promise<{ extension: GuestExtension; applied: boolean }> {
+    const res = await guestApi.post('/stay/extensions', input);
+    return unwrap<{ extension: GuestExtension; applied: boolean }>(res);
+  },
+  async extensions(): Promise<GuestExtension[]> {
+    const res = await guestApi.get('/stay/extensions');
+    return unwrap<GuestExtension[]>(res);
+  },
+  async respondExtension(id: string, action: 'accept' | 'cancel'): Promise<GuestExtension> {
+    const res = await guestApi.post(`/stay/extensions/${id}/respond`, { action });
+    return unwrap<GuestExtension>(res);
+  },
   async resolve(roomToken: string): Promise<ResolvedRoom> {
     const res = await guestApi.get(`/stay/resolve/${roomToken}`);
     return unwrap<ResolvedRoom>(res);
