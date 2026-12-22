@@ -17,6 +17,7 @@ import { Bar, BarChart, CartesianGrid, XAxis } from 'recharts';
 import { useAuth } from '@/contexts/AuthContext';
 import { formatClock, formatDayLabel } from '@/utils/dateTime';
 
+import { formatPrice } from '@/utils/money';
 const DRINK_COLORS = ['bg-teal-600', 'bg-blue-500', 'bg-purple-500', 'bg-yellow-500', 'bg-red-500'];
 const COMBO_COLORS = [
   'bg-purple-600',
@@ -185,9 +186,7 @@ const ClubDashboard = () => {
                 <div>
                   <p className="text-sm text-gray-600 mb-1">{statsConfig[index].title}</p>
                   <p className="text-3xl font-bold text-gray-900 mb-2">
-                    {index === 3
-                      ? `₦${stat.details.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-                      : stat.details}
+                    {index === 3 ? formatPrice(stat.details) : stat.details}
                   </p>
                   <p
                     className={`text-sm flex items-center ${stat.change >= 0 ? 'text-green-600' : 'text-red-600'}`}
@@ -540,7 +539,7 @@ const ClubDashboard = () => {
               <>
                 <div className="mb-6">
                   <p className="text-3xl font-bold text-gray-900">
-                    ₦{revenueData.total.toLocaleString('en-NG', { minimumFractionDigits: 2 })}
+                    {formatPrice(revenueData.total)}
                   </p>
                   <p
                     className={`text-sm mt-1 flex items-center ${revenueData.change >= 0 ? 'text-green-600' : 'text-red-500'}`}
@@ -556,7 +555,7 @@ const ClubDashboard = () => {
                       key={i}
                       className={`${item.color} transition-all duration-300 hover:opacity-80 cursor-pointer`}
                       style={{ width: `${item.percentage}%` }}
-                      title={`${item.category}: ₦${item.amount.toLocaleString()}`}
+                      title={`${item.category}: ${formatPrice(item.amount)}`}
                     />
                   ))}
                 </div>
@@ -572,7 +571,7 @@ const ClubDashboard = () => {
                       </div>
                       <div className="flex flex-col items-end ml-4">
                         <span className="text-gray-900 font-semibold">
-                          ₦{item.amount.toLocaleString('en-NG', { minimumFractionDigits: 2 })}
+                          {formatPrice(item.amount)}
                         </span>
                         <span className="text-gray-500 text-xs">{item.percentage}%</span>
                       </div>

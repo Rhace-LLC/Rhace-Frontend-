@@ -1,6 +1,7 @@
 import type { ReservationStatus, ReservationView, TimeBucket } from '../types';
 import { formatDateTimeRange } from '@/utils/dateTime';
 
+import { formatPrice } from '@/utils/money';
 export const STATUS_LABEL: Record<ReservationStatus, string> = {
   pending_payment: 'Awaiting payment',
   upcoming: 'Upcoming',
@@ -51,8 +52,7 @@ export function paymentLabel(status?: string): string {
 
 export function money(value?: number, currency = 'NGN'): string {
   if (typeof value !== 'number') return '—';
-  const code = (currency || 'NGN').toUpperCase();
-  return code === 'NGN' ? `₦${value.toLocaleString()}` : `${code} ${value.toLocaleString()}`;
+  return formatPrice(value, currency);
 }
 
 /** Outstanding balance on a reservation's group (falls back to the line amount). */

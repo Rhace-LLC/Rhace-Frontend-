@@ -1,6 +1,7 @@
 import type { InventoryBlueprint, PaymentStrategy } from '../domain/types';
 import { getBlueprintPricing } from '../domain/pricing';
 
+import { formatPrice } from '@/utils/money';
 const PAYMENT_LABEL: Record<PaymentStrategy, string> = {
   full_prepayment: 'Full prepayment',
   deposit_50_percent: '50% deposit',
@@ -16,10 +17,10 @@ export function BlueprintSpecs({ blueprint }: { blueprint?: InventoryBlueprint }
         <span className="font-medium text-gray-800">{blueprint.type}</span>
         <span className="font-semibold text-gray-900">
           {pricing.mode === 'room'
-            ? `₦${pricing.price.toLocaleString()} /night`
+            ? `${formatPrice(pricing.price, pricing.currency)} /night`
             : pricing.isFree
               ? 'Free'
-              : `₦${pricing.minimumDeposit.toLocaleString()} deposit`}
+              : `${formatPrice(pricing.minimumDeposit, pricing.currency)} deposit`}
         </span>
       </div>
       {blueprint.description && <p className="text-gray-500">{blueprint.description}</p>}

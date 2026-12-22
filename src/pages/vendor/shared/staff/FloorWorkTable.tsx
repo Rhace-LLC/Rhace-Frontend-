@@ -1,6 +1,7 @@
 import { ClipboardCheck } from 'lucide-react';
 import type { StaffAttendanceRow, StaffFloorWorkRow } from '@/services/staff.service';
 
+import { formatPrice } from '@/utils/money';
 const hours = (minutes: number) =>
   minutes ? `${Math.floor(minutes / 60)}h ${Math.round(minutes % 60)}m` : '—';
 
@@ -71,7 +72,7 @@ export function FloorWorkTable({
                 work?.madeReady ?? 0,
                 work?.statusChanges ?? 0,
                 work?.paymentCount
-                  ? `${work.paymentCount} (₦${work.paymentAmount.toLocaleString()})`
+                  ? `${work.paymentCount} (${formatPrice(work.paymentAmount)})`
                   : '—',
               ];
               return (

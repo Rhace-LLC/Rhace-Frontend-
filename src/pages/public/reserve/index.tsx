@@ -27,6 +27,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import type { Vertical } from '@/features/floor-plan/domain/types';
 import type { PaymentStrategyDto } from '@/types';
 
+import { formatPrice } from '@/utils/money';
 const SEGMENT: Record<Vertical, string> = {
   restaurant: 'restaurants',
   club: 'clubs',
@@ -81,6 +82,7 @@ const ReserveBlueprintPage = () => {
   );
   const blueprint = blueprints.find((entry) => entry.id === blueprintId);
   const pricing = blueprint ? getBlueprintPricing(blueprint) : null;
+  const currency = blueprint?.currency || 'NGN';
 
   const plansQuery = useVendorFloorPlans(id, vertical);
   const planId = plansQuery.data?.items?.[0]?._id;
@@ -335,7 +337,7 @@ const ReserveBlueprintPage = () => {
                       {pricing?.mode === 'room' ? (
                         <>
                           <p className="type-res-h2 text-res-ink">
-                            ₦{pricing.price.toLocaleString()}
+                            {formatPrice(pricing.price, pricing.currency)}
                           </p>
                           <p className="type-res-caption font-medium tracking-[0.2px] text-res-ink-muted uppercase">
                             per night
@@ -347,7 +349,7 @@ const ReserveBlueprintPage = () => {
                         ) : (
                           <>
                             <p className="type-res-h2 text-res-ink">
-                              ₦{pricing.minimumDeposit.toLocaleString()}
+                              {formatPrice(pricing.minimumDeposit, pricing.currency)}
                             </p>
                             <p className="type-res-caption font-medium tracking-[0.2px] text-res-ink-muted uppercase">
                               deposit · credited to bill
@@ -381,7 +383,7 @@ const ReserveBlueprintPage = () => {
                       <dt className="type-res-caption font-medium tracking-[0.2px] text-res-ink-muted uppercase">
                         Currency
                       </dt>
-                      <dd className="type-res-body mt-1 font-semibold text-res-ink">NGN (₦)</dd>
+                      <dd className="type-res-body mt-1 font-semibold text-res-ink">{currency}</dd>
                     </div>
                   </dl>
 
@@ -539,7 +541,7 @@ const ReserveBlueprintPage = () => {
               {submitting
                 ? 'Processing…'
                 : requiresPayment
-                  ? `Pay ₦${(selectedStrategy?.amount ?? 0).toLocaleString()}`
+                  ? `Pay ${formatPrice(selectedStrategy?.amount ?? 0, currency)}`
                   : 'Confirm reservation'}
             </button>
           </>
@@ -609,7 +611,7 @@ const ReserveBlueprintPage = () => {
                   </span>
                   <span className="type-res-h3 text-res-ink">
                     {quote.minimumDeposit > 0
-                      ? `₦${quote.minimumDeposit.toLocaleString()}`
+                      ? formatPrice(quote.minimumDeposit, currency)
                       : 'Free'}
                   </span>
                 </div>
@@ -628,10 +630,10 @@ const ReserveBlueprintPage = () => {
                 <div className="flex items-center justify-between">
                   <span className="type-res-small font-medium text-res-ink-muted">Total</span>
                   <span className="type-res-h3 text-res-ink">
-                    ₦
-                    {(
-                      quote?.total ?? (pricing && pricing.mode === 'room' ? pricing.price : 0)
-                    ).toLocaleString()}
+                    {formatPrice(
+                      quote?.total ?? (pricing && pricing.mode === 'room' ? pricing.price : 0),
+                      currency
+                    )}
                   </span>
                 </div>
                 {quote?.unitsKind === 'nights' && (
@@ -666,12 +668,12 @@ const ReserveBlueprintPage = () => {
                           </span>
                           <span className="type-res-small mt-0.5 block font-normal text-res-ink-muted">
                             {depositAtVenue
-                              ? `Requires a ₦${entry.amount.toLocaleString()} deposit now`
+                              ? `Requires a ${formatPrice(entry.amount, currency)} deposit now`
                               : STRATEGY_HINT[entry.strategy]}
                           </span>
                         </span>
                         <span className="type-res-small shrink-0 rounded-full bg-res-surface px-2.5 py-1 font-semibold text-res-brand">
-                          {entry.amount > 0 ? `₦${entry.amount.toLocaleString()}` : 'Free'}
+                          {entry.amount > 0 ? formatPrice(entry.amount, currency) : 'Free'}
                         </span>
                       </button>
                     );

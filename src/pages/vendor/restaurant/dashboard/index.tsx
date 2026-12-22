@@ -13,6 +13,7 @@ import { Bar, BarChart, CartesianGrid, XAxis } from 'recharts';
 import { useAuth } from '@/contexts/AuthContext';
 import { formatDayLabel, formatTime } from '@/utils/dateTime';
 
+import { formatPrice } from '@/utils/money';
 const VendorDashboard = () => {
   const [timeFilter, setTimeFilter] = useState('Weekly');
   const [revenueFilter, setRevenueFilter] = useState('Weekly');
@@ -382,7 +383,7 @@ const VendorDashboard = () => {
                 <>
                   <div className="mb-4">
                     <p className="text-2xl font-bold text-gray-900">
-                      ₦{revenueData.total.toLocaleString('en-NG', { minimumFractionDigits: 2 })}
+                      {formatPrice(revenueData.total)}
                     </p>
                     <p
                       className={`text-sm flex items-center ${revenueData.change >= 0 ? 'text-green-600' : 'text-red-500'}`}
@@ -398,7 +399,7 @@ const VendorDashboard = () => {
                         key={i}
                         className={`${item.color} transition-all duration-300 hover:opacity-80 cursor-pointer`}
                         style={{ width: `${item.percentage}%` }}
-                        title={`${item.category}: ₦${item.amount.toLocaleString()}`}
+                        title={`${item.category}: ${formatPrice(item.amount)}`}
                       />
                     ))}
                   </div>
@@ -414,9 +415,7 @@ const VendorDashboard = () => {
                         </div>
                         <div className="flex items-center gap-4">
                           <span className="text-gray-900 font-medium">{item.percentage}%</span>
-                          <span className="text-gray-500">
-                            (₦{item.amount.toLocaleString('en-NG', { minimumFractionDigits: 2 })})
-                          </span>
+                          <span className="text-gray-500">({formatPrice(item.amount)})</span>
                         </div>
                       </div>
                     ))}

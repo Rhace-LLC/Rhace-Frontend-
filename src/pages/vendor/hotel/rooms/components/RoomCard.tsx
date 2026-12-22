@@ -1,6 +1,7 @@
 import { Edit, Eye, Trash2 } from 'lucide-react';
 import { FaAnglesRight } from 'react-icons/fa6';
 
+import { formatPrice } from '@/utils/money';
 interface RoomCardProps {
   room: any;
   onViewDetails: (room: any) => void;
@@ -54,7 +55,7 @@ const RoomCard = ({ room, onViewDetails }: RoomCardProps) => {
         {/* Bottom Row (Price + Arrow link) */}
         <div className="flex justify-between items-center mt-4">
           <p className="text-normal font-normal text-[#111827]">
-            ₦{room.pricePerNight.toLocaleString()}
+            {formatPrice(room.pricePerNight)}
             <span className="text-xs font-normal text-gray-400 ml-1">/ night</span>
           </p>
 

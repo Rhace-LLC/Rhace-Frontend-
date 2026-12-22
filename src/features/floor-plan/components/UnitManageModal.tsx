@@ -16,6 +16,7 @@ import { formatBlueprintPricing, getBlueprintPricing } from '../domain/pricing';
 import type { UnitReservationDto } from '@/types';
 import { formatDateTimeRange } from '@/utils/dateTime';
 
+import { formatPrice } from '@/utils/money';
 interface UnitManageModalProps {
   unitId: string | null;
   vertical: Vertical;
@@ -135,7 +136,7 @@ export function UnitManageModal({ unitId, vertical, blueprints, onClose }: UnitM
                   <>
                     <span className="text-gray-500">Order / spend</span>
                     <span className="text-gray-900">
-                      ${(activeReservation.posSpend ?? 0).toLocaleString()}
+                      {formatPrice(activeReservation.posSpend ?? 0)}
                       {activeReservation.notes ? ` · ${activeReservation.notes}` : ''}
                     </span>
                   </>

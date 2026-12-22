@@ -5,6 +5,7 @@ import { paymentService } from '@/services/payment.service';
 import PaymentStatCard from './PaymentStatCart';
 import { toast } from 'react-toastify';
 
+import { formatPrice } from '@/utils/money';
 interface StatRow {
   thisWeek: number;
   lastWeek: number;
@@ -63,7 +64,7 @@ const AdminPaymentStats = () => {
             title="Gross Sales"
             icon={Wallet}
             value={stats.sales.thisWeek}
-            comparison={`Last Week: ₦${stats.sales.lastWeek.toLocaleString()}`}
+            comparison={`Last Week: ${formatPrice(stats.sales.lastWeek)}`}
             change={stats.sales.change}
             color="#0A6C6D"
           />
@@ -72,7 +73,7 @@ const AdminPaymentStats = () => {
             title="Vendor Revenue"
             icon={Building2}
             value={stats.vendorRevenue.thisWeek}
-            comparison={`Last Week: ₦${stats.vendorRevenue.lastWeek.toLocaleString()}`}
+            comparison={`Last Week: ${formatPrice(stats.vendorRevenue.lastWeek)}`}
             change={stats.vendorRevenue.change}
             color="#2563EB"
           />
@@ -81,7 +82,7 @@ const AdminPaymentStats = () => {
             title="Platform Revenue"
             icon={Landmark}
             value={stats.platformRevenue.thisWeek}
-            comparison={`Last Week: ₦${stats.platformRevenue.lastWeek.toLocaleString()}`}
+            comparison={`Last Week: ${formatPrice(stats.platformRevenue.lastWeek)}`}
             change={stats.platformRevenue.change}
             color="#9333EA"
           />
@@ -90,7 +91,7 @@ const AdminPaymentStats = () => {
             title="Transaction Fees"
             icon={CreditCard}
             value={stats.paystackFees.thisWeek}
-            comparison={`Last Week: ₦${stats.paystackFees.lastWeek.toLocaleString()}`}
+            comparison={`Last Week: ${formatPrice(stats.paystackFees.lastWeek)}`}
             change={stats.paystackFees.change}
             color="#F59E0B"
           />

@@ -6,6 +6,7 @@ import { AlertTriangle, CreditCard, Lock, Shield } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
 
+import { formatPrice } from '@/utils/money';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type BookingData = Record<string, any>;
 
@@ -83,7 +84,7 @@ export default function PaymentPage({ booking, setPopupOpen, payLater }: Payment
             <div className="flex justify-between items-center mb-1">
               <span className="text-xs text-gray-600">Total Amount</span>
               <span className="text-xl font-semibold text-res-brand">
-                ₦{displayAmount?.toLocaleString()}
+                {formatPrice(displayAmount)}
               </span>
             </div>
           </div>
@@ -162,7 +163,7 @@ export default function PaymentPage({ booking, setPopupOpen, payLater }: Payment
                   <span>Processing...</span>
                 </div>
               ) : (
-                `Pay ₦${displayAmount?.toLocaleString() || 0}`
+                `Pay ${formatPrice(displayAmount)}`
               )}
             </Button>
           </div>

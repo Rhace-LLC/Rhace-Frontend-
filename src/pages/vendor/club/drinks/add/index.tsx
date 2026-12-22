@@ -9,6 +9,7 @@ import axios from 'axios';
 import { toast } from 'react-toastify';
 import UniversalLoader from '@/components/user/ui/LogoLoader';
 
+import { formatPrice } from '@/utils/money';
 interface SelectedDrink {
   _id: string;
   name: string;
@@ -313,7 +314,7 @@ const BottleServiceManager = ({
             </div>
             <div className="flex shrink-0 items-center gap-1.5">
               <span className="type-res-small font-semibold whitespace-nowrap text-res-ink">
-                ₦{Number(drink.price ?? 0).toLocaleString()}
+                {formatPrice(Number(drink.price ?? 0))}
               </span>
               <button
                 type="button"
@@ -482,7 +483,7 @@ const BottleServiceManager = ({
                       </div>
                       <div className="flex shrink-0 items-center gap-2">
                         <span className="type-res-body font-semibold whitespace-nowrap text-res-ink">
-                          ₦{Number(drink.price ?? 0).toLocaleString()}
+                          {formatPrice(Number(drink.price ?? 0))}
                         </span>
                         <button
                           type="button"
@@ -727,7 +728,7 @@ const BottleServiceManager = ({
                       {addOn.name}
                     </span>
                     <span className="type-res-small block font-normal text-res-ink-muted">
-                      ₦{Number(addOn.price ?? 0).toLocaleString()}
+                      {formatPrice(Number(addOn.price ?? 0))}
                     </span>
                   </span>
                   <span

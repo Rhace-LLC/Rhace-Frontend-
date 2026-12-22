@@ -3,6 +3,7 @@ import { getBlueprintPricing } from '@/features/floor-plan';
 import type { InventoryBlueprint, Vertical } from '@/features/floor-plan/domain/types';
 import { Armchair, BedDouble, Clock, MapPin, Users } from 'lucide-react';
 
+import { formatPrice } from '@/utils/money';
 const ROUTE_SEGMENT: Record<Vertical, string> = {
   restaurant: 'restaurants',
   club: 'clubs',
@@ -41,8 +42,8 @@ function VerticalMeta({ blueprint }: { blueprint: InventoryBlueprint }) {
   if (blueprint.vertical === 'club' && blueprint.minimumSpend > 0) {
     return (
       <span className="type-res-small flex items-center gap-1.5 font-normal text-res-ink-muted">
-        <MapPin className="h-3.5 w-3.5 shrink-0 text-res-brand" />₦
-        {blueprint.minimumSpend.toLocaleString()} minimum spend
+        <MapPin className="h-3.5 w-3.5 shrink-0 text-res-brand" />
+        {formatPrice(blueprint.minimumSpend, blueprint.currency)} minimum spend
       </span>
     );
   }
@@ -151,7 +152,9 @@ export function BlueprintCard({ blueprint, vertical, vendorId }: BlueprintCardPr
           <div>
             {pricing.mode === 'room' ? (
               <>
-                <p className="type-res-h3 text-res-ink">₦{pricing.price.toLocaleString()}</p>
+                <p className="type-res-h3 text-res-ink">
+                  {formatPrice(pricing.price, pricing.currency)}
+                </p>
                 <p className="type-res-caption font-medium tracking-[0.2px] text-res-ink-muted uppercase">
                   per night
                 </p>
@@ -166,7 +169,7 @@ export function BlueprintCard({ blueprint, vertical, vendorId }: BlueprintCardPr
             ) : (
               <>
                 <p className="type-res-h3 text-res-ink">
-                  ₦{pricing.minimumDeposit.toLocaleString()}
+                  {formatPrice(pricing.minimumDeposit, pricing.currency)}
                 </p>
                 <p className="type-res-caption font-medium tracking-[0.2px] text-res-ink-muted uppercase">
                   reservation deposit

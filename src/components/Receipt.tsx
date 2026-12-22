@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import type { ReservationData } from '@/types';
 import { formatFullDate } from '@/utils/dateTime';
 
+import { formatPrice } from '@/utils/money';
 interface ReceiptProps {
   reservation?: ReservationData | null;
   payment?: {
@@ -35,10 +36,7 @@ const Receipt = ({
   const isPayLater = reservation?.payLater;
 
   const currency = payment?.currency || (reservation?.currency as string | undefined) || 'NGN';
-  const formatPrice = (price: number) =>
-    currency === 'NGN'
-      ? `₦${Number(price || 0).toLocaleString()}`
-      : `${currency} ${Number(price || 0).toLocaleString()}`;
+  const price = (amount: number) => formatPrice(amount, currency);
   const providerLabel = payment?.provider ? PROVIDER_LABELS[payment.provider] : null;
 
   const handleViewBookings = () => {
@@ -151,7 +149,7 @@ const Receipt = ({
                       <div className="flex justify-between">
                         <span className="text-gray-600">Price/Night:</span>
                         <span className="font-semibold text-[#0A6C6D]">
-                          {formatPrice(room.pricePerNight! * (1 - (room.discount || 0) / 100))}
+                          {price(room.pricePerNight! * (1 - (room.discount || 0) / 100))}
                         </span>
                       </div>
                     </div>
@@ -161,9 +159,7 @@ const Receipt = ({
                     <div className="space-y-3">
                       <div className="flex justify-between text-sm">
                         <span>Total Amount:</span>
-                        <span className="font-semibold">
-                          {formatPrice(reservation.totalAmount || 0)}
-                        </span>
+                        <span className="font-semibold">{price(reservation.totalAmount || 0)}</span>
                       </div>
                       {isPayLater && (
                         <div className="text-sm text-orange-600 bg-orange-50 p-3 rounded-xl">
