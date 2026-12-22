@@ -20,6 +20,8 @@ export type ProfileVendor = Record<string, any> & {
 export interface ProfileResponse {
   vendor: ProfileVendor;
   completion: ProfileCompletion;
+  /** Whether a payout account is on file and when it may next change. */
+  payoutChange: { hasAccount: boolean; nextChangeAt: string | null };
 }
 
 export const PROFILE_QUERY_KEY = ['vendor-profile'] as const;
@@ -41,6 +43,11 @@ export const vendorProfileService = {
   },
   async setType(vendorType: VenueType): Promise<ProfileResponse> {
     const res = await api.put('/vendors/me/profile-type', { vendorType });
+    return res.data;
+  },
+  /** Email a one-time code needed to change an existing payout account. */
+  async requestPayoutCode(): Promise<{ message: string }> {
+    const res = await api.post('/vendors/me/payout/code');
     return res.data;
   },
   async banks(): Promise<Array<{ name: string; code: string }>> {

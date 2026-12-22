@@ -229,7 +229,13 @@ const VendorProfilePage = () => {
           />
         )}
         {step === 'payout' && (
-          <PayoutStep key={vendor._id} vendor={vendor} saving={saving} onSave={onSave('payout')} />
+          <PayoutStep
+            key={vendor._id}
+            vendor={vendor}
+            saving={saving}
+            onSave={onSave('payout')}
+            payoutChange={data.payoutChange}
+          />
         )}
         {step === 'venue' && (
           <VenueStep key={vendor._id} vendor={vendor} saving={saving} onSave={onSave('venue')} />

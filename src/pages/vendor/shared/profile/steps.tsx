@@ -1,14 +1,18 @@
-import { useEffect, useState } from 'react';
-import { BadgeCheck, ImageIcon, Loader2, ShieldCheck } from 'lucide-react';
+import { useState } from 'react';
+import { BadgeCheck, ImageIcon } from 'lucide-react';
 import { toast } from 'react-toastify';
 import TagInput from '@/components/TagInput';
 import { FormField, fieldClass } from '@/components/ui/form-field';
 import { BusinessLogo } from '@/pages/vendor/shared/components/BusinessInfo';
 import { GalleryEditor } from '@/pages/vendor/shared/components/GalleryEditor';
-import { vendorProfileService, type ProfileVendor } from '@/services/vendorProfile.service';
+import type { ProfileVendor } from '@/services/vendorProfile.service';
+import {
+  PayoutAccountEditor,
+  PayoutLockedNote,
+  type PayoutChangeInfo,
+} from './PayoutAccountEditor';
 import { Chip, StepActions, StepIntro } from './fields';
 import {
-  ACCOUNT_NUMBER_REGEX,
   AGE_POLICY_OPTIONS,
   CUISINE_OPTIONS,
   DAY_OPTIONS,
@@ -172,55 +176,15 @@ export function BusinessStep({ vendor, saving, onSave }: StepProps) {
 
 // ─── 3. Payout account ──────────────────────────────────────────────────────
 
-export function PayoutStep({ vendor, saving, onSave }: StepProps) {
+export function PayoutStep({
+  vendor,
+  saving,
+  onSave,
+  payoutChange,
+}: StepProps & { payoutChange: PayoutChangeInfo }) {
   const existing = vendor.paymentDetails ?? {};
-  const hasAccount = Boolean(existing.accountNumber && existing.subaccountCode);
+  const hasAccount = payoutChange.hasAccount;
   const [changing, setChanging] = useState(!hasAccount);
-  const [banks, setBanks] = useState<Array<{ name: string; code: string }>>([]);
-  const [bankCode, setBankCode] = useState('');
-  const [accountNumber, setAccountNumber] = useState('');
-  const [accountName, setAccountName] = useState('');
-  const [verifying, setVerifying] = useState(false);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    if (!changing || banks.length) return;
-    vendorProfileService
-      .banks()
-      .then(setBanks)
-      .catch(() => toast.error('Could not load the bank list'));
-  }, [changing, banks.length]);
-
-  const verify = async () => {
-    if (!bankCode) return setError('Select a bank');
-    if (!ACCOUNT_NUMBER_REGEX.test(accountNumber.trim())) {
-      return setError('Account number must be exactly 10 digits');
-    }
-    setError('');
-    setVerifying(true);
-    setAccountName('');
-    try {
-      setAccountName(await vendorProfileService.verifyAccount(accountNumber.trim(), bankCode));
-    } catch (err) {
-      const message =
-        (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
-        'Verification failed. Please check the details and try again.';
-      setError(message);
-    } finally {
-      setVerifying(false);
-    }
-  };
-
-  const save = async () => {
-    const bankName = banks.find((b) => b.code === bankCode)?.name ?? '';
-    const ok = await onSave({
-      bankCode,
-      accountNumber: accountNumber.trim(),
-      accountName,
-      bankName,
-    });
-    if (ok) setChanging(false);
-  };
 
   return (
     <>
@@ -230,97 +194,42 @@ export function PayoutStep({ vendor, saving, onSave }: StepProps) {
       />
 
       {hasAccount && !changing ? (
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-res-sm bg-res-secondary px-5 py-4">
-          <div className="flex items-center gap-3">
-            <BadgeCheck className="size-6 text-res-brand" strokeWidth={1.75} />
-            <div>
-              <p className="type-res-body font-semibold text-res-ink">{existing.accountName}</p>
-              <p className="type-res-small text-res-ink-muted">
-                {existing.bankName} · •••• {String(existing.accountNumber).slice(-4)}
-              </p>
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-res-sm bg-res-secondary px-5 py-4">
+            <div className="flex items-center gap-3">
+              <BadgeCheck className="size-6 text-res-brand" strokeWidth={1.75} />
+              <div>
+                <p className="type-res-body font-semibold text-res-ink">{existing.accountName}</p>
+                <p className="type-res-small text-res-ink-muted">
+                  {existing.bankName} · •••• {String(existing.accountNumber).slice(-4)}
+                </p>
+              </div>
             </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => setChanging(true)}
-            className="type-res-small cursor-pointer rounded-full bg-res-card px-4 py-2 font-semibold text-res-ink shadow-res-low hover:text-res-brand"
-          >
-            Change account
-          </button>
-        </div>
-      ) : (
-        <div className="space-y-5">
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-            <FormField label="Bank" required>
-              <select
-                className={fieldClass}
-                value={bankCode}
-                onChange={(e) => {
-                  setBankCode(e.target.value);
-                  setAccountName('');
-                }}
+            {!payoutChange.nextChangeAt && (
+              <button
+                type="button"
+                onClick={() => setChanging(true)}
+                className="type-res-small cursor-pointer rounded-full bg-res-card px-4 py-2 font-semibold text-res-ink shadow-res-low hover:text-res-brand"
               >
-                <option value="">{banks.length ? 'Select your bank' : 'Loading banks…'}</option>
-                {banks.map((b) => (
-                  <option key={b.code} value={b.code}>
-                    {b.name}
-                  </option>
-                ))}
-              </select>
-            </FormField>
-            <FormField label="Account number" required hint="10 digits">
-              <input
-                inputMode="numeric"
-                maxLength={10}
-                className={fieldClass}
-                placeholder="0123456789"
-                value={accountNumber}
-                onChange={(e) => {
-                  setAccountNumber(e.target.value.replace(/\D/g, ''));
-                  setAccountName('');
-                }}
-              />
-            </FormField>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={() => void verify()}
-              disabled={verifying || !bankCode || !accountNumber}
-              className="type-res-body inline-flex cursor-pointer items-center gap-2 rounded-full bg-res-surface px-5 py-2.5 font-semibold text-res-ink transition-colors hover:text-res-brand disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {verifying ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                <ShieldCheck className="size-4" strokeWidth={1.75} />
-              )}
-              Verify account
-            </button>
-            {accountName && (
-              <span className="type-res-body inline-flex items-center gap-1.5 font-semibold text-res-brand">
-                <BadgeCheck className="size-4" strokeWidth={1.75} /> {accountName}
-              </span>
+                Change account
+              </button>
             )}
           </div>
-          {error && <p className="type-res-small text-red-600">{error}</p>}
-
-          <StepActions
-            saving={saving}
-            saveLabel="Save payout account"
-            disabled={!accountName}
-            onSave={() => void save()}
-          />
-          {hasAccount && (
-            <button
-              type="button"
-              onClick={() => setChanging(false)}
-              className="type-res-small cursor-pointer font-semibold text-res-ink-muted hover:text-res-ink"
-            >
-              Keep my current account
-            </button>
+          {payoutChange.nextChangeAt && (
+            <PayoutLockedNote nextChangeAt={payoutChange.nextChangeAt} />
           )}
         </div>
+      ) : (
+        <PayoutAccountEditor
+          change={payoutChange}
+          saving={saving}
+          onCancel={hasAccount ? () => setChanging(false) : undefined}
+          onSave={async (body) => {
+            const ok = await onSave(body);
+            if (ok) setChanging(false);
+            return ok;
+          }}
+        />
       )}
     </>
   );

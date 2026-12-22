@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import { Link, useLocation } from 'react-router-dom';
+import { PayoutChangeAction } from '@/pages/vendor/shared/profile/PayoutChangeAction';
 import { toast } from 'react-toastify';
 import { AlertCircle, CheckCircle2, Clock, Globe, Landmark, Loader2 } from 'lucide-react';
 import DashboardPageHeader from '@/components/dashboard/DashboardPageHeader';
@@ -16,13 +17,6 @@ const PROVIDER_NAME: Record<string, string> = {
   paystack: 'Paystack',
   monnify: 'Monnify',
   stripe: 'Stripe',
-};
-
-const FEE_BEARER: Record<PaymentAccountDto['feeBearer'], string> = {
-  vendor: 'You',
-  customer: 'Your customer',
-  split: 'Shared with your customer',
-  platform: 'Rhace',
 };
 
 const errorMessage = (e: unknown, fallback: string) =>
@@ -329,9 +323,7 @@ export default function PaymentSettings() {
             </div>
           </div>
         )}
-        <p className="type-res-caption mt-3 text-res-ink-muted">
-          To change your payout account, contact support.
-        </p>
+        {data.bank.onFile !== false && <PayoutChangeAction onChanged={() => void load()} />}
       </Card>
 
       {/* Naira providers */}
@@ -410,16 +402,6 @@ export default function PaymentSettings() {
           </ul>
         </Card>
       )}
-
-      {/* Fees */}
-      <Card title="Processing fees">
-        <div className="flex items-center justify-between gap-3 rounded-res-md bg-res-surface p-4">
-          <p className="type-res-small text-res-ink-muted">Who pays the card or transfer fee</p>
-          <p className="type-res-body font-semibold text-res-ink">
-            {FEE_BEARER[data.feeBearer] ?? data.feeBearer}
-          </p>
-        </div>
-      </Card>
     </div>
   );
 }
