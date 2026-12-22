@@ -7,6 +7,7 @@ import type { ChartConfig } from '@/components/ui/chart';
 import { paymentService } from '@/services/payment.service';
 import { toast } from 'react-toastify';
 
+import { formatPrice } from '@/utils/money';
 interface OptionItem {
   label: string;
   value: string;
@@ -161,7 +162,7 @@ const AdminEarningTrends = () => {
       ) : (
         <>
           <div className="mt-6">
-            <h1 className="text-4xl font-bold">₦{total.toLocaleString()}</h1>
+            <h1 className="text-4xl font-bold">{formatPrice(total)}</h1>
 
             <p className={`mt-2 text-sm ${percent >= 0 ? 'text-green-600' : 'text-red-600'}`}>
               {percent >= 0 ? '▲' : '▼'} {Math.abs(percent).toFixed(2)}%
@@ -179,7 +180,7 @@ const AdminEarningTrends = () => {
 
                 <XAxis dataKey="label" tickLine={false} axisLine={false} />
 
-                <ChartTooltip formatter={(value) => `₦${Number(value).toLocaleString()}`} />
+                <ChartTooltip formatter={(value) => formatPrice(Number(value))} />
 
                 <Area
                   type="monotone"

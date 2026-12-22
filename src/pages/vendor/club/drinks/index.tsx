@@ -10,6 +10,7 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'react-toastify';
 import { DrinkWorkspace } from './components/DrinkWorkspace';
 
+import { formatPrice } from '@/utils/money';
 const PAGE_SIZE = 12;
 
 type AvailabilityFilter = 'all' | 'available' | 'unavailable';
@@ -31,7 +32,7 @@ const SORT_OPTIONS: { value: SortKey; label: string }[] = [
 const selectClass =
   'rounded-res-sm border border-res-line bg-res-card px-3 py-2.5 type-res-body font-normal text-res-ink shadow-res-low outline-none focus:border-res-brand';
 
-const money = (value: unknown) => `₦${Number(value ?? 0).toLocaleString()}`;
+const money = (value: unknown) => formatPrice(Number(value ?? 0));
 
 /** Legacy statuses collapse to Active/Inactive; unknown values read as Active. */
 const isDrinkAvailable = (status: unknown): boolean => {

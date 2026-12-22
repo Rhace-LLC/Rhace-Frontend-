@@ -22,8 +22,8 @@ import {
 } from '@/services/billing.service';
 import { formatDate, formatMonthYear, LAGOS } from '@/utils/dateTime';
 
-const naira = (n?: number) =>
-  `₦${Number(n || 0).toLocaleString('en-NG', { maximumFractionDigits: 0 })}`;
+import { formatPrice } from '@/utils/money';
+const naira = (n?: number) => formatPrice(Number(n || 0));
 const ageDays = (v?: string | null) =>
   v ? Math.floor((Date.now() - new Date(v).getTime()) / 86_400_000) : null;
 

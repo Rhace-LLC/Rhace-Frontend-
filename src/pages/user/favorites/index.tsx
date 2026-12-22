@@ -7,6 +7,7 @@ import React, { useEffect, useState } from 'react';
 import { FaStar } from 'react-icons/fa6';
 import { FiHeart } from 'react-icons/fi';
 
+import { formatPrice } from '@/utils/money';
 // Enhanced dummy data with multiple images
 const restaurantsData = [
   {
@@ -559,7 +560,7 @@ const Favorites: React.FC = () => {
                               </div>
                             )}
                             <div className=" text-sm font-bold leading-none">
-                              ₦{venue.vendor.priceRange}
+                              {formatPrice(venue.vendor.priceRange)}
                             </div>
                             {activeTab === 'hotels' && (
                               <div className="text-zinc-00 text-xs font-normal leading-none">

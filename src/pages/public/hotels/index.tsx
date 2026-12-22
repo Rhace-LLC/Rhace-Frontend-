@@ -8,25 +8,21 @@ import UniversalLoader from '@/components/user/ui/LogoLoader';
 import MapComponent from '@/components/user/ui/mapComponent';
 import HotelSaveCopy from '@/components/user/ui/SaveCopy';
 import { MakeReservationSection } from '@/components/user/inventory/MakeReservationSection';
-import { hotelService } from '@/services/hotel.service';
 import { userService } from '@/services/user.service';
 import { Mail, MapPin, Phone } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useLocation, useParams } from 'react-router';
 import HotelInfo from './_subcomponents/HotelInfo';
-import type { HotelRoom } from './_subcomponents/Rooms';
 
 const HotelsPage = () => {
   const location = useLocation();
-  const section = location.hash ? location.hash.substring(1) : 'details';
+  const hashTab = location.hash.substring(1);
+  const section = ['details', 'policies', 'reviews'].includes(hashTab) ? hashTab : 'details';
   const [activeTab, setActiveTab] = useState(section);
 
   const { id } = useParams();
   const [hotel, setHotel] = useState<any>({});
   const [isLoading, setIsLoading] = useState(true);
-  const [, setShow] = useState(false);
-  const [rooms, setRooms] = useState<any>(null);
-  const [selectedRooms, setSelectedRooms] = useState<HotelRoom[]>([]);
 
   useEffect(() => {
     const fetchHotel = async () => {
@@ -40,18 +36,9 @@ const HotelsPage = () => {
       }
     };
     fetchHotel();
-    const fetchRooms = async () => {
-      try {
-        const res = await hotelService.getRoomTypes(id!);
-        setRooms(res);
-      } catch (error) {
-        console.error(error);
-      }
-    };
-    fetchRooms();
   }, []);
 
-  if (isLoading || !rooms) return <UniversalLoader fullscreen type="vendor-page" />;
+  if (isLoading) return <UniversalLoader fullscreen type="vendor-page" />;
 
   return (
     <div className="bg-white">
@@ -115,18 +102,9 @@ const HotelsPage = () => {
           </div>
         </div>
 
-        {/* Row 3 — tabs (details / rooms / policies / reviews) */}
+        {/* Row 3 — tabs (details / policies / reviews) */}
         <div>
-          <HotelInfo
-            id={id!}
-            data={hotel}
-            activeTab={activeTab}
-            setActiveTab={setActiveTab}
-            selectedRooms={selectedRooms}
-            setShow={setShow}
-            rooms={rooms}
-            setSelectedRooms={setSelectedRooms}
-          />
+          <HotelInfo id={id!} data={hotel} activeTab={activeTab} setActiveTab={setActiveTab} />
         </div>
 
         {/* Row 4 — reservations */}
@@ -135,13 +113,11 @@ const HotelsPage = () => {
         </div>
 
         {/* Row 5 — map */}
-        {activeTab !== 'rooms' && (
-          <div className="px-4 md:px-0">
-            <div className="rounded-res-md bg-res-secondary shadow-res-low p-1">
-              <MapComponent address={hotel.address} />
-            </div>
+        <div className="px-4 md:px-0">
+          <div className="rounded-res-md bg-res-secondary shadow-res-low p-1">
+            <MapComponent address={hotel.address} />
           </div>
-        )}
+        </div>
       </main>
       <div className="hidden md:block">
         <Footer />

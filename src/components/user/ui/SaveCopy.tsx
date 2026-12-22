@@ -13,7 +13,7 @@ interface SaveCopyProps {
 const SaveCopy = ({ id, type, vendor }: SaveCopyProps) => {
   const handleCopy = () => {
     navigator.clipboard
-      .writeText(`https://rhace-frontend.vercel.app/${type}/${id}`)
+      .writeText(`${window.location.origin}/${type}/${id}`)
       .then(() => toast.success('Link copied to clipboard!'))
       .catch(() => {
         toast.error('Failed to copy.');

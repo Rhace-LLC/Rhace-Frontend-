@@ -19,6 +19,7 @@ import BillingModelBadge from '@/components/billing/BillingModelBadge';
 import AdminPaymentDetailsDialog from './AdminPaymentDetailsDialog';
 import { formatDateTime } from '@/utils/dateTime';
 
+import { formatPrice } from '@/utils/money';
 interface AdminPayment {
   _id?: string;
   customerName?: string;
@@ -30,7 +31,7 @@ interface AdminPayment {
   [key: string]: unknown;
 }
 
-const money = (v?: number) => `₦${Number(v || 0).toLocaleString()}`;
+const money = (v?: number) => formatPrice(Number(v || 0));
 
 const AdminPaymentTransactionHistory = () => {
   const [payments, setPayments] = useState<AdminPayment[]>([]);

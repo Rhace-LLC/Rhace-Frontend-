@@ -18,6 +18,7 @@ import { useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import { AddTablesModal } from './components/AddTablesModal';
 
+import { formatPrice } from '@/utils/money';
 const Cash2Icon = (props: any) => <Cash2 {...props} />;
 
 const normalizeStatus = (status = '') => {
@@ -178,7 +179,7 @@ export default function ManageTables() {
               <div className="flex-1">
                 <StatCard
                   title="Total Value"
-                  value={`₦${totalValue.toLocaleString()}`}
+                  value={formatPrice(totalValue)}
                   change={0}
                   color="orange"
                   icon={<Cash2Icon fill="#E1B505" />}
@@ -275,7 +276,7 @@ export default function ManageTables() {
                         </td>
                         <td className="px-4 py-4 text-sm text-gray-900">{item.category}</td>
                         <td className="px-4 py-4 text-sm text-gray-900 font-medium">
-                          ₦{(item.price || 0).toLocaleString()}
+                          {formatPrice(item.price || 0)}
                         </td>
                         <td className="px-4 py-4 text-sm text-gray-900">
                           {item.seatingCapacity || 0}

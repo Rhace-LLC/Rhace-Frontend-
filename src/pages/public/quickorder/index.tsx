@@ -1,6 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { toast } from 'react-toastify';
+import { Armchair, CircleCheck } from 'lucide-react';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import Header from '@/components/user/Header';
 import Footer from '@/navigation/user_layout/_sub_component/Footer';
 import { useAuth } from '@/contexts/AuthContext';
@@ -183,29 +191,57 @@ const QuickOrderPage = () => {
         ) : (
           <>
             {!qrUnitId && (tablesLoading || tables.length > 0) && (
-              <div className="mt-4 rounded-2xl border border-gray-200 bg-white p-4">
-                <label htmlFor="quick-order-table" className="text-sm font-semibold text-gray-900">
-                  Which table are you on?
-                </label>
-                <p className="mt-0.5 text-xs text-gray-500">
-                  The table number is pasted on your table.
-                </p>
-                <select
-                  id="quick-order-table"
+              <div className="mt-4 rounded-res-md bg-res-card p-4 shadow-res-low ring-1 ring-res-line sm:p-5">
+                <div className="flex items-start gap-3">
+                  <span
+                    aria-hidden
+                    className="flex size-10 shrink-0 items-center justify-center rounded-full bg-res-secondary text-res-brand"
+                  >
+                    <Armchair className="size-5" />
+                  </span>
+                  <div className="min-w-0">
+                    <label id="quick-order-table-label" className="type-res-h3 block text-res-ink">
+                      Which table are you on?
+                    </label>
+                    <p className="type-res-small mt-0.5 font-normal text-res-ink-muted">
+                      You&apos;ll find the table number on your table.
+                    </p>
+                  </div>
+                </div>
+
+                <Select
                   value={selectedUnitId}
+                  onValueChange={setSelectedUnitId}
                   disabled={tablesLoading}
-                  onChange={(e) => setSelectedUnitId(e.target.value)}
-                  className="mt-2 w-full cursor-pointer rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none focus:border-[#0A6C6D] disabled:cursor-wait disabled:opacity-60"
                 >
-                  <option value="">
-                    {tablesLoading ? 'Loading tables…' : 'Select your table…'}
-                  </option>
-                  {tables.map((table) => (
-                    <option key={table.id} value={table.id}>
-                      {tableName(table.label)}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger
+                    aria-labelledby="quick-order-table-label"
+                    className="mt-4 h-12 w-full rounded-res-sm border-res-line bg-res-surface px-4 text-base text-res-ink shadow-none hover:border-res-brand focus-visible:border-res-brand focus-visible:ring-res-brand/30 data-[placeholder]:text-res-ink-muted data-[state=open]:border-res-brand"
+                  >
+                    <SelectValue
+                      placeholder={tablesLoading ? 'Loading tables…' : 'Select your table'}
+                    />
+                  </SelectTrigger>
+                  <SelectContent className="max-h-72 rounded-res-md border-res-line bg-res-card shadow-res-medium">
+                    {tables.map((table) => (
+                      <SelectItem
+                        key={table.id}
+                        value={table.id}
+                        className="rounded-res-sm py-2.5 pl-3 text-base text-res-ink focus:bg-res-secondary focus:text-res-brand data-[state=checked]:font-semibold"
+                      >
+                        {tableName(table.label)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+
+                {selectedUnitId && (
+                  <p className="type-res-small mt-3 flex items-center gap-1.5 font-medium text-res-brand">
+                    <CircleCheck className="size-4" aria-hidden />
+                    Ordering for{' '}
+                    {tableName(tables.find((t) => t.id === selectedUnitId)?.label ?? 'your table')}
+                  </p>
+                )}
               </div>
             )}
             <OrderBuilder

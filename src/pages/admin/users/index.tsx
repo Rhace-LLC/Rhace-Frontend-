@@ -69,6 +69,7 @@ import {
   todayKey,
 } from '@/utils/dateTime';
 
+import { formatPrice } from '@/utils/money';
 const extractArray = (p) => {
   if (Array.isArray(p)) return p;
   const candidates = [
@@ -1310,7 +1311,14 @@ export default function UserManagement() {
                     {reservationDetails.totalAmount ||
                     reservationDetails.amount ||
                     reservationDetails.payment?.amount
-                      ? `₦${Number(reservationDetails.totalAmount || reservationDetails.amount || reservationDetails.payment?.amount || 0).toLocaleString()}`
+                      ? formatPrice(
+                          Number(
+                            reservationDetails.totalAmount ||
+                              reservationDetails.amount ||
+                              reservationDetails.payment?.amount ||
+                              0
+                          )
+                        )
                       : 'N/A'}
                   </p>
                 </div>

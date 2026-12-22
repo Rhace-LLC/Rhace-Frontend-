@@ -25,6 +25,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { trimLongString } from '@/utils/helper';
 
+import { formatPrice } from '@/utils/money';
 interface RoomTableProps {
   rooms: any[];
   onEdit: (room: any) => void;
@@ -65,7 +66,7 @@ const RoomTable = ({ rooms, onEdit, onDelete, onViewDetails, onViewImages }: Roo
       header: 'Price',
       cell: ({ row }) => (
         <div className="font-semibold text-gray-900">
-          ₦{row.getValue('pricePerNight')?.toLocaleString()}
+          {formatPrice(row.getValue('pricePerNight'))}
         </div>
       ),
     },
@@ -254,7 +255,7 @@ const RoomTable = ({ rooms, onEdit, onDelete, onViewDetails, onViewImages }: Roo
                 <div>
                   <div className="font-medium text-gray-900">{room.name}</div>
                   <div className="text-sm text-gray-500">
-                    ₦{room.pricePerNight.toLocaleString()} •{' '}
+                    {formatPrice(room.pricePerNight)} •{' '}
                     {room.adultsCapacity + room.childrenCapacity} guests
                   </div>
                 </div>

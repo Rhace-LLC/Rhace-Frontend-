@@ -4,6 +4,7 @@ import { ChartContainer, ChartTooltip } from '@/components/ui/chart';
 import { paymentService } from '@/services/payment.service';
 import { toast } from 'react-toastify';
 
+import { formatPrice } from '@/utils/money';
 interface TrendPoint {
   label?: string;
   value?: number;
@@ -43,19 +44,17 @@ const FinancialDashboard = ({ info }: FinancialDashboardProps) => {
   });
   const [loading, setLoading] = useState(false);
   const availableBalance = info.balance;
-  const currencySymbol = '₦';
   const lastPayment = info.lastPayment
     ? new Date(info.lastPayment).toLocaleDateString('en-NG')
     : null;
   void lastPayment;
   const accountHolder = info.accountName;
   const lastFourDigits = info.accountNumber;
-  const earningsValue = trend.totalEarnings.toLocaleString('en-US');
+  const earningsValue = formatPrice(trend.totalEarnings);
   const earningsChange = `${trend.percentChange.toFixed(2)}%`;
   const branches = ['Restaurant 1 - HQ'];
 
   void availableBalance;
-  void currencySymbol;
 
   const fetchTrends = async () => {
     try {
@@ -150,10 +149,7 @@ const FinancialDashboard = ({ info }: FinancialDashboardProps) => {
           <>
             <div className="mb-4 flex gap-3">
               <div>
-                <span className="text-3xl font-extrabold text-gray-800 mr-2">
-                  {currencySymbol}
-                  {earningsValue}
-                </span>
+                <span className="text-3xl font-extrabold text-gray-800 mr-2">{earningsValue}</span>
                 <span className="text-sm text-emerald-600 font-semibold">
                   ↑{earningsChange} vs last week
                 </span>
@@ -192,10 +188,7 @@ const FinancialDashboard = ({ info }: FinancialDashboardProps) => {
                   axisLine={false}
                   tickFormatter={(value) => `${Number(value)}`}
                 />
-                <ChartTooltip
-                  cursor={false}
-                  formatter={(value) => `₦${Number(value).toLocaleString()}`}
-                />
+                <ChartTooltip cursor={false} formatter={(value) => formatPrice(Number(value))} />
                 <Area
                   dataKey="earnings"
                   type="linear"

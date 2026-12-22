@@ -49,12 +49,13 @@ import PaymentStatCard from '@/pages/admin/payments/components/PaymentStatCart';
 import AdminEarningTrends from '@/pages/admin/payments/components/AdminEarningTrends';
 import { formatClock, formatDate, formatMonthYear, todayKey } from '@/utils/dateTime';
 
+import { formatPrice } from '@/utils/money';
 export default function Dashboard() {
   const navigate = useNavigate();
 
   const formatNaira = (n: any) => {
     const num = Number(n || 0);
-    return `₦${num.toLocaleString()}`;
+    return formatPrice(num);
   };
 
   const { subscribe, unsubscribe, connected } = useWebSocket();
@@ -458,7 +459,7 @@ export default function Dashboard() {
               title="Gross Sales"
               icon={Wallet}
               value={stats.sales.thisWeek}
-              comparison={`Last Week: ₦${stats.sales.lastWeek.toLocaleString()}`}
+              comparison={`Last Week: ${formatPrice(stats.sales.lastWeek)}`}
               change={stats.sales.change}
               color="#0A6C6D"
             />
@@ -467,7 +468,7 @@ export default function Dashboard() {
               title="Vendor Revenue"
               icon={Building2}
               value={stats.vendorRevenue.thisWeek}
-              comparison={`Last Week: ₦${stats.vendorRevenue.lastWeek.toLocaleString()}`}
+              comparison={`Last Week: ${formatPrice(stats.vendorRevenue.lastWeek)}`}
               change={stats.vendorRevenue.change}
               color="#2563EB"
             />
@@ -646,7 +647,7 @@ export default function Dashboard() {
                     </div>
                     <div className="hidden md:block">
                       <p className="text-lg font-bold text-res-brand">
-                        ₦{Number(vendor.totalRevenue || vendor.revenue || 0).toLocaleString()}
+                        {formatPrice(Number(vendor.totalRevenue || vendor.revenue || 0))}
                       </p>
                       <p className="type-res-small text-res-ink-muted">Revenue</p>
                     </div>

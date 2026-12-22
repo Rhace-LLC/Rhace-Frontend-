@@ -1,6 +1,7 @@
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
+import { formatPrice } from '@/utils/money';
 interface PaymentStatCardProps {
   title: string;
   value?: number;
@@ -31,7 +32,7 @@ const PaymentStatCard = ({
           <p className="type-res-small text-res-ink-muted">{title}</p>
 
           <h2 className="mt-2 text-3xl font-bold text-res-ink">
-            {isCurrency ? `₦${Number(value).toLocaleString()}` : Number(value).toLocaleString()}
+            {isCurrency ? formatPrice(Number(value)) : Number(value).toLocaleString()}
           </h2>
         </div>
 

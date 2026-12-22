@@ -11,6 +11,7 @@ import type { UnitReservationDto } from '@/types';
 import { getReturnedReference } from '@/lib/paymentReturn';
 import { formatTimestamp } from '@/utils/dateTime';
 
+import { formatPrice } from '@/utils/money';
 const PAYMENT_LABEL: Record<string, string> = {
   paid: 'Paid',
   partly_paid: 'Partly paid',
@@ -121,14 +122,7 @@ const ConfirmationPage = () => {
               {typeof reservation.amount === 'number' && reservation.amount > 0 && (
                 <DetailCell
                   label={reservation.vertical === 'hotel' ? 'Total' : 'Reservation deposit'}
-                  value={
-                    <>
-                      ₦{reservation.amount.toLocaleString()}{' '}
-                      <span className="type-res-small font-normal text-res-ink-muted">
-                        {reservation.currency ?? 'NGN'}
-                      </span>
-                    </>
-                  }
+                  value={formatPrice(reservation.amount, reservation.currency)}
                 />
               )}
               {reservation.paymentStatus && (

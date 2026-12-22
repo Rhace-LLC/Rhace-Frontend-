@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import UniversalLoader from '@/components/user/ui/LogoLoader';
 import { clubService } from '@/services/club.service';
 
+import { formatPrice } from '@/utils/money';
 interface Category {
   name: string;
   category: string;
@@ -56,7 +57,7 @@ const MenuItemCard = ({ type, name, price }: MenuItemCardProps) => {
         <p className="font-semibold uppercase text-xs text-gray-500 mb-2">{type}</p>
         <h3 className="font-bold text-gray-800 text-sm">{name}</h3>
       </div>
-      <p className="font-semibold text-gray-900 mt-4">₦{(price || 0).toLocaleString()}</p>
+      <p className="font-semibold text-gray-900 mt-4">{formatPrice(price || 0)}</p>
     </div>
   );
 };

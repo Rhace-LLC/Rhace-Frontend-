@@ -55,14 +55,14 @@ export function MakeReservationSection({ vendorId, vertical }: MakeReservationSe
           </div>
         ) : query.isError ? (
           <div className="rounded-res-md bg-res-card px-6 py-10 text-center shadow-res-low">
-            <p className="type-res-h3 text-res-ink">Couldn&apos;t load reservations</p>
+            <p className="type-res-h3 text-res-ink">Couldn&apos;t load {unitLabel}s</p>
             <p className="type-res-small mt-1 text-res-ink-muted">Please try again in a moment.</p>
           </div>
         ) : blueprints.length === 0 ? (
           <div className="rounded-res-md bg-res-card px-6 py-10 text-center shadow-res-low">
-            <p className="type-res-h3 text-res-ink">No reservations yet</p>
+            <p className="type-res-h3 text-res-ink">No available {unitLabel}s</p>
             <p className="type-res-small mt-1 text-res-ink-muted">
-              No {unitLabel}s available for this venue yet.
+              This venue hasn&apos;t added any {unitLabel}s yet. Check back soon.
             </p>
           </div>
         ) : (

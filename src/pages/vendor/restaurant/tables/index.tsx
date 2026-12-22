@@ -18,6 +18,7 @@ import { useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import { AddRestaurantTableModal } from './components/AddRestaurantTableModal';
 
+import { formatPrice } from '@/utils/money';
 const Cash2Icon = (props: any) => <Cash2 {...props} />;
 
 const normalizeStatus = (status = '') => {
@@ -271,7 +272,7 @@ export default function ManageRestaurantTables() {
                           {item.quantityAvailable ?? item.quantity ?? 0}
                         </td>
                         <td className="px-4 py-4 text-sm text-gray-900 font-medium">
-                          ₦{(item.minSpend || 0).toLocaleString()}
+                          {formatPrice(item.minSpend || 0)}
                         </td>
                         <td className="px-4 py-4">
                           <span

@@ -7,6 +7,7 @@ import {
 } from '@/services/catalog.service';
 import { GlassWater, Package, Plus, Search } from 'lucide-react';
 
+import { formatPrice } from '@/utils/money';
 function SectionHeader({ title, count }: { title: string; count: number }) {
   return (
     <div className="flex items-center gap-2">
@@ -93,10 +94,10 @@ function DrinkCard({ drink }: { drink: VendorDrinkDto }) {
         </div>
 
         <div className="mt-3 flex items-baseline gap-2 border-t border-res-line pt-3">
-          <p className="type-res-h3 text-res-ink">₦{salePrice.toLocaleString()}</p>
+          <p className="type-res-h3 text-res-ink">{formatPrice(salePrice)}</p>
           {hasDeal ? (
             <p className="type-res-small font-medium text-res-ink-muted line-through">
-              ₦{drink.price.toLocaleString()}
+              {formatPrice(drink.price)}
             </p>
           ) : null}
         </div>
@@ -159,7 +160,7 @@ function BottleSetCard({ set }: { set: VendorBottleSetDto }) {
           </p>
         )}
         <div className="mt-3 flex items-baseline gap-2 border-t border-res-line pt-3">
-          <p className="type-res-h3 text-res-ink">₦{set.setPrice.toLocaleString()}</p>
+          <p className="type-res-h3 text-res-ink">{formatPrice(set.setPrice)}</p>
         </div>
       </div>
     </article>

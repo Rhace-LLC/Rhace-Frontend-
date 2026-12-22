@@ -14,6 +14,7 @@ import { QrCode } from '@/components/ui/qr-code';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { FloorPlanVertical, PhysicalUnitDto } from '@/types';
 
+import { formatPrice } from '@/utils/money';
 interface BlueprintDetailViewProps {
   plugin: VerticalPlugin;
   blueprint: InventoryBlueprint | undefined;
@@ -32,7 +33,9 @@ function withNoun(value: string, noun: string): string {
 
 function verticalSpecs(blueprint: InventoryBlueprint): { label: string; value: string }[] {
   if (blueprint.vertical === 'club' && blueprint.minimumSpend > 0) {
-    return [{ label: 'Minimum spend', value: `₦${blueprint.minimumSpend.toLocaleString()}` }];
+    return [
+      { label: 'Minimum spend', value: formatPrice(blueprint.minimumSpend, blueprint.currency) },
+    ];
   }
   if (blueprint.vertical === 'restaurant' && blueprint.turnTimeMinutes) {
     return [{ label: 'Seating time', value: `~${blueprint.turnTimeMinutes} min` }];
@@ -164,11 +167,11 @@ export function BlueprintDetailView({ plugin, blueprint, onBack }: BlueprintDeta
                   </div>
                   <span className="type-res-body rounded-full bg-res-secondary px-4 py-2 font-semibold text-res-brand">
                     {pricing?.mode === 'room'
-                      ? `₦${pricing.price.toLocaleString()} /night`
+                      ? `${formatPrice(pricing.price, pricing.currency)} /night`
                       : pricing?.mode === 'table'
                         ? pricing.isFree
                           ? 'Free to book'
-                          : `₦${pricing.minimumDeposit.toLocaleString()} deposit`
+                          : `${formatPrice(pricing.minimumDeposit, pricing.currency)} deposit`
                         : '—'}
                   </span>
                 </div>

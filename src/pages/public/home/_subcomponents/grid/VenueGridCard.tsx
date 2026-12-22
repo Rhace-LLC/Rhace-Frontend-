@@ -5,6 +5,7 @@ import { formatOfferText } from '@/utils/helper';
 import { TYPE_CONFIG } from '@/utils/constants';
 import type { VenueVertical } from '../config/venue.config';
 
+import { formatPrice } from '@/utils/money';
 // ─── Row shape (same fields the old TableGrid/Two/Three read) ─────────────────
 export interface VenueGridItem {
   _id?: string;
@@ -172,7 +173,7 @@ export const VenueGridCard = ({
             <div className="flex justify-between items-center mb-1.5 mt-2">
               <div className="flex text-black justify-start items-center gap-1">
                 <div className="text-[15px] sm:text-normal sm:font-medium leading-none">
-                  ₦{Number(venue.priceRange).toLocaleString()}
+                  {formatPrice(Number(venue.priceRange))}
                 </div>
                 <div className="text-[14px] sm:text-[xs] font-normal leading-none text-gray-500">
                   /night
@@ -190,7 +191,7 @@ export const VenueGridCard = ({
             <div className="flex text-gray-500 mt-1.5 justify-start items-center gap-1">
               <div className="font-medium text-xs sm:text-sm leading-none">Table from</div>
               <div className="text-[13px] sm:text-sm text-black leading-none">
-                ₦{Number(venue.priceRange).toLocaleString()}
+                {formatPrice(Number(venue.priceRange))}
               </div>
             </div>
           )}

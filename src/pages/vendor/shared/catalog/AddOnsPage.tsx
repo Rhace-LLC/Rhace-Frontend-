@@ -4,6 +4,7 @@ import DashboardPageHeader from '@/components/dashboard/DashboardPageHeader';
 import { Modal } from '@/components/others/RhaceModal';
 import { addOnService, type AddOnDto, type AddOnTarget } from '@/services/addon.service';
 
+import { formatPrice } from '@/utils/money';
 const fieldInputClass =
   'type-res-body w-full rounded-res-sm border border-res-line bg-res-surface px-3 py-2.5 font-normal text-res-ink outline-none placeholder:text-res-ink-muted focus:border-res-brand';
 const fieldLabelClass = 'type-res-small mb-1.5 block font-medium text-res-ink-muted';
@@ -166,7 +167,7 @@ export function AddOnsPage() {
               {items.map((addOn) => (
                 <tr key={addOn._id} className="border-b border-gray-50 last:border-0">
                   <td className="px-4 py-3 font-medium text-gray-900">{addOn.name}</td>
-                  <td className="px-4 py-3 text-gray-700">₦{addOn.price.toLocaleString()}</td>
+                  <td className="px-4 py-3 text-gray-700">{formatPrice(addOn.price)}</td>
                   <td className="px-4 py-3 text-xs capitalize text-gray-500">
                     {(addOn.appliesTo ?? ['dish', 'drink']).join(' · ')}
                   </td>

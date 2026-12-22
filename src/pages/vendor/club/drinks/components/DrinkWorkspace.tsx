@@ -8,6 +8,7 @@ import { drinkCategoryService } from '@/services/drinkCategory.service';
 import { addOnService, type AddOnDto } from '@/services/addon.service';
 import type { CategoryDto } from '@/services/menuCategory.service';
 
+import { formatPrice } from '@/utils/money';
 interface DrinkWorkspaceProps {
   mode: 'new' | 'edit';
   drinkId?: string;
@@ -476,7 +477,7 @@ export function DrinkWorkspace({ mode, drinkId, onExit, onSaved }: DrinkWorkspac
                       aria-pressed={active}
                       className={pillClass(active)}
                     >
-                      {addOn.name} · ₦{addOn.price.toLocaleString()}
+                      {addOn.name} · {formatPrice(addOn.price)}
                     </button>
                   );
                 })}

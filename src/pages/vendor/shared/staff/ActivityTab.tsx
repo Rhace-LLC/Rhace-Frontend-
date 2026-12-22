@@ -19,6 +19,7 @@ import {
   todayKey,
 } from '@/utils/dateTime';
 
+import { formatPrice } from '@/utils/money';
 /* ── Plain-word helpers (vocabulary standard: no codes, ids or raw keys) ── */
 
 const isIdLike = (value: unknown) => typeof value === 'string' && /^[a-f0-9]{24}$/i.test(value);
@@ -61,7 +62,7 @@ const fmtMinutes = (value?: unknown): string | undefined => {
 };
 
 const naira = (value?: unknown): string | undefined =>
-  typeof value === 'number' ? `₦${value.toLocaleString()}` : undefined;
+  typeof value === 'number' ? formatPrice(value) : undefined;
 
 interface ActorShape {
   name?: string;

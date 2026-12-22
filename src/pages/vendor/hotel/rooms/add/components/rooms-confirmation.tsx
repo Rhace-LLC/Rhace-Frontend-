@@ -24,6 +24,7 @@ import { useState } from 'react';
 import type { RoomFormData } from './add-rooms';
 import { formatClock } from '@/utils/dateTime';
 
+import { formatPrice } from '@/utils/money';
 interface CompleteData {
   roomTypes: RoomFormData[];
   bookingPolicy: Record<string, any> | null;
@@ -51,10 +52,6 @@ export default function HotelBookingInterface({
   onEditStep,
 }: HotelBookingInterfaceProps) {
   const [confirmed, setConfirmed] = useState(false);
-
-  const formatPrice = (price: number) => {
-    return `₦${price.toLocaleString()}`;
-  };
 
   // Helper function to get payment method labels
   const getPaymentMethodLabel = (key: string) => {

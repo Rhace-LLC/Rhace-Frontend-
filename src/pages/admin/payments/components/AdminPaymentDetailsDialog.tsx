@@ -12,6 +12,7 @@ import { toast } from 'react-toastify';
 import BillingModelBadge from '@/components/billing/BillingModelBadge';
 import { formatTimestamp } from '@/utils/dateTime';
 
+import { formatPrice } from '@/utils/money';
 interface AdminPayment {
   _id?: string;
   customerName?: string;
@@ -38,7 +39,7 @@ interface AdminPaymentDetailsDialogProps {
   payment: AdminPayment | null;
 }
 
-const money = (value?: number) => `₦${Number(value || 0).toLocaleString()}`;
+const money = (value?: number) => formatPrice(Number(value || 0));
 
 const AdminPaymentDetailsDialog = ({
   open,

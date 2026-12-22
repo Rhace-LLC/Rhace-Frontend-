@@ -16,6 +16,7 @@ import {
   DishCoverFill,
 } from '@/components/icons/icons';
 
+import { formatPrice } from '@/utils/money';
 const AMENITY_LIMIT = 5;
 
 export interface HotelRoom {
@@ -228,8 +229,6 @@ const Rooms = ({ setSelectedRooms, setShow, rooms }: RoomsProps) => {
       [roomId]: ((prev[roomId] || 0) - 1 + totalImages) % totalImages,
     }));
   };
-
-  const formatPrice = (price: number) => `₦${price.toLocaleString()}`;
 
   const toggleAmenities = (roomId: string, e: React.MouseEvent) => {
     e.stopPropagation();

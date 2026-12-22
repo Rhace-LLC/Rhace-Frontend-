@@ -3,6 +3,7 @@ import { ChevronDown, Plus, Search, UtensilsCrossed } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import UniversalLoader from '@/components/user/ui/LogoLoader';
 
+import { formatPrice } from '@/utils/money';
 interface Category {
   name: string;
   category: string;
@@ -121,10 +122,10 @@ function MenuItemCard({ dish }: { dish: VendorDishDto }) {
         </div>
 
         <div className="mt-3 flex items-baseline gap-2 border-t border-res-line pt-3">
-          <p className="type-res-h3 text-res-ink">₦{salePrice.toLocaleString()}</p>
+          <p className="type-res-h3 text-res-ink">{formatPrice(salePrice)}</p>
           {hasDeal ? (
             <p className="type-res-small font-medium text-res-ink-muted line-through">
-              ₦{dish.price.toLocaleString()}
+              {formatPrice(dish.price)}
             </p>
           ) : null}
         </div>

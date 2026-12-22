@@ -111,7 +111,7 @@
 //                 <div className="bg-teal-50 rounded-lg p-4 border border-teal-200">
 //                   <div className="flex justify-between items-center">
 //                     <span className="text-teal-900 font-medium">Price per Night</span>
-//                     <span className="text-3xl font-bold text-teal-600">₦{room.pricePerNight.toLocaleString()}</span>
+//                     <span className="text-3xl font-bold text-teal-600">{formatPrice(room.pricePerNight)}</span>
 //                   </div>
 //                 </div>
 //               </div>
@@ -253,6 +253,7 @@ import {
 import { useState } from 'react';
 import { formatDate } from '@/utils/dateTime';
 
+import { formatPrice } from '@/utils/money';
 interface RoomDetailsModalProps {
   room: any;
   isOpen: boolean;
@@ -391,7 +392,7 @@ const RoomDetailsModal = ({
                 Price / Night
               </p>
               <p className="text-2xl font-extrabold text-[#0A6C6D]">
-                ₦{(room.pricePerNight || 0).toLocaleString()}
+                {formatPrice(room.pricePerNight || 0)}
               </p>
               {room.discount > 0 && (
                 <p className="text-xs text-[#0A6C6D]/60 mt-0.5 line-through">

@@ -19,6 +19,7 @@ import { allBlueprints } from '../domain/blueprintStore';
 import { findBlueprint } from '../domain/blueprints';
 import type { ClubTableState } from '../domain/types';
 
+import { formatPrice } from '@/utils/money';
 function renderScopeNav(ctx: TopBarContext) {
   const { plan, mode, setPlanMeta, addFloor, deleteFloor } = ctx;
   // `??` alone never catches `floors: []` (the backend default) — treat empty
@@ -38,8 +39,8 @@ function renderScopeNav(ctx: TopBarContext) {
   );
 }
 
-function money(value: unknown) {
-  return `$${Number(value ?? 0).toLocaleString()}`;
+function money(value: unknown, currency?: string) {
+  return formatPrice(value, currency);
 }
 
 function clubBlueprint(entity: FloorEntity) {
@@ -89,7 +90,7 @@ function renderTile(entity: FloorEntity, ctx: TileContext) {
       <div className="flex items-start justify-between">
         <div>
           <div className="text-xs font-semibold">{unitDisplayName(b.name, ctx.vertical)}</div>
-          <div className="text-[10px] text-slate-400">{money(min)} min</div>
+          <div className="text-[10px] text-slate-400">{money(min, blueprint?.currency)} min</div>
         </div>
         <span
           className={`rounded px-1.5 py-0.5 text-[9px] font-medium ${
@@ -102,7 +103,7 @@ function renderTile(entity: FloorEntity, ctx: TileContext) {
 
       <div>
         <div className="flex items-center justify-between text-[10px] text-slate-300">
-          <span>{money(b.currentSpend)}</span>
+          <span>{money(b.currentSpend, blueprint?.currency)}</span>
           <span className={met ? 'text-emerald-400' : 'text-amber-400'}>{pct}%</span>
         </div>
         <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-700">
@@ -150,7 +151,8 @@ function renderManageCard(entity: FloorEntity, actions: ManageCardActions) {
           <div>
             <div className="type-res-small flex items-center justify-between font-normal text-res-ink-muted">
               <span>
-                ₦{spend.toLocaleString()} of ₦{min.toLocaleString()} min spend
+                {formatPrice(spend, blueprint?.currency)} of {formatPrice(min, blueprint?.currency)}{' '}
+                min spend
               </span>
               <span className={`font-semibold ${met ? 'text-res-brand' : ''}`}>{pct}%</span>
             </div>
@@ -196,9 +198,9 @@ function renderDrawer(entity: FloorEntity, ctx: DrawerContext) {
           {String(b.tier ?? (blueprint && blueprint.vertical === 'club' ? blueprint.tier : '—'))}
         </dd>
         <dt className="text-gray-500">Minimum spend</dt>
-        <dd className="text-gray-900">{money(min)}</dd>
+        <dd className="text-gray-900">{money(min, blueprint?.currency)}</dd>
         <dt className="text-gray-500">Current spend</dt>
-        <dd className="text-gray-900">{money(spend)}</dd>
+        <dd className="text-gray-900">{money(spend, blueprint?.currency)}</dd>
         <dt className="text-gray-500">Party</dt>
         <dd className="text-gray-900">{String(b.partyName ?? '—')}</dd>
         <dt className="text-gray-500">Host</dt>

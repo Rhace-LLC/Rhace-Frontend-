@@ -11,6 +11,7 @@ import type { Reservation, UnitState, Vertical } from '../domain/types';
 import type { VerticalPlugin } from '../core/plugin';
 import { formatTime, formatWeekday } from '@/utils/dateTime';
 
+import { formatPrice } from '@/utils/money';
 interface OperationalDrawerProps {
   entity: FloorEntity;
   plugin: VerticalPlugin;
@@ -228,9 +229,9 @@ export function OperationalDrawer({
             <span className="text-gray-500">POS ticket</span>
             <span className="text-gray-900">
               {vertical === 'club'
-                ? `$${Number(b.currentSpend ?? 0).toLocaleString()} / $${Number(b.minimumSpend ?? 0).toLocaleString()}`
+                ? `${formatPrice(b.currentSpend ?? 0)} / ${formatPrice(b.minimumSpend ?? 0)}`
                 : activeReservation?.posSpend
-                  ? `$${activeReservation.posSpend.toLocaleString()}`
+                  ? formatPrice(activeReservation.posSpend)
                   : 'Open'}
             </span>
             <span className="text-gray-500">Requests / notes</span>

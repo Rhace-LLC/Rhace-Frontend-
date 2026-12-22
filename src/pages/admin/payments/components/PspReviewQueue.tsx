@@ -7,11 +7,9 @@ import {
   type ReviewQueueItem,
 } from '@/services/admin.service';
 import { formatDate } from '@/utils/dateTime';
+import { formatPrice } from '@/utils/money';
 
-const moneyFor = (value: number, currency: string) =>
-  currency === 'NGN'
-    ? `₦${Number(value || 0).toLocaleString()}`
-    : `${currency} ${Number(value || 0).toLocaleString()}`;
+const moneyFor = (value: number, currency: string) => formatPrice(value, currency);
 
 const PspReviewQueue = () => {
   const [items, setItems] = useState<ReviewQueueItem[]>([]);

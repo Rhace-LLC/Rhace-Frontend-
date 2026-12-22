@@ -8,6 +8,7 @@ import { toDomainBlueprint } from '../api/adapter';
 import type { BookingPolicy, EntityShape, InventoryBlueprint, Vertical } from '../domain/types';
 import type { BlueprintCategoryDto, FloorPlanVertical } from '@/types';
 
+import { formatPrice } from '@/utils/money';
 interface CreateBlueprintModalProps {
   vertical: Vertical;
   isOpen: boolean;
@@ -700,9 +701,9 @@ export function CreateBlueprintModal({
               </div>
               <span className="type-res-small shrink-0 rounded-full bg-res-card px-3 py-1.5 font-semibold text-res-brand shadow-res-low">
                 {vertical === 'hotel'
-                  ? `₦${(Number(basePrice) || 0).toLocaleString()} /night`
+                  ? `${formatPrice(Number(basePrice) || 0, currency)} /night`
                   : (Number(minimumDeposit) || 0) > 0
-                    ? `₦${(Number(minimumDeposit) || 0).toLocaleString()} deposit`
+                    ? `${formatPrice(Number(minimumDeposit) || 0, currency)} deposit`
                     : 'Free'}
               </span>
             </div>

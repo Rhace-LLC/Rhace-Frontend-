@@ -8,6 +8,7 @@ import { menuCategoryService, type CategoryDto } from '@/services/menuCategory.s
 import { addOnService, type AddOnDto } from '@/services/addon.service';
 import { EMPTY_DISH_FORM, deleteDishDraft, saveDishDraft, type DishFormState } from '../dishDrafts';
 
+import { formatPrice } from '@/utils/money';
 interface DishWorkspaceProps {
   mode: 'new' | 'edit';
   dishId?: string;
@@ -526,7 +527,7 @@ export function DishWorkspace({
                       aria-pressed={active}
                       className={pillClass(active)}
                     >
-                      {addOn.name} · ₦{addOn.price.toLocaleString()}
+                      {addOn.name} · {formatPrice(addOn.price)}
                     </button>
                   );
                 })}

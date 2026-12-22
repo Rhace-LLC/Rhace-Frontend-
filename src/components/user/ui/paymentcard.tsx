@@ -1,6 +1,7 @@
 import { ChevronRight } from 'lucide-react';
 import { formatDate, formatTime } from '@/utils/dateTime';
 
+import { formatPrice } from '@/utils/money';
 interface Vendor {
   businessName?: string;
   vendorType?: string;
@@ -56,10 +57,7 @@ const PaymentCard = ({ payment, onViewDetails }: PaymentCardProps) => {
 
   const formattedTime = formatTime(payment.createdAt);
 
-  const formattedAmount = payment.amountPaid.toLocaleString('en-NG', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+  const formattedAmount = formatPrice(payment.amountPaid);
 
   return (
     <div
@@ -106,9 +104,7 @@ const PaymentCard = ({ payment, onViewDetails }: PaymentCardProps) => {
           <div className="flex items-end justify-between">
             <div className="flex flex-col">
               <span className="text-xs text-gray-500 font-medium mb-1">Amount</span>
-              <span className="text-xl sm:text-2xl font-bold text-teal-700">
-                ₦{formattedAmount}
-              </span>
+              <span className="text-xl sm:text-2xl font-bold text-teal-700">{formattedAmount}</span>
             </div>
             <div className="text-xs text-gray-400">View details →</div>
           </div>

@@ -20,6 +20,7 @@ import { useNavigate } from 'react-router-dom';
 import { AreaChart, ResponsiveContainer, Tooltip } from 'recharts';
 import { formatDate, formatDayLabel, formatDayMonth, formatTime } from '@/utils/dateTime';
 
+import { formatPrice } from '@/utils/money';
 // ─── Status config ────────────────────────────────────────────────────────────
 interface StatusConfig {
   label: string;
@@ -93,7 +94,7 @@ const MethodIcon = ({ method }: MethodIconProps) => {
 };
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-const fmt = (n: unknown) => `₦${Number(n).toLocaleString('en-NG')}`;
+const fmt = (n: unknown) => formatPrice(Number(n));
 
 // Group payments by date label
 const groupByDate = (payments: any[]): [string, any[]][] => {

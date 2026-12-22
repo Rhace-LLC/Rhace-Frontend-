@@ -1,6 +1,7 @@
 /** Rules and wording for the platform money settings. Mirrors the server rules. */
 import type { FeeBearer, PaymentProviderId, RevenueSettings } from '@/services/admin.service';
 
+import { formatPrice } from '@/utils/money';
 export const MAX_PLATFORM_PERCENTAGE = 30;
 export const EXAMPLE_AMOUNT = 100_000;
 const FEE_BEARERS: FeeBearer[] = ['customer', 'vendor', 'platform', 'split'];
@@ -63,8 +64,7 @@ export function parsePlatform(raw: string): { value: number } | { error: string 
 
 export const percent = (n: number) => `${Math.round(n * 100) / 100}%`;
 
-export const naira = (n: number) =>
-  `₦${Number(n || 0).toLocaleString('en-NG', { maximumFractionDigits: 2 })}`;
+export const naira = (n: number) => formatPrice(Number(n || 0));
 
 /** Local-card estimate: 1.5% + ₦100 (₦100 waived under ₦2,500), capped at ₦2,000. */
 const estimateGatewayFee = (amount: number) =>
