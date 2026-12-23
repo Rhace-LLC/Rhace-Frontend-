@@ -252,7 +252,7 @@ export const HotelList: SideMenuListConfig = {
       icon: ConciergeBell,
       children: [
         {
-          label: 'Amenities & Experiences',
+          label: 'All Services',
           path: '/dashboard/hotel/services',
           icon: ConciergeBell,
         },

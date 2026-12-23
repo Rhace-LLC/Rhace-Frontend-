@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, Upload } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { toast } from 'react-toastify';
 import { Modal } from '@/components/others/RhaceModal';
 import { inventoryBlueprintService } from '@/services/inventoryBlueprint.service';
 import { paymentService } from '@/services/payment.service';
@@ -321,6 +322,10 @@ export function CreateBlueprintModal({
         : await inventoryBlueprintService.create(payload);
       if (response.data) onSaved(toDomainBlueprint(response.data));
       else onClose();
+    } catch (error) {
+      // Say why: a 403 means this login may not change inventory, not that the form is wrong.
+      const message = (error as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      toast.error(message || `Could not ${initial?.id ? 'save' : 'add'} this ${vertical === 'hotel' ? 'room' : 'table'} type.`);
     } finally {
       setSaving(false);
     }
@@ -335,6 +340,8 @@ export function CreateBlueprintModal({
         return;
       }
       if (res?.onboardingUrl) window.open(res.onboardingUrl, '_blank', 'noopener');
+    } catch {
+      toast.error('Could not start payment setup. Try again.');
     } finally {
       setConnectingStripe(false);
     }

@@ -1,5 +1,4 @@
 import { useTableCallAlerts } from '@/features/orders/realtime';
-import { useEffect, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useRoleCounters } from '../hub/useRoleCounters';
 import SectionCard from '../hub/SectionCard';
@@ -18,7 +17,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { userService } from '@/services/user.service';
+import { useManagerVertical, type VenueVertical } from './useManagerVertical';
 import {
   hotelPlugin,
   nightclubPlugin,
@@ -67,14 +66,6 @@ const PLUGINS = {
   club: nightclubPlugin,
   restaurant: restaurantPlugin,
 } as const;
-
-/** A staffer belongs to exactly one vendor — its profile owns the vertical. */
-function verticalForVendorType(vendorType?: string): VenueVertical {
-  const normalized = String(vendorType ?? '').toLowerCase();
-  if (normalized.includes('hotel')) return 'hotel';
-  if (normalized.includes('club')) return 'club';
-  return 'restaurant';
-}
 
 interface HubLink {
   tab: ManagerTab;
@@ -264,33 +255,12 @@ export default function ManagerWorkspace() {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
   const { data: counters } = useRoleCounters<Record<string, number>>();
-  const [vertical, setVertical] = useState<VenueVertical | null>(null);
+  const vertical = useManagerVertical();
 
   // Old links used /staff/manager?tab=…; send them to the section's own page.
   const legacy = new URLSearchParams(search);
   const legacyTab = legacy.get('tab');
   const { tab, id: editId } = tabFromPath(pathname);
-
-  useEffect(() => {
-    let cancelled = false;
-    const vendorId = staff?.vendor;
-    if (!vendorId) {
-      setVertical('restaurant');
-      return;
-    }
-    userService
-      .getVendor(vendorId)
-      .then((res) => {
-        if (cancelled) return;
-        setVertical(verticalForVendorType(res?.data?.vendorType));
-      })
-      .catch(() => {
-        if (!cancelled) setVertical('restaurant');
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [staff?.vendor]);
 
   const openTab = (next: ManagerTab, params?: Record<string, string>) =>
     navigate(pathForTab(next, params?.id));
@@ -379,6 +349,7 @@ export default function ManagerWorkspace() {
                 <PrototypeManageView
                   plugin={PLUGINS[vertical]}
                   floorPlanPath={`${HOME}/canvas`}
+                  inventoryPath={`${HOME}/inventory`}
                   description={
                     LINKS.find((l) => l.tab === 'manage')?.subs?.[vertical] ?? 'Manage your inventory.'
                   }

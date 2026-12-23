@@ -17,6 +17,7 @@ import HousekeepingWorkspace from '../components/HousekeepingWorkspace';
 import TillPanel from '../components/TillPanel';
 import CashierQueue from '../components/CashierQueue';
 import ManagerWorkspace from '../components/ManagerWorkspace';
+import ManagerBlueprintForm from '../components/ManagerBlueprintForm';
 import {
   CashierHub,
   HousekeepingHub,
@@ -104,6 +105,9 @@ export const roleHubRoutes: RouteObject[] = [
     element: <HubLayout roles={['manager']} crumbs={MANAGER_CRUMBS} />,
     children: [
       { index: true, element: <ManagerWorkspace /> },
+      // Add / edit a room or table type, on pages of the manager's own.
+      { path: 'inventory/new', element: <ManagerBlueprintForm /> },
+      { path: 'inventory/:blueprintId/edit', element: <ManagerBlueprintForm /> },
       { path: '*', element: <ManagerWorkspace /> },
     ],
   },

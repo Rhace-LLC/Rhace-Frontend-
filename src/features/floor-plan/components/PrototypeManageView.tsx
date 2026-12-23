@@ -21,6 +21,8 @@ import type { FloorPlanVertical } from '@/types';
 interface PrototypeManageViewProps {
   plugin: VerticalPlugin;
   floorPlanPath: string;
+  /** Where the inventory list lives; add/edit pages hang off it. Defaults to the vendor dashboard. */
+  inventoryPath?: string;
   description: string;
   planId?: string;
 }
@@ -42,6 +44,7 @@ const KIND_PLURAL: Record<Vertical, string> = {
 export function PrototypeManageView({
   plugin,
   floorPlanPath,
+  inventoryPath,
   description,
   planId: preferredPlanId,
 }: PrototypeManageViewProps) {
@@ -160,7 +163,7 @@ export function PrototypeManageView({
           <div className="flex flex-wrap gap-2">
             <button
               onClick={() =>
-                navigate(`/dashboard/${vertical}/inventory/new`, {
+                navigate(`${inventoryPath ?? `/dashboard/${vertical}/inventory`}/new`, {
                   state: { from: location.pathname + location.search, fromLabel: 'Manage' },
                 })
               }
