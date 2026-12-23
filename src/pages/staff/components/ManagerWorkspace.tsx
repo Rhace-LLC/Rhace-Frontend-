@@ -6,6 +6,7 @@ import {
   Activity,
   BarChart3,
   Boxes,
+  ConciergeBell,
   CalendarClock,
   ChefHat,
   ClipboardList,
@@ -34,6 +35,8 @@ import { ShiftManagerTab } from '@/pages/vendor/shared/staff/ShiftManagerTab';
 import { ReportsTab } from '@/pages/vendor/shared/staff/ReportsTab';
 import { ActivityTab } from '@/pages/vendor/shared/staff/ActivityTab';
 import { ManagerOrdersTab } from './ManagerOrdersTab';
+import ManagerServiceRequests from './ManagerServiceRequests';
+import HotelOutletOrdersPage from '@/pages/vendor/hotel/outlet-orders';
 import MenuDashboard from '@/pages/vendor/restaurant/menu';
 import CreateMenu from '@/pages/vendor/restaurant/menu/items/create';
 import { DrinksTable } from '@/pages/vendor/club/drinks';
@@ -59,7 +62,8 @@ type ManagerTab =
   | 'addDrinks'
   | 'categories'
   | 'addons'
-  | 'orders';
+  | 'orders'
+  | 'requests';
 
 const PLUGINS = {
   hotel: hotelPlugin,
@@ -183,8 +187,18 @@ const LINKS: HubLink[] = [
     tab: 'orders',
     title: 'Orders',
     sub: 'Pre-orders and table orders',
+    // A hotel does not cook. Its orders are the food and drinks its guests order
+    // from the linked restaurants; guest service requests have their own page.
+    subs: { hotel: 'Food and drink orders from your linked restaurants' },
     icon: Receipt,
     verticals: ['hotel', 'club', 'restaurant'],
+  },
+  {
+    tab: 'requests',
+    title: 'Service requests',
+    sub: 'Amenity and service requests from guests',
+    icon: ConciergeBell,
+    verticals: ['hotel'],
   },
 ];
 
@@ -235,6 +249,7 @@ const SECTION_TITLES: Record<ManagerTab, string> = {
   categories: 'Categories',
   addons: 'Add-ons',
   orders: 'Orders',
+  requests: 'Service requests',
 };
 
 const VALID_TABS = new Set<string>([
@@ -270,6 +285,7 @@ export default function ManagerWorkspace() {
     if (tab === 'shifts') return { value: counters.onShift, hint: 'Clocked in' };
     if (tab === 'activity') return { value: counters.attention, hint: 'Needs attention today', alert: true };
     if (tab === 'orders') return { value: counters.openOrders, hint: 'Open now' };
+    if (tab === 'requests') return { value: counters.serviceRequests, hint: 'Waiting on a team', alert: true };
     if (tab === 'reservations') return { value: counters.pendingReservations, hint: 'Upcoming' };
     return {};
   };
@@ -321,7 +337,7 @@ export default function ManagerWorkspace() {
       ) : (
         <>
           {/* All staff draws its own header, with its buttons beside it. */}
-          {tab !== 'allStaff' && (
+          {tab !== 'allStaff' && !(tab === 'orders' && vertical === 'hotel') && (
             <h1 className="type-res-h2 -mt-2 text-res-ink">{SECTION_TITLES[tab]}</h1>
           )}
           {!vertical ? (
@@ -383,9 +399,13 @@ export default function ManagerWorkspace() {
                 </div>
               )}
               {tab === 'addons' && <AddOnsPage />}
-              {tab === 'orders' && (
-                <ManagerOrdersTab unitNoun={vertical === 'hotel' ? 'Room' : 'Table'} />
-              )}
+              {tab === 'orders' &&
+                (vertical === 'hotel' ? (
+                  <HotelOutletOrdersPage />
+                ) : (
+                  <ManagerOrdersTab unitNoun="Table" />
+                ))}
+              {tab === 'requests' && <ManagerServiceRequests />}
             </>
           )}
         </>

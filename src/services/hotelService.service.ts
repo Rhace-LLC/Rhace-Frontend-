@@ -90,6 +90,13 @@ export interface ServiceRequestDto {
   guestName: string | null;
   reservationId: string | null;
   unitId: string | null;
+  /** "Room 204", resolved on the server. */
+  roomLabel?: string | null;
+  guestPhone?: string | null;
+  unitPrice?: number | null;
+  lineTotal?: number | null;
+  /** Set for services booked into a time slot. */
+  scheduledFor?: { start: string; end: string } | null;
   serviceBooking: unknown;
 }
 

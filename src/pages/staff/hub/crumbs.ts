@@ -95,6 +95,7 @@ export const MANAGER_CRUMBS: CrumbConfig = {
     categories: 'Categories',
     addons: 'Add-ons',
     orders: 'Orders',
+    requests: 'Service requests',
   },
   detailLabels: { menu: 'Item', drinks: 'Drink', inventory: 'Type' },
 };

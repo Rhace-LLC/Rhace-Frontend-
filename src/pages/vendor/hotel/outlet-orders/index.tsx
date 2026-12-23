@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { toast } from 'react-toastify';
 import { Clock, MapPin, Truck, CheckCircle2, Building2, Wallet } from 'lucide-react';
 import DashboardPageHeader from '@/components/dashboard/DashboardPageHeader';
@@ -97,6 +97,8 @@ const VIEWS = [
 const POLL_MS = 30_000;
 
 export default function HotelOutletOrdersPage() {
+  // The refund desk lives on the vendor dashboard, which a staff login cannot open.
+  const inStaffApp = useLocation().pathname.startsWith('/staff');
   const [view, setView] = useState<(typeof VIEWS)[number]['key']>('live');
   const [linkFilter, setLinkFilter] = useState<string>('');
   const [links, setLinks] = useState<VendorLinkDto[]>([]);
@@ -374,7 +376,7 @@ export default function HotelOutletOrdersPage() {
                   </CardFooter>
                 )}
 
-                {!linked && (order.amountPaid ?? 0) > 0 && order.settlementMethod === 'online' && (
+                {!inStaffApp && !linked && (order.amountPaid ?? 0) > 0 && order.settlementMethod === 'online' && (
                   <CardFooter className="pt-3">
                     <Link
                       to={`/dashboard/hotel/payments?tab=refunds&orderId=${order._id}`}
