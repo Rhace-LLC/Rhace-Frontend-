@@ -221,7 +221,13 @@ function useServiceNames() {
     queryFn: () => hotelServiceApi.list(undefined, true).catch(() => []),
     staleTime: 5 * 60_000,
   });
-  return (code: string) => services?.find((s) => s.routeTo === code)?.name ?? labelOf(code);
+  // A lane is either a legacy shared name ("housekeeping") or `svc_<service id>`,
+  // one lane per service. Never show the raw id to a person.
+  return (code: string) => {
+    const hit = services?.find((s) => s.routeTo === code || `svc_${s._id}` === code);
+    if (hit) return hit.name;
+    return code.startsWith('svc_') ? 'Service' : labelOf(code);
+  };
 }
 
 export function ServicesHub() {

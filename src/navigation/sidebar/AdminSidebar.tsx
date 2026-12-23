@@ -64,10 +64,10 @@ const AdminSidebar = ({ isOpen, onClose, onMenuClick }: AdminSidebarProps) => {
     <>
       {/* Desktop Sidebar */}
       <div className="hidden lg:flex lg:shrink-0">
-        <div className="flex w-64 flex-col bg-emerald-950 pt-0">
+        <div className="flex w-64 flex-col bg-res-sidebar pt-0">
           {/* Logo */}
           <div className="px-4 py-2.5">
-            <div className="flex items-center justify-center rounded-md bg-[#083808] px-0 py-[13px]">
+            <div className="flex items-center justify-center rounded-md bg-res-sidebar-deep px-0 py-[13px]">
               <img src={logo} alt="Rhace Logo" className="h-[22px] w-auto object-contain" />
             </div>
           </div>
@@ -81,7 +81,7 @@ const AdminSidebar = ({ isOpen, onClose, onMenuClick }: AdminSidebarProps) => {
           </div>
 
           {/* Navigation */}
-          <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
+          <nav className="flex-1 space-y-1 sidebar-scroll overflow-y-auto px-3 py-4">
             {menuItems.map((item) => (
               <SidebarItem key={item.label} item={item} onClick={handleItemClick} />
             ))}
@@ -100,13 +100,13 @@ const AdminSidebar = ({ isOpen, onClose, onMenuClick }: AdminSidebarProps) => {
       <div className="fixed bottom-0 right-0 left-0 z-10 flex w-full items-center gap-2 bg-transparent px-2 py-4 md:hidden">
         <button
           aria-label="Search"
-          className="cursor-pointer rounded-full bg-emerald-950 p-4 text-slate-100 shadow-res-low transition-colors outline-none hover:text-white focus-visible:ring-2 focus-visible:ring-white"
+          className="cursor-pointer rounded-full bg-res-sidebar p-4 text-slate-100 shadow-res-low transition-colors outline-none hover:text-white focus-visible:ring-2 focus-visible:ring-white"
         >
           <Search className="size-5 shrink-0" />
         </button>
         <nav
           aria-label="Primary"
-          className="flex flex-1 items-center justify-between gap-1 rounded-full bg-emerald-950 p-1 shadow-res-low"
+          className="flex flex-1 items-center justify-between gap-1 rounded-full bg-res-sidebar p-1 shadow-res-low"
         >
           {menuItems.map((item) => (
             <button
@@ -116,7 +116,7 @@ const AdminSidebar = ({ isOpen, onClose, onMenuClick }: AdminSidebarProps) => {
               onClick={() => handleItemClick(item)}
               className={`cursor-pointer rounded-full p-3 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-white ${
                 item.active
-                  ? 'bg-white text-emerald-950 shadow-res-low'
+                  ? 'bg-white text-res-sidebar shadow-res-low'
                   : 'text-slate-100/70 hover:bg-white/10 hover:text-white'
               }`}
             >
@@ -135,14 +135,14 @@ const AdminSidebar = ({ isOpen, onClose, onMenuClick }: AdminSidebarProps) => {
 
       {/* Mobile Sidebar */}
       <div
-        className={`fixed inset-y-0 left-0 z-30 flex w-64 transform flex-col bg-emerald-950 pt-2 transition-transform duration-300 ease-in-out lg:hidden ${
+        className={`fixed inset-y-0 left-0 z-30 flex w-64 transform flex-col bg-res-sidebar pt-2 transition-transform duration-300 ease-in-out lg:hidden ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
         {/* Mobile Logo with close button */}
         <div className="border-b border-white/10 p-4">
           <div className="flex items-center gap-2">
-            <div className="flex flex-1 items-center justify-center rounded-md bg-[#083808] px-0 py-[13px]">
+            <div className="flex flex-1 items-center justify-center rounded-md bg-res-sidebar-deep px-0 py-[13px]">
               <img src={logo} alt="Rhace Logo" className="h-[19px] w-auto object-contain" />
             </div>
             <button
@@ -164,7 +164,7 @@ const AdminSidebar = ({ isOpen, onClose, onMenuClick }: AdminSidebarProps) => {
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
+        <nav className="flex-1 space-y-1 sidebar-scroll overflow-y-auto px-3 py-4">
           {menuItems.map((item) => (
             <SidebarItem key={item.label} item={item} onClick={handleItemClick} />
           ))}

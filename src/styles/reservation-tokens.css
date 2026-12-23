@@ -64,6 +64,9 @@
   --color-res-brand: #0a6c6d;
   --color-res-brand-hover: #085758;
   --color-res-brand-active: #064344;
+  /* Sidebar: a deep tint of the brand teal, with a slightly darker well for the logo. */
+  --color-res-sidebar: #07484a;
+  --color-res-sidebar-deep: #053a3b;
   --color-res-brand-disabled: #e5e7eb;
   --color-res-secondary: #e0f2f1;
   --color-res-accent: #00a86b;

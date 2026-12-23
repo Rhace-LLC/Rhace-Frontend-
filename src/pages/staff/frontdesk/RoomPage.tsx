@@ -204,7 +204,7 @@ export default function RoomPage() {
                     <li key={s._id} className="flex items-center justify-between gap-2 py-2">
                       <span className="type-res-small text-res-ink">
                         {s.quantity}× {s.name}
-                        {s.routeTo ? <span className="text-res-ink-muted"> · {s.routeTo.replace(/_/g, ' ')}</span> : null}
+                        {s.routeTo && !s.routeTo.startsWith('svc_') ? <span className="text-res-ink-muted"> · {s.routeTo.replace(/_/g, ' ')}</span> : null}
                       </span>
                       <Pill tone={s.prepStatus === 'served' || s.prepStatus === 'done' ? 'green' : 'amber'}>{statusLabel(s.prepStatus)}</Pill>
                     </li>

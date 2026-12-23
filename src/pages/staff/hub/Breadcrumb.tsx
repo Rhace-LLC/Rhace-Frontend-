@@ -19,7 +19,9 @@ export default function Breadcrumb({
 
   const trail: { label: string; to?: string }[] = [{ label: config.homeLabel, to: config.home }];
   const extra = config.queryLabel?.(section, new URLSearchParams(search));
-  if (detail) {
+  if (detail && config.flatSections?.includes(section)) {
+    trail.push({ label });
+  } else if (detail) {
     trail.push(
       { label, to: `${config.home}/${section}` },
       { label: config.detailLabels?.[section] ?? 'Details' }

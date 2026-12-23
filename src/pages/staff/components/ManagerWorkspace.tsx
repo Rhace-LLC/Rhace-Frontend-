@@ -24,6 +24,7 @@ import {
   nightclubPlugin,
   restaurantPlugin,
   PrototypeFloorPlanView,
+  PrototypeManageView,
   PrototypeInventoryManager,
   PrototypeTimelineView,
 } from '@/features/floor-plan';
@@ -42,7 +43,6 @@ import CategoriesPage from '@/pages/vendor/shared/catalog/CategoriesPage';
 import AddOnsPage from '@/pages/vendor/shared/catalog/AddOnsPage';
 import { formatLongDay } from '@/utils/dateTime';
 
-type VenueVertical = 'hotel' | 'club' | 'restaurant';
 type ManagerTab =
   | 'allStaff'
   | 'shifts'
@@ -50,6 +50,7 @@ type ManagerTab =
   | 'activity'
   | 'reservations'
   | 'inventory'
+  | 'manage'
   | 'map'
   | 'canvas'
   | 'menu'
@@ -79,6 +80,8 @@ interface HubLink {
   tab: ManagerTab;
   title: string;
   sub: string;
+  /** Wording that differs by venue type (rooms in a hotel, tables elsewhere). */
+  subs?: Partial<Record<VenueVertical, string>>;
   icon: typeof Users;
   verticals: VenueVertical[];
 }
@@ -121,21 +124,38 @@ const LINKS: HubLink[] = [
   },
   {
     tab: 'inventory',
-    title: 'Tables & rooms',
-    sub: 'Table and room types',
+    title: 'All inventory',
+    sub: 'Everything you offer, by type',
+    subs: {
+      hotel: 'Every room type and the rooms in it',
+      club: 'Every table type and the tables in it',
+      restaurant: 'Every table type and the tables in it',
+    },
     icon: Boxes,
     verticals: ['hotel', 'club', 'restaurant'],
   },
   {
+    tab: 'manage',
+    title: 'Manage inventory',
+    sub: 'Status and details, unit by unit',
+    subs: {
+      hotel: 'Rooms: type, housekeeping status and current guest',
+      club: 'VIP tables: minimum spend, live spend and host',
+      restaurant: 'Tables: capacity, meal stage and time seated',
+    },
+    icon: LayoutGrid,
+    verticals: ['hotel', 'club', 'restaurant'],
+  },
+  {
     tab: 'map',
-    title: 'Floor map',
-    sub: 'Live layout and timeline',
+    title: 'Reservations overview',
+    sub: 'Live timeline of bookings',
     icon: Map,
     verticals: ['hotel', 'club', 'restaurant'],
   },
   {
     tab: 'canvas',
-    title: 'Layout canvas',
+    title: 'Floor map',
     sub: 'See and edit the floor map',
     icon: PenTool,
     verticals: ['hotel', 'club', 'restaurant'],
@@ -212,9 +232,10 @@ const SECTION_TITLES: Record<ManagerTab, string> = {
   reports: 'Reports',
   activity: 'Activity',
   reservations: 'Reservations',
-  inventory: 'Tables & rooms',
-  map: 'Floor map',
-  canvas: 'Layout canvas',
+  inventory: 'All inventory',
+  manage: 'Manage inventory',
+  map: 'Reservations overview',
+  canvas: 'Floor map',
   menu: 'Menu',
   menuItemNew: 'Add dish',
   menuItemEdit: 'Edit dish',
@@ -320,7 +341,7 @@ export default function ManagerWorkspace() {
                   to={pathForTab(link.tab)}
                   icon={link.icon}
                   title={link.title}
-                  description={link.sub}
+                  description={link.subs?.[vertical] ?? link.sub}
                   {...cardValue(link.tab)}
                 />
               ))}
@@ -354,6 +375,15 @@ export default function ManagerWorkspace() {
               {tab === 'activity' && <ActivityTab />}
               {tab === 'reservations' && <VendorReservationsPage vertical={vertical} />}
               {tab === 'inventory' && <PrototypeInventoryManager plugin={PLUGINS[vertical]} />}
+              {tab === 'manage' && (
+                <PrototypeManageView
+                  plugin={PLUGINS[vertical]}
+                  floorPlanPath={`${HOME}/canvas`}
+                  description={
+                    LINKS.find((l) => l.tab === 'manage')?.subs?.[vertical] ?? 'Manage your inventory.'
+                  }
+                />
+              )}
               {tab === 'map' && <PrototypeTimelineView plugin={PLUGINS[vertical]} />}
               {tab === 'canvas' && <PrototypeFloorPlanView plugin={PLUGINS[vertical]} />}
               {tab === 'menu' && (

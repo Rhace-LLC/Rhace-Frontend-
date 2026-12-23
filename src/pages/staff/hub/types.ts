@@ -23,6 +23,8 @@ export interface CrumbConfig {
   sections: Record<string, string>;
   /** Label for a third level (`rooms/:id`), by section. Defaults to "Details". */
   detailLabels?: Record<string, string>;
+  /** Sections whose own URL is not a page: `/lane/:code` shows as one crumb, never a dead link. */
+  flatSections?: string[];
   /** A query-driven level, e.g. `?view=overdue`. Return the label or null. */
   queryLabel?: (section: string, search: URLSearchParams) => string | null;
 }

@@ -78,7 +78,7 @@ export default function ServiceRequestsQueue({ routeTo }: { routeTo?: string }) 
   if (requests.length === 0) {
     return (
       <p className="type-res-small py-6 text-center font-normal text-res-ink-muted">
-        No open requests{routeTo ? ` for ${routeTo.replace('_', ' ')}` : ''}.
+        No open requests.
       </p>
     );
   }

@@ -1,4 +1,4 @@
-import { type RouteObject } from 'react-router-dom';
+import { Navigate, type RouteObject } from 'react-router-dom';
 import HubLayout from '../hub/HubLayout';
 import {
   CASHIER_CRUMBS,
@@ -84,6 +84,8 @@ export const roleHubRoutes: RouteObject[] = [
     element: <HubLayout roles={['service_staff']} crumbs={SERVICES_CRUMBS} />,
     children: [
       { index: true, element: <ServicesHub /> },
+      // `/lane` alone is not a page; send it to the hub instead of a 404.
+      { path: 'lane', element: <Navigate to="/staff/services" replace /> },
       { path: 'lane/:code', element: <ServicesLane /> },
     ],
   },

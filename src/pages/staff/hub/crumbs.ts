@@ -68,6 +68,7 @@ export const SERVICES_CRUMBS: CrumbConfig = {
   homeLabel: 'Guest services',
   home: '/staff/services',
   sections: { lane: 'Requests' },
+  flatSections: ['lane'],
 };
 
 export const CASHIER_CRUMBS: CrumbConfig = {
@@ -85,9 +86,10 @@ export const MANAGER_CRUMBS: CrumbConfig = {
     reports: 'Reports',
     activity: 'Activity',
     reservations: 'Reservations',
-    inventory: 'Tables & rooms',
-    map: 'Floor map',
-    canvas: 'Layout canvas',
+    inventory: 'All inventory',
+    manage: 'Manage inventory',
+    map: 'Reservations overview',
+    canvas: 'Floor map',
     menu: 'Menu',
     drinks: 'Drinks',
     categories: 'Categories',

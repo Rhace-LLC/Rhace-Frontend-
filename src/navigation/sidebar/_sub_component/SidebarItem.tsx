@@ -28,7 +28,7 @@ export function SidebarItem({ item, onClick, hasChildren, expanded, indent }: Si
         indent ? 'pl-9' : ''
       } ${
         item.active
-          ? 'bg-white text-emerald-950 shadow-res-medium'
+          ? 'bg-white text-res-sidebar shadow-res-medium'
           : 'text-slate-100/80 hover:bg-white/10 hover:text-white'
       }`}
     >
