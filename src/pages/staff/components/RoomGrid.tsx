@@ -1,4 +1,6 @@
 import { useMemo } from 'react';
+import { formatFloor } from '@/features/floor-plan/domain/floorLabel';
+import { unitDisplayName } from '@/features/floor-plan/domain/unitDisplay';
 import { BedDouble, LogIn, LogOut, Receipt, Wrench } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ROOM_STATUS, roomStatusMeta } from './roomStatus';
@@ -63,7 +65,7 @@ export default function RoomGrid({
         <div key={floor} className="space-y-2.5">
           <div className="flex items-center gap-2">
             <h3 className="type-res-caption font-medium tracking-[0.2px] text-res-ink-muted uppercase">
-              {floor}
+              {floor === 'Unassigned floor' ? floor : formatFloor(floor)}
             </h3>
             <span className="type-res-small rounded-full bg-res-surface px-2.5 py-0.5 font-semibold text-res-ink-muted">
               {floorUnits.length}
@@ -86,9 +88,9 @@ export default function RoomGrid({
                 >
                   <div>
                     <div className="flex items-start justify-between gap-2">
-                      <span className="type-res-body flex items-center gap-1.5 font-semibold text-res-ink">
-                        <BedDouble className="h-4 w-4 shrink-0 text-res-brand" />
-                        Room {unit.label}
+                      <span className="type-res-body flex min-w-0 items-start gap-1.5 font-semibold break-words text-res-ink">
+                        <BedDouble className="mt-0.5 h-4 w-4 shrink-0 text-res-brand" />
+                        {unitDisplayName(unit.label, 'hotel')}
                       </span>
                       <span
                         className={cn(
@@ -105,7 +107,7 @@ export default function RoomGrid({
                         <Wrench className="h-3 w-3" /> Needs maintenance
                       </p>
                     )}
-                    <p className="type-res-body mt-1.5 truncate text-res-ink">
+                    <p className="type-res-body mt-1.5 break-words text-res-ink" title={guest || undefined}>
                       {guest ? (
                         <span className="font-medium">{guest}</span>
                       ) : (

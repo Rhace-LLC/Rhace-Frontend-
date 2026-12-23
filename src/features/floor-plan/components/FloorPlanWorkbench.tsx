@@ -365,6 +365,8 @@ export function FloorPlanWorkbench({
         onDeleteSection={store.deleteSection}
         onAddFloor={store.addFloor}
         onDeleteFloor={store.deleteFloor}
+        onRenameSection={store.renameSection}
+        onRenameFloor={store.renameFloor}
         updateEntity={(id, patch) => store.updateEntity(id, patch)}
         activeOverlays={activeOverlays}
         toggleOverlay={toggleOverlay}

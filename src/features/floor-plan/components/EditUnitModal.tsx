@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { formatFloor } from '../domain/floorLabel';
 import { toast } from 'react-toastify';
 import { Modal } from '@/components/others/RhaceModal';
 import { useUpdateUnit } from '../api/hooks';
@@ -114,7 +115,7 @@ export function EditUnitModal({ unit, kind, floors, sections, onClose }: EditUni
               <option value="">No floor</option>
               {floors.map((floor) => (
                 <option key={floor} value={floor}>
-                  {floor}
+                  {formatFloor(floor)}
                 </option>
               ))}
             </select>

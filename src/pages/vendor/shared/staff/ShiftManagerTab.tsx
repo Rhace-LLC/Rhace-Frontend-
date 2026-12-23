@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { formatFloor } from '@/features/floor-plan/domain/floorLabel';
 import { toast } from 'react-toastify';
 import {
   Calendar,
@@ -466,7 +467,7 @@ export function ShiftManagerTab({
             {groups.map((group) => {
               const unit = group.unit;
               const unitLabel = unit?.label || group.refId;
-              const location = [unit?.floorId, unit?.sectionId].filter(Boolean).join(' · ');
+              const location = [unit?.floorId ? formatFloor(unit.floorId) : '', unit?.sectionId].filter(Boolean).join(' · ');
               const full = group.count >= group.capacity;
               const unassigned = group.count === 0;
               return (

@@ -17,11 +17,12 @@ import { unitDisplayName } from '../domain/unitDisplay';
 import { canTransition } from '../domain/transitions';
 import { allBlueprints } from '../domain/blueprintStore';
 import { findBlueprint } from '../domain/blueprints';
+import { formatFloor } from '../domain/floorLabel';
 import type { ClubTableState } from '../domain/types';
 
 import { formatPrice } from '@/utils/money';
 function renderScopeNav(ctx: TopBarContext) {
-  const { plan, mode, setPlanMeta, addFloor, deleteFloor } = ctx;
+  const { plan, mode, setPlanMeta, addFloor, deleteFloor, renameFloor } = ctx;
   // `??` alone never catches `floors: []` (the backend default) — treat empty
   // lists as missing so the Floor dropdown always has options.
   const floors = plan.floors?.length ? plan.floors : plan.floor ? [plan.floor] : ['Ground Floor'];
@@ -35,6 +36,7 @@ function renderScopeNav(ctx: TopBarContext) {
       onSelectFloor={(value) => setPlanMeta({ floor: value })}
       onAddFloor={(name) => addFloor('', name)}
       onDeleteFloor={() => deleteFloor('', currentFloor)}
+      onRenameFloor={(to) => renameFloor('', currentFloor, to)}
     />
   );
 }
@@ -145,7 +147,7 @@ function renderManageCard(entity: FloorEntity, actions: ManageCardActions) {
       statusLabel={meta.label}
       statusColor={meta.color}
       guestLabel={host ? `Host ${host}` : party}
-      locationLabel={floor ? `Floor ${floor}` : undefined}
+      locationLabel={floor ? formatFloor(floor) : undefined}
       extras={
         min > 0 ? (
           <div>

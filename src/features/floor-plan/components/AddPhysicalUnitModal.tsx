@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { formatFloor } from '../domain/floorLabel';
 import { Modal } from '@/components/others/RhaceModal';
 import { CATEGORY_OBJECTS } from '../domain/adapter';
 import { stateOptions } from '../domain/states';
@@ -168,7 +169,7 @@ export function AddPhysicalUnitModal({
               {floors.length === 0 && <option value="">Default</option>}
               {floors.map((option) => (
                 <option key={option} value={option}>
-                  {option}
+                  {formatFloor(option)}
                 </option>
               ))}
             </select>
@@ -186,7 +187,7 @@ export function AddPhysicalUnitModal({
               {sections.length === 0 && <option value="">Unassigned</option>}
               {sections.map((option) => (
                 <option key={option} value={option}>
-                  {option}
+                  {formatFloor(option)}
                 </option>
               ))}
             </select>

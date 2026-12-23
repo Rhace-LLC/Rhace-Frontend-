@@ -273,6 +273,13 @@ export function useApiFloorPlanStore(vertical: FloorVertical, planId?: string): 
         if (planId)
           floorPlanService.deleteFloor(planId, floor, section || undefined).then(invalidate);
       },
+      renameSection: (name, to) => {
+        if (planId) floorPlanService.renameArea(planId, name, to).then(invalidate);
+      },
+      renameFloor: (section, floor, to) => {
+        if (planId)
+          floorPlanService.renameFloor(planId, floor, to, section || undefined).then(invalidate);
+      },
       save: invalidate,
       undo: noop,
       redo: noop,

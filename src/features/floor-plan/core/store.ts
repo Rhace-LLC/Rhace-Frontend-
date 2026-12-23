@@ -31,6 +31,8 @@ export interface FloorPlanStore {
   deleteSection: (name: string) => void;
   addFloor: (section: string, name: string) => void;
   deleteFloor: (section: string, floor: string) => void;
+  renameSection: (name: string, to: string) => void;
+  renameFloor: (section: string, floor: string, to: string) => void;
   save: () => void;
   undo: () => void;
   redo: () => void;

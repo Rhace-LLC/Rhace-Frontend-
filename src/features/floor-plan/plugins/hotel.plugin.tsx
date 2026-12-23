@@ -12,6 +12,7 @@ import type {
 import { ScopeNav } from '../components/overlays/ScopeNav';
 import { BlueprintSpecs } from '../components/BlueprintSpecs';
 import { ManageUnitCard } from '../components/ManageUnitCard';
+import { formatFloor } from '../domain/floorLabel';
 import { stateMetaFor } from '../domain/states';
 import { unitDisplayName } from '../domain/unitDisplay';
 import { canTransition } from '../domain/transitions';
@@ -20,7 +21,17 @@ import { findBlueprint } from '../domain/blueprints';
 import { formatShortDay, formatWeekday } from '@/utils/dateTime';
 
 function renderScopeNav(ctx: TopBarContext) {
-  const { plan, mode, setPlanMeta, addSection, deleteSection, addFloor, deleteFloor } = ctx;
+  const {
+    plan,
+    mode,
+    setPlanMeta,
+    addSection,
+    deleteSection,
+    addFloor,
+    deleteFloor,
+    renameSection,
+    renameFloor,
+  } = ctx;
   const sections = plan.areas ?? [];
   const activeSection = plan.activeArea || sections[0] || '';
   // `??` alone never catches `floors: []` (the backend default) — treat empty
@@ -48,11 +59,13 @@ function renderScopeNav(ctx: TopBarContext) {
       }
       onAddArea={(name) => addSection(name)}
       onDeleteArea={() => deleteSection(activeSection)}
+      onRenameArea={(to) => renameSection(activeSection, to)}
       floorOptions={floors}
       activeFloor={currentFloor}
       onSelectFloor={(value) => setPlanMeta({ floor: value })}
       onAddFloor={(name) => addFloor(activeSection, name)}
       onDeleteFloor={() => deleteFloor(activeSection, currentFloor)}
+      onRenameFloor={(to) => renameFloor(activeSection, currentFloor, to)}
     />
   );
 }
@@ -83,7 +96,7 @@ function renderTile(entity: FloorEntity, ctx: TileContext) {
       }
     >
       <div className="flex items-start justify-between">
-        <div className="text-xs font-semibold text-gray-900">
+        <div className="min-w-0 text-xs font-semibold leading-tight break-words text-gray-900">
           {unitDisplayName(b.name, ctx.vertical)}
         </div>
         {isOOO && <Wrench size={12} className="text-red-500" />}
@@ -99,7 +112,10 @@ function renderTile(entity: FloorEntity, ctx: TileContext) {
           {meta.label}
         </span>
         {b.guestName ? (
-          <span className="max-w-[60%] truncate text-[9px] text-gray-500">
+          <span
+            className="max-w-[60%] text-right text-[9px] leading-tight break-words text-gray-500"
+            title={String(b.guestName)}
+          >
             {String(b.guestName)}
           </span>
         ) : null}
@@ -122,7 +138,7 @@ function renderManageCard(entity: FloorEntity, actions: ManageCardActions) {
       statusLabel={meta.label}
       statusColor={meta.color}
       guestLabel={b.guestName ? String(b.guestName) : undefined}
-      locationLabel={floor ? `Floor ${floor}` : undefined}
+      locationLabel={floor ? formatFloor(floor) : undefined}
       extras={
         typeof b.capacity === 'number' ? (
           <p className="type-res-small font-normal text-res-ink-muted">Sleeps {b.capacity}</p>

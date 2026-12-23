@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { formatFloor } from '@/features/floor-plan/domain/floorLabel';
 import { toast } from 'react-toastify';
 import { ChevronLeft, Download, Printer, QrCode, RefreshCcw, Settings2 } from 'lucide-react';
 import { downloadRoomQr } from '@/features/stay/qrDownload';
@@ -259,7 +260,7 @@ const GuestOrderingSection = ({ onBack }: { onBack: () => void }) => {
                     <option value={ALL}>All floors</option>
                     {floors.map((f) => (
                       <option key={f} value={f}>
-                        {f}
+                        {formatFloor(f)}
                       </option>
                     ))}
                   </select>

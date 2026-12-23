@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { unitDisplayName } from '@/features/floor-plan/domain/unitDisplay';
 import { useOutletContext } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { Building2, ChevronDown, Clock, DoorOpen, RefreshCw, Wrench } from 'lucide-react';
@@ -490,7 +491,7 @@ export default function HousekeepingWorkspace({
                   className="rounded-res-md border border-res-line bg-res-card p-4 shadow-res-low"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="type-res-h3 text-res-ink">Room {row.label}</span>
+                    <span className="type-res-h3 text-res-ink">{unitDisplayName(row.label, 'hotel')}</span>
                     {station && (
                       <span className="type-res-small rounded-full bg-res-secondary px-2.5 py-1 font-semibold text-res-brand">
                         My station
@@ -640,7 +641,7 @@ export default function HousekeepingWorkspace({
                       <Wrench className="h-4 w-4 text-res-brand" />
                     </span>
                     <div>
-                      <p className="type-res-body font-semibold text-res-ink">Room {row.label}</p>
+                      <p className="type-res-body font-semibold text-res-ink">{unitDisplayName(row.label, 'hotel')}</p>
                       <p className="type-res-small font-normal text-res-ink-muted">
                         {maintenance.find((m) => m.unitId === row.unit._id)?.note ??
                           formatWhen(row.row.date)}

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { formatFloor } from '../domain/floorLabel';
 import { ChevronRight, Pencil, Plus, QrCode as QrCodeIcon, Settings2 } from 'lucide-react';
 import type { VerticalPlugin } from '../core/plugin';
 import { useCreateFloorPlan, useCreateUnit, useFloorPlans, usePhysicalUnits } from '../api/hooks';
@@ -313,7 +314,7 @@ export function BlueprintDetailView({ plugin, blueprint, onBack }: BlueprintDeta
                               {kind} {unit.label}
                             </h3>
                             <p className="type-res-small line-clamp-1 font-normal text-res-ink-muted">
-                              {unit.floorId || 'No floor'}
+                              {formatFloor(unit.floorId, 'No floor')}
                               {unit.sectionId ? ` · ${unit.sectionId}` : ''}
                             </p>
                           </div>

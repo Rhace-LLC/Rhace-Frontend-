@@ -1,4 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
+import { formatFloor } from '../domain/floorLabel';
 import { Clock, Users } from 'lucide-react';
 import type { BusinessData, FloorEntity, FloorPlan, SpatialData } from '../core/types';
 import type {
@@ -69,7 +70,7 @@ function restaurantBlueprint(entity: FloorEntity) {
 }
 
 function renderScopeNav(ctx: TopBarContext) {
-  const { plan, mode, setPlanMeta, mutate, deleteSection, addFloor, deleteFloor } = ctx;
+  const { plan, mode, setPlanMeta, mutate, deleteSection, addFloor, deleteFloor, renameFloor } = ctx;
   const areas = plan.areas ?? [];
   const activeArea = plan.activeArea || areas[0] || '';
   // `??` alone never catches `floors: []` (the backend default) — treat empty
@@ -109,6 +110,28 @@ function renderScopeNav(ctx: TopBarContext) {
     });
   };
 
+  const renameArea = (to: string) => {
+    const next = to.trim();
+    if (!next || next === activeArea || areas.includes(next)) return;
+    mutate((p) => ({
+      ...p,
+      areas: (p.areas ?? []).map((a) => (a === activeArea ? next : a)),
+      activeArea: next,
+      entities: p.entities.map((entity) => {
+        const data = entity.businessData;
+        if (data?.area !== activeArea) return entity;
+        return {
+          ...entity,
+          businessData: {
+            ...data,
+            area: next,
+            ...(entity.type === 'area' && data.name === activeArea ? { name: next } : {}),
+          },
+        };
+      }),
+    }));
+  };
+
   return (
     <ScopeNav
       mode={mode}
@@ -118,11 +141,13 @@ function renderScopeNav(ctx: TopBarContext) {
       onSelectArea={(value) => setPlanMeta({ activeArea: value })}
       onAddArea={addArea}
       onDeleteArea={() => deleteSection(activeArea)}
+      onRenameArea={renameArea}
       floorOptions={floors}
       activeFloor={currentFloor}
       onSelectFloor={(value) => setPlanMeta({ floor: value })}
       onAddFloor={(name) => addFloor('', name)}
       onDeleteFloor={() => deleteFloor('', currentFloor)}
+      onRenameFloor={(to) => renameFloor('', currentFloor, to)}
     />
   );
 }
@@ -188,7 +213,7 @@ function renderManageCard(entity: FloorEntity, actions: ManageCardActions) {
       statusLabel={meta.label}
       statusColor={meta.color}
       locationLabel={
-        [area ? String(area) : '', floor ? `Floor ${floor}` : ''].filter(Boolean).join(' · ') ||
+        [area ? String(area) : '', floor ? formatFloor(String(floor)) : ''].filter(Boolean).join(' · ') ||
         undefined
       }
       extras={

@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { formatFloor } from '../domain/floorLabel';
 import { Modal } from '@/components/others/RhaceModal';
 import { LogIn, LogOut } from 'lucide-react';
 import {
@@ -84,7 +85,7 @@ export function UnitManageModal({ unitId, vertical, blueprints, onClose }: UnitM
             <dt className="text-gray-500">Blueprint</dt>
             <dd className="text-gray-900">{blueprint?.name ?? '—'}</dd>
             <dt className="text-gray-500">Floor</dt>
-            <dd className="text-gray-900">{unit.floorId || '—'}</dd>
+            <dd className="text-gray-900">{formatFloor(unit.floorId, '—')}</dd>
             <dt className="text-gray-500">Section</dt>
             <dd className="text-gray-900">{unit.sectionId || '—'}</dd>
             <dt className="text-gray-500">Capacity</dt>

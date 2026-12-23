@@ -1,4 +1,5 @@
 import { Redo2, RotateCcw, Undo2 } from 'lucide-react';
+import { formatFloor } from '../domain/floorLabel';
 import type { BusinessData, CanvasMode, FloorEntity, FloorPlan, SpatialData } from '../core/types';
 import type { ToolbarItem, VerticalPlugin } from '../core/plugin';
 
@@ -20,6 +21,8 @@ interface FloorPlanToolbarProps {
   onDeleteSection: (name: string) => void;
   onAddFloor: (section: string, name: string) => void;
   onDeleteFloor: (section: string, floor: string) => void;
+  onRenameSection: (name: string, to: string) => void;
+  onRenameFloor: (section: string, floor: string, to: string) => void;
   updateEntity: (
     id: string,
     patch: { businessData?: Partial<BusinessData>; spatialData?: Partial<SpatialData> }
@@ -47,6 +50,8 @@ export function FloorPlanToolbar({
   onDeleteSection,
   onAddFloor,
   onDeleteFloor,
+  onRenameSection,
+  onRenameFloor,
   updateEntity,
   activeOverlays,
   toggleOverlay,
@@ -59,7 +64,7 @@ export function FloorPlanToolbar({
           <div>
             <h1 className="text-sm font-semibold capitalize text-gray-900">{plugin.label}</h1>
             <p className="text-xs capitalize text-gray-500">
-              {plan.entities.length} objects · {plan.floor ?? ''}
+              {plan.entities.length} objects · {formatFloor(plan.floor)}
             </p>
           </div>
           {plugin.renderTopBar && (
@@ -75,6 +80,8 @@ export function FloorPlanToolbar({
                 deleteSection: onDeleteSection,
                 addFloor: onAddFloor,
                 deleteFloor: onDeleteFloor,
+                renameSection: onRenameSection,
+                renameFloor: onRenameFloor,
               })}
             </div>
           )}

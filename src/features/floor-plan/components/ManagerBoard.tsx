@@ -65,6 +65,8 @@ export function ManagerBoard({
             deleteSection: store.deleteSection,
             addFloor: store.addFloor,
             deleteFloor: store.deleteFloor,
+            renameSection: store.renameSection,
+            renameFloor: store.renameFloor,
             addEntity: store.addEntity,
             updateEntity: (id, patch) => store.updateEntity(id, patch),
           })}

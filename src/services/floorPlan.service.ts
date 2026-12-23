@@ -92,6 +92,22 @@ class FloorPlanService {
     return res.data;
   }
 
+  async renameFloor(id: string, name: string, to: string, area?: string) {
+    const res = await api.patch<FloorPlanApiEnvelope<FloorPlanDto>>(
+      `/floor-plans/${id}/floors/${encodeURIComponent(name)}`,
+      { name: to, area }
+    );
+    return res.data;
+  }
+
+  async renameArea(id: string, name: string, to: string) {
+    const res = await api.patch<FloorPlanApiEnvelope<FloorPlanDto>>(
+      `/floor-plans/${id}/areas/${encodeURIComponent(name)}`,
+      { name: to }
+    );
+    return res.data;
+  }
+
   async deleteFloor(id: string, name: string, area?: string) {
     const res = await api.delete<FloorPlanApiEnvelope<FloorPlanDto>>(
       `/floor-plans/${id}/floors/${encodeURIComponent(name)}`,
