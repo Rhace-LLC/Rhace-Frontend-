@@ -19,6 +19,7 @@ import {
 import { money } from '@/features/orders/money';
 import type { OrderDto, OrderLineDto } from '@/features/orders/types';
 import { formatDateTime, formatRelative } from '@/utils/dateTime';
+import { progressByStation, stationOf } from './waiterTracking';
 
 const PAYMENT_LABEL: Record<string, string> = {
   unpaid: 'Unpaid',
@@ -34,44 +35,12 @@ const LINE_STATE: Record<string, string> = {
   served: 'Served',
 };
 
-/** Which team makes each kind of item, so "waiting on" names a team a waiter can chase. */
-const STATION: Record<string, string> = {
-  dish: 'Kitchen',
-  drink: 'Bar',
-  bottle_set: 'Bar & cellar',
-  hotel_service: 'Guest services',
-};
-const stationOf = (line: OrderLineDto) => STATION[line.itemType] ?? 'Kitchen';
-
-const isDone = (line: OrderLineDto) => line.prepStatus === 'ready' || line.prepStatus === 'served';
-
 const LINE_PILL: Record<string, string> = {
   queued: 'bg-amber-50 text-amber-700',
   preparing: 'bg-res-brand text-res-ink-inverted',
   ready: 'bg-res-secondary text-res-brand',
   served: 'bg-res-secondary text-res-brand',
 };
-
-interface StationProgress {
-  station: string;
-  total: number;
-  done: number;
-  preparing: number;
-}
-
-/** One row per team: how much of its part is finished. */
-function progressByStation(lines: OrderLineDto[]): StationProgress[] {
-  const map = new Map<string, StationProgress>();
-  for (const line of lines) {
-    const station = stationOf(line);
-    const row = map.get(station) ?? { station, total: 0, done: 0, preparing: 0 };
-    row.total += 1;
-    if (isDone(line)) row.done += 1;
-    else if (line.prepStatus === 'preparing') row.preparing += 1;
-    map.set(station, row);
-  }
-  return [...map.values()];
-}
 
 function Row({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: string }) {
   return (

@@ -35,6 +35,7 @@ import {
 import type { FloorPlanDto, FloorPlanLayoutDto, PhysicalUnitDto } from '@/types';
 import TableMap from './TableMap';
 import WaiterOrderDetails from './WaiterOrderDetails';
+import WaiterTrackingChips from './WaiterTrackingChips';
 import MyStationsCard from './MyStationsCard';
 import { formatRelative, formatWhen, minutesSince, todayKey } from '@/utils/dateTime';
 
@@ -666,6 +667,7 @@ export default function WaiterWorkspace({ section = 'orders' }: { section?: Wait
                               {lines.length > 3 ? ` +${lines.length - 3} more` : ''}
                             </span>
                           )}
+                          <WaiterTrackingChips order={order} />
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap">
                           <span
