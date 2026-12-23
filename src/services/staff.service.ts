@@ -502,8 +502,8 @@ class StaffService {
   }
 
   /** Hub card numbers for the caller's own role. */
-  async getMyCounters() {
-    const res = await api.get('/staff/me/counters');
+  async getMyCounters(params?: { serviceFrom?: string; serviceTo?: string }) {
+    const res = await api.get('/staff/me/counters', { params });
     return (res.data?.data ?? {}) as Record<string, number | boolean | Record<string, number>>;
   }
 

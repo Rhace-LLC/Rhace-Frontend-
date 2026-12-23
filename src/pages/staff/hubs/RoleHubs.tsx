@@ -137,34 +137,48 @@ export function VipHub() {
 
 // ─── Kitchen, bar, cellar: land straight on the tickets ─────────────────────
 
-/** The board is the job, so it is the landing page. Side pages hang off it. */
-export function StationHome({ cfg }: { cfg: StationConfig }) {
+/** Overview for a kitchen or bar: the queue, the 86 list and, where it applies, stations. */
+export function StationHub({ cfg }: { cfg: StationConfig }) {
   const { data: c } = useRoleCounters<Counters>();
-  const links: { to: string; icon: LucideIcon; title: string; value?: number }[] = [
-    { to: `/staff/${cfg.key}/menu`, icon: UtensilsCrossed, title: '86 list', value: n(c, 'itemsOff') },
+  const preparing = n(c, 'preparing');
+  const late = n(c, 'late');
+  const cards: HubCard[] = [
+    {
+      to: `/staff/${cfg.key}/queue`,
+      icon: ClipboardList,
+      title: 'Queue',
+      description: 'Incoming tickets. Start, finish and bump them.',
+      value: n(c, 'newTickets'),
+      hint: c
+        ? `${preparing ?? 0} preparing${late ? ` · ${late} running late` : ''}`
+        : undefined,
+      alert: Boolean(late),
+    },
+    {
+      to: `/staff/${cfg.key}/menu`,
+      icon: UtensilsCrossed,
+      title: '86 list',
+      description: 'Mark items unavailable and bring them back.',
+      value: n(c, 'itemsOff'),
+      hint: 'Currently off the menu',
+    },
     ...(cfg.stations
-      ? [{ to: `/staff/${cfg.key}/stations`, icon: MapPinned, title: 'My stations' }]
+      ? [
+          {
+            to: `/staff/${cfg.key}/stations`,
+            icon: MapPinned,
+            title: 'My stations',
+            description: 'Claim the tables you are covering.',
+          },
+        ]
       : []),
   ];
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        {links.map(({ to, icon: Icon, title, value }) => (
-          <Link
-            key={to}
-            to={to}
-            className="type-res-small inline-flex items-center gap-1.5 rounded-full bg-res-card px-4 py-2 font-semibold text-res-ink shadow-res-low outline-none hover:text-res-brand focus-visible:ring-2 focus-visible:ring-res-brand"
-          >
-            <Icon className="h-4 w-4" aria-hidden /> {title}
-            {value ? (
-              <span className="rounded-full bg-res-secondary px-2 text-res-brand">{value}</span>
-            ) : null}
-          </Link>
-        ))}
-      </div>
-      <TicketBoard title={cfg.title} itemTypes={cfg.itemTypes} addOnAlert={cfg.addOnAlert} />
-    </div>
-  );
+  return <HubPage title={cfg.title} cards={cards} />;
+}
+
+/** The ticket board itself, full width. */
+export function StationQueue({ cfg }: { cfg: StationConfig }) {
+  return <TicketBoard title={cfg.title} itemTypes={cfg.itemTypes} addOnAlert={cfg.addOnAlert} />;
 }
 
 // ─── Housekeeping ────────────────────────────────────────────────────────────

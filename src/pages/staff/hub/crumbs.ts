@@ -39,17 +39,17 @@ export const STATION_CRUMBS: Record<'kitchen' | 'bar' | 'cellar', CrumbConfig> =
   kitchen: {
     homeLabel: 'Kitchen',
     home: '/staff/kitchen',
-    sections: { menu: '86 list' },
+    sections: { queue: 'Queue', menu: '86 list' },
   },
   bar: {
     homeLabel: 'Bar',
     home: '/staff/bar',
-    sections: { menu: '86 list', stations: 'My stations' },
+    sections: { queue: 'Queue', menu: '86 list', stations: 'My stations' },
   },
   cellar: {
     homeLabel: 'Cellar',
     home: '/staff/cellar',
-    sections: { menu: '86 list', stations: 'My stations' },
+    sections: { queue: 'Queue', menu: '86 list', stations: 'My stations' },
   },
 };
 

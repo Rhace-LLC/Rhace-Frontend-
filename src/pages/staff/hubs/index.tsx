@@ -23,7 +23,8 @@ import {
   HousekeepingHub,
   ServicesHub,
   ServicesLane,
-  StationHome,
+  StationHub,
+  StationQueue,
   VipHub,
   WaiterHub,
   WaiterLayout,
@@ -32,9 +33,10 @@ import { STATION_CONFIGS, type StationConfig } from './stations';
 
 const stationRoutes = (cfg: StationConfig): RouteObject => ({
   path: `/staff/${cfg.key}`,
-  element: <HubLayout roles={[cfg.role]} crumbs={STATION_CRUMBS[cfg.key]} wide />,
+  element: <HubLayout roles={[cfg.role]} crumbs={STATION_CRUMBS[cfg.key]} />,
   children: [
-    { index: true, element: <StationHome cfg={cfg} /> },
+    { index: true, element: <StationHub cfg={cfg} /> },
+    { path: 'queue', element: <StationQueue cfg={cfg} /> },
     { path: 'menu', element: <Item86Panel kinds={cfg.stock} /> },
     ...(cfg.stations ? [{ path: 'stations', element: <MyStationsCard unitType="table" /> }] : []),
   ],
