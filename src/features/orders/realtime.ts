@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { createElement, useEffect, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import { toast } from 'react-toastify';
 import { envConfig } from '@/envloader';
 import { socketHandshakeAuth } from '@/lib/storage';
+import { TableCallToast } from './TableCallToast';
 
 /** Order lifecycle events the backend pushes to `vendor:<id>` rooms. */
 export const ORDER_REALTIME_EVENTS = [
@@ -87,6 +88,7 @@ export function useOrderRealtime(
 }
 
 interface TableCallPayload {
+  unitId?: string;
   unitLabel?: string;
   nickname?: string;
 }
@@ -96,12 +98,22 @@ export function useTableCallAlerts(enabled = true): void {
   useVendorEvents(
     enabled ? ['table:bill_requested', 'table:waiter_called'] : [],
     (event, payload) => {
-      const { unitLabel = 'A table', nickname = 'A guest' } = (payload ?? {}) as TableCallPayload;
-      toast.info(
+      const { unitId, unitLabel = 'A table', nickname = 'A guest' } = (payload ?? {}) as TableCallPayload;
+      const message =
         event === 'table:bill_requested'
           ? `${unitLabel}: ${nickname} wants the bill`
-          : `${unitLabel}: ${nickname} is calling a waiter`,
-        { autoClose: 12000, toastId: `${event}:${unitLabel}` }
+          : `${unitLabel}: ${nickname} is calling a waiter`;
+      const toastId = `${event}:${unitLabel}`;
+      toast.info(
+        event === 'table:waiter_called'
+          ? createElement(TableCallToast, {
+              message,
+              unitId,
+              unitLabel,
+              onDone: () => toast.dismiss(toastId),
+            })
+          : message,
+        { autoClose: 12000, toastId }
       );
     }
   );

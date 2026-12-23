@@ -1,14 +1,31 @@
 import { Fragment, useCallback, useEffect, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import {
-  Activity as ActivityIcon,
+  AlertTriangle,
   CalendarDays,
   ChevronDown,
+  ExternalLink,
   Loader2,
   RefreshCw,
+  Search,
   User,
+  Users,
 } from 'lucide-react';
-import { staffService, type StaffActivityDto, type StaffMember } from '@/services/staff.service';
+import {
+  staffService,
+  type ActivityCategory,
+  type ActivitySummary,
+  type StaffActivityDto,
+  type StaffMember,
+} from '@/services/staff.service';
+import {
+  CATEGORY_LABELS,
+  CATEGORY_ORDER,
+  activityLink,
+  describeExtraActivity,
+  type ActivityStory,
+} from './activityStories';
 import {
   formatDateRange,
   formatDayLabel,
@@ -107,10 +124,7 @@ const namedKind = (kind: 'Room' | 'Table', label?: unknown): string | undefined 
 
 /* ── Per-action story: title + human detail lines ── */
 
-export interface ActivityStory {
-  title: string;
-  lines: string[];
-}
+export type { ActivityStory };
 
 export function describeActivity(entry: StaffActivityDto): ActivityStory {
   const meta = (entry.metadata ?? {}) as Record<string, unknown>;
@@ -259,6 +273,8 @@ export function describeActivity(entry: StaffActivityDto): ActivityStory {
     }
 
     default: {
+      const extra = describeExtraActivity(entry);
+      if (extra) return extra;
       // Unknown future actions: curated known keys only — never raw dumps.
       const lines = orderLines(meta);
       return { title: prettyWords(entry.action), lines };
@@ -287,7 +303,30 @@ const activityName = (value: StaffActivityDto['staff'], fallback?: string) =>
 const PAGE = 200;
 const weekAgoKey = () => toDateKey(new Date(Date.now() - 6 * 24 * 60 * 60 * 1000), LAGOS);
 
-export function ActivityTab({ onRefresh }: { onRefresh?: () => void }) {
+const ROLE_OPTIONS = [
+  'manager',
+  'waiter',
+  'chef',
+  'bartender',
+  'bar_staff',
+  'vip_host',
+  'front_desk',
+  'housekeeping',
+  'service_staff',
+  'cashier',
+  'staff',
+];
+
+/** `mine` shows only the signed-in staff member's own entries (no team filters). */
+export function ActivityTab({ onRefresh, mine = false }: { onRefresh?: () => void; mine?: boolean }) {
+  const location = useLocation();
+  const vertical = /^\/dashboard\/(hotel|restaurant|club)\b/.exec(location.pathname)?.[1] ?? null;
+  const [category, setCategory] = useState<ActivityCategory | 'all'>('all');
+  const [attention, setAttention] = useState(false);
+  const [role, setRole] = useState('all');
+  const [search, setSearch] = useState('');
+  const [query, setQuery] = useState('');
+  const [summary, setSummary] = useState<ActivitySummary | null>(null);
   const [from, setFrom] = useState(weekAgoKey);
   const [to, setTo] = useState(todayKey);
   const [limit, setLimit] = useState(PAGE);
@@ -301,14 +340,30 @@ export function ActivityTab({ onRefresh }: { onRefresh?: () => void }) {
   const load = useCallback(async () => {
     try {
       setIsFetching(true);
-      const res = await staffService.getActivity({
+      const params = {
         from,
         to,
         staffId: staffId === 'all' ? undefined : staffId,
+        category: category === 'all' ? undefined : category,
+        severity: attention ? 'sensitive' : undefined,
+        role: role === 'all' ? undefined : role,
+        q: query || undefined,
         limit,
-      });
+      };
+      const res = await (mine ? staffService.getMyActivity(params) : staffService.getActivity(params));
       setActivity(res.docs || []);
       setTotal(res.total ?? 0);
+      if (!mine) {
+        // Counts ignore the category/attention chips so they stay a stable menu.
+        const counts = await staffService.getActivitySummary({
+          from,
+          to,
+          staffId: params.staffId,
+          role: params.role,
+          q: params.q,
+        });
+        setSummary(counts);
+      }
     } catch (error) {
       console.error(error);
       toast.error('Failed to load activity');
@@ -316,14 +371,24 @@ export function ActivityTab({ onRefresh }: { onRefresh?: () => void }) {
       setIsFetching(false);
       setIsLoading(false);
     }
-  }, [from, to, staffId, limit]);
+  }, [from, to, staffId, limit, category, attention, role, query, mine]);
 
   useEffect(() => {
+    if (mine) return;
     staffService
       .getStaff({ limit: 200 })
       .then((res) => setStaff(res.docs || []))
       .catch(() => undefined);
-  }, []);
+  }, [mine]);
+
+  // Search waits for a pause in typing.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setQuery(search.trim());
+      setLimit(PAGE);
+    }, 350);
+    return () => clearTimeout(t);
+  }, [search]);
 
   useEffect(() => {
     load();
@@ -381,6 +446,7 @@ export function ActivityTab({ onRefresh }: { onRefresh?: () => void }) {
               />
             </label>
           ))}
+          {!mine && (
           <span className="relative inline-flex items-center sm:w-56">
             <User className="pointer-events-none absolute left-4 h-4 w-4 text-res-ink-muted" />
             <select
@@ -398,6 +464,40 @@ export function ActivityTab({ onRefresh }: { onRefresh?: () => void }) {
             </select>
             <ChevronDown className="pointer-events-none absolute right-3 h-4 w-4 text-res-ink-muted" />
           </span>
+          )}
+          {!mine && (
+            <span className="relative inline-flex items-center sm:w-48">
+              <Users className="pointer-events-none absolute left-4 h-4 w-4 text-res-ink-muted" />
+              <select
+                value={role}
+                onChange={(e) => {
+                  setRole(e.target.value);
+                  setLimit(PAGE);
+                }}
+                aria-label="Filter by role"
+                className="w-full cursor-pointer appearance-none rounded-full bg-res-surface py-2.5 pr-9 pl-10 type-res-small font-semibold text-res-ink outline-none focus-visible:ring-2 focus-visible:ring-res-brand"
+              >
+                <option value="all">Every role</option>
+                {ROLE_OPTIONS.map((r) => (
+                  <option key={r} value={r}>
+                    {prettyWords(r)}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-3 h-4 w-4 text-res-ink-muted" />
+            </span>
+          )}
+          <label className="flex items-center gap-2 rounded-full bg-res-surface px-4 py-2.5 sm:w-56">
+            <Search className="h-4 w-4 shrink-0 text-res-ink-muted" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search a room, table or person"
+              aria-label="Search activity"
+              className="type-res-small w-full bg-transparent font-normal text-res-ink outline-none placeholder:text-res-ink-muted"
+            />
+          </label>
           <button
             type="button"
             onClick={handleRefresh}
@@ -414,6 +514,57 @@ export function ActivityTab({ onRefresh }: { onRefresh?: () => void }) {
         </div>
       </section>
 
+      {/* What happened, by kind */}
+      {!mine && summary && (
+        <section className="rounded-res-lg bg-res-card p-4 shadow-res-low md:p-5">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setCategory('all');
+                setLimit(PAGE);
+              }}
+              aria-pressed={category === 'all'}
+              className={`type-res-small cursor-pointer rounded-full px-3.5 py-2 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-res-brand ${
+                category === 'all' ? 'bg-res-brand text-white' : 'bg-res-surface text-res-ink hover:text-res-brand'
+              }`}
+            >
+              Everything · {summary.total}
+            </button>
+            {CATEGORY_ORDER.filter((c) => summary.byCategory[c] > 0 || category === c).map((c) => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => {
+                  setCategory(category === c ? 'all' : c);
+                  setLimit(PAGE);
+                }}
+                aria-pressed={category === c}
+                className={`type-res-small cursor-pointer rounded-full px-3.5 py-2 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-res-brand ${
+                  category === c ? 'bg-res-brand text-white' : 'bg-res-surface text-res-ink hover:text-res-brand'
+                }`}
+              >
+                {CATEGORY_LABELS[c]} · {summary.byCategory[c]}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => {
+                setAttention((v) => !v);
+                setLimit(PAGE);
+              }}
+              aria-pressed={attention}
+              className={`type-res-small ml-auto flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-res-brand ${
+                attention ? 'bg-amber-500 text-white' : 'bg-amber-50 text-amber-800 hover:bg-amber-100'
+              }`}
+            >
+              <AlertTriangle className="h-3.5 w-3.5" />
+              Needs attention · {summary.sensitive}
+            </button>
+          </div>
+        </section>
+      )}
+
       {/* Feed */}
       <section className="rounded-res-lg bg-res-card p-4 shadow-res-low md:p-5">
         <h2 className="type-res-h3 text-res-ink">
@@ -428,13 +579,17 @@ export function ActivityTab({ onRefresh }: { onRefresh?: () => void }) {
             <div className="rounded-res-md bg-res-surface px-6 py-12 text-center">
               <p className="type-res-h3 text-res-ink">Nothing recorded</p>
               <p className="type-res-small mx-auto mt-1 max-w-xs font-normal text-res-ink-muted">
-                No team events in these dates. Pick other dates or another member.
+                {category !== 'all' || attention || role !== 'all' || query || staffId !== 'all'
+                  ? 'Nothing matches these filters. Clear a filter or widen the dates.'
+                  : 'No team events in these dates. Pick other dates or another member.'}
               </p>
             </div>
           ) : (
             <ul className="relative space-y-2.5 pl-5 before:absolute before:top-2 before:bottom-2 before:left-[5px] before:w-0.5 before:rounded-full before:bg-res-line">
               {activity.map((entry, index) => {
                 const story = describeActivity(entry);
+                const link = mine ? null : activityLink(entry, vertical);
+                const sensitive = entry.severity === 'sensitive';
                 // Newest first: a day heading wherever the venue's day changes.
                 const day = toDateKey(new Date(entry.at), LAGOS);
                 const newDay =
@@ -447,7 +602,11 @@ export function ActivityTab({ onRefresh }: { onRefresh?: () => void }) {
                       </li>
                     )}
                     <li className="relative">
-                      <span className="absolute top-4 -left-5 h-2.5 w-2.5 rounded-full bg-res-brand ring-4 ring-res-card" />
+                      <span
+                        className={`absolute top-4 -left-5 h-2.5 w-2.5 rounded-full ring-4 ring-res-card ${
+                          sensitive ? 'bg-amber-500' : 'bg-res-brand'
+                        }`}
+                      />
                       <div className="rounded-res-md border border-res-line bg-res-card p-3.5 shadow-res-low">
                         <div className="flex flex-wrap items-baseline justify-between gap-2">
                           <p className="type-res-body font-semibold text-res-ink">
@@ -456,7 +615,12 @@ export function ActivityTab({ onRefresh }: { onRefresh?: () => void }) {
                               · {activityName(entry.staff, entry.staffName)}
                             </span>
                           </p>
-                          <span className="type-res-small shrink-0 font-medium text-res-ink-muted tabular-nums">
+                          <span className="type-res-small flex shrink-0 items-center gap-2 font-medium text-res-ink-muted tabular-nums">
+                            {sensitive && (
+                              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+                                Needs attention
+                              </span>
+                            )}
                             {formatTime(entry.at)}
                           </span>
                         </div>
@@ -466,6 +630,14 @@ export function ActivityTab({ onRefresh }: { onRefresh?: () => void }) {
                               <li key={i}>{line}</li>
                             ))}
                           </ul>
+                        )}
+                        {link && (
+                          <Link
+                            to={link}
+                            className="type-res-small mt-2 inline-flex items-center gap-1 font-semibold text-res-brand hover:underline"
+                          >
+                            Open <ExternalLink className="h-3 w-3" />
+                          </Link>
                         )}
                       </div>
                     </li>

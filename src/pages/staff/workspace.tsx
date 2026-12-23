@@ -21,6 +21,7 @@ import HousekeepingWorkspace from './components/HousekeepingWorkspace';
 import ServiceStaffWorkspace from './components/ServiceStaffWorkspace';
 import ManagerWorkspace from './components/ManagerWorkspace';
 import MyStationsCard from './components/MyStationsCard';
+import TillPanel from './components/TillPanel';
 import { formatLongDay, formatRelative, minutesSince } from '@/utils/dateTime';
 
 /**
@@ -204,6 +205,8 @@ export default function StaffWorkspace() {
           <RefreshCw className="w-4 h-4 mr-1" /> Refresh
         </Button>
       </div>
+
+      {role === 'cashier' && <TillPanel />}
 
       {/* Self-service stations (plan §6.2) — claim/release for generic roles. */}
       <MyStationsCard unitType="table" onChanged={load} />

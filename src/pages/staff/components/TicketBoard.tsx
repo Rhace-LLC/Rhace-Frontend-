@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { ordersApi, todayServiceWindow } from '@/features/orders/api/service';
 import { useOrderRealtime } from '@/features/orders/realtime';
+import { staffService } from '@/services/staff.service';
 import { InRoomDiningLane } from '@/features/orders/components/InRoomDiningLane';
 import type { OrderDto, OrderItemType, OrderLineDto } from '@/features/orders/types';
 import {
@@ -184,6 +185,9 @@ export default function TicketBoard({ title, itemTypes, addOnAlert = false }: Ti
       }
       if (latest) replaceOrder(latest);
       toast.success('Ticket bumped');
+      void staffService
+        .reportFloorEvent({ action: 'ticket_bumped', entity: 'Order', entityId: order._id, label: order.tableLabel })
+        .catch(() => undefined);
     } catch {
       toast.error('Failed to bump the ticket');
     } finally {
@@ -419,6 +423,24 @@ export default function TicketBoard({ title, itemTypes, addOnAlert = false }: Ti
                         </span>
                       </td>
                       <td className="px-4 py-3 text-right whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            void staffService
+                              .reportFloorEvent({
+                                action: 'item_delayed',
+                                entity: 'Order',
+                                entityId: order._id,
+                                label: order.tableLabel,
+                              })
+                              .then(() => toast.info('Marked as running late'))
+                              .catch(() => toast.error('Could not flag the delay'));
+                          }}
+                          title="Tell the floor this ticket is running late"
+                          className="type-res-small mr-2 cursor-pointer rounded-full bg-amber-50 px-4 py-2 font-semibold text-amber-800 transition-colors outline-none hover:bg-amber-100 focus-visible:ring-2 focus-visible:ring-res-brand"
+                        >
+                          Running late
+                        </button>
                         <button
                           type="button"
                           disabled={busyLine === order._id}

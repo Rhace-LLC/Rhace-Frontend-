@@ -113,6 +113,8 @@ export default function HousekeepingWorkspace() {
   const [noteForRoom, setNoteForRoom] = useState<string | null>(null);
   const [noteDraft, setNoteDraft] = useState('');
   const [noteSubmitting, setNoteSubmitting] = useState(false);
+  // 'issue' reports a problem without changing the room's state.
+  const [noteMode, setNoteMode] = useState<'ooo' | 'issue'>('ooo');
 
   const load = useCallback(async () => {
     try {
@@ -323,13 +325,34 @@ export default function HousekeepingWorkspace() {
     }
   };
 
-  const openNote = (unitId: string) => {
+  const openNote = (unitId: string, mode: 'ooo' | 'issue' = 'ooo') => {
+    setNoteMode(mode);
     setNoteForRoom(unitId);
     setNoteDraft('');
   };
 
   const submitNote = async () => {
     if (!noteForRoom || noteDraft.trim().length === 0) return;
+    if (noteMode === 'issue') {
+      try {
+        setNoteSubmitting(true);
+        await staffService.reportFloorEvent({
+          action: 'issue_reported',
+          entity: 'Room',
+          entityId: noteForRoom,
+          label: `Room ${unitLabel(noteForRoom, units)}`,
+          note: noteDraft.trim(),
+        });
+        setNoteForRoom(null);
+        setNoteDraft('');
+        toast.success('Issue reported to the front desk and your manager');
+      } catch {
+        toast.error('Failed to report the issue');
+      } finally {
+        setNoteSubmitting(false);
+      }
+      return;
+    }
     try {
       setNoteSubmitting(true);
       // Re-mark the room out of order with the note attached so it persists the reason.
@@ -518,6 +541,17 @@ export default function HousekeepingWorkspace() {
                         <DoorOpen className="h-3.5 w-3.5" /> Release
                       </button>
                     )}
+                    {row.state !== 'out_of_order_ooo' && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => openNote(row.unit._id, 'issue')}
+                        title="Report a problem without changing the room's status"
+                        className="type-res-small flex cursor-pointer items-center gap-1 rounded-full bg-res-surface px-4 py-2 font-semibold text-res-ink transition-colors outline-none hover:text-res-brand focus-visible:ring-2 focus-visible:ring-res-brand disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        <Wrench className="h-3.5 w-3.5" /> Report issue
+                      </button>
+                    )}
                     {row.state === 'out_of_order_ooo' && (
                       <button
                         type="button"
@@ -677,8 +711,12 @@ export default function HousekeepingWorkspace() {
       <Modal
         isOpen={!!noteForRoom}
         onClose={() => setNoteForRoom(null)}
-        title={`Issue note — Room ${noteForRoom ? unitLabel(noteForRoom, units) : ''}`}
-        subtitle="Say what's wrong so maintenance can act on it."
+        title={`${noteMode === 'issue' ? 'Report an issue' : 'Issue note'} — Room ${noteForRoom ? unitLabel(noteForRoom, units) : ''}`}
+        subtitle={
+          noteMode === 'issue'
+            ? "Say what's wrong. The front desk and your manager are told."
+            : "Say what's wrong so maintenance can act on it."
+        }
         footer={
           <>
             <button
@@ -694,7 +732,7 @@ export default function HousekeepingWorkspace() {
               disabled={noteSubmitting || noteDraft.trim().length === 0}
               className="type-res-small cursor-pointer rounded-full bg-res-brand px-5 py-2.5 font-semibold text-res-ink-inverted shadow-res-low transition-colors hover:bg-res-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {noteSubmitting ? 'Saving…' : 'Save note'}
+              {noteSubmitting ? 'Saving…' : noteMode === 'issue' ? 'Report issue' : 'Save note'}
             </button>
           </>
         }

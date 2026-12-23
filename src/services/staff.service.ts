@@ -149,9 +149,50 @@ export interface StaffActivityDto {
   action: string;
   entity?: string;
   entityId?: string;
+  subjectLabel?: string;
+  category?: ActivityCategory;
+  severity?: ActivitySeverity;
   metadata?: Record<string, unknown>;
   at: string;
 }
+
+export type ActivityCategory =
+  | 'orders'
+  | 'floor'
+  | 'stays'
+  | 'service'
+  | 'housekeeping'
+  | 'cash'
+  | 'team'
+  | 'security'
+  | 'catalogue';
+export type ActivitySeverity = 'info' | 'notable' | 'sensitive';
+
+export interface ActivityQuery {
+  from?: string;
+  to?: string;
+  staffId?: string;
+  category?: string;
+  severity?: string;
+  role?: string;
+  q?: string;
+  page?: number;
+  limit?: number;
+}
+
+export interface ActivitySummary {
+  total: number;
+  sensitive: number;
+  byCategory: Record<ActivityCategory, number>;
+}
+
+/** Floor events a staff member reports themselves. */
+export type FloorEventAction =
+  | 'waiter_call_answered'
+  | 'guest_arrived'
+  | 'issue_reported'
+  | 'item_delayed'
+  | 'ticket_bumped';
 
 export interface StaffReportRow {
   _id: string | null;
@@ -444,11 +485,30 @@ class StaffService {
   }
 
   // ── Activity & reports ─────────────────────────────────────────────────────
-  async getActivity(
-    params: { from?: string; to?: string; staffId?: string; page?: number; limit?: number } = {}
-  ) {
+  async getActivity(params: ActivityQuery = {}) {
     const res = await api.get('/staff/activity', { params });
     return res.data as { docs: StaffActivityDto[]; total: number; page: number; pages: number };
+  }
+
+  async getActivitySummary(params: ActivityQuery = {}) {
+    const res = await api.get('/staff/activity/summary', { params });
+    return res.data as ActivitySummary;
+  }
+
+  /** The signed-in staff member's own entries. */
+  async getMyActivity(params: ActivityQuery = {}) {
+    const res = await api.get('/staff/me/activity', { params });
+    return res.data as { docs: StaffActivityDto[]; total: number; page: number; pages: number };
+  }
+
+  async reportFloorEvent(input: {
+    action: FloorEventAction;
+    entity?: string;
+    entityId?: string;
+    label?: string;
+    note?: string;
+  }) {
+    await api.post('/staff/activity/events', input);
   }
 
   async getReports(
