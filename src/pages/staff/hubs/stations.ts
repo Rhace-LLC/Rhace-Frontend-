@@ -8,11 +8,13 @@ export interface StationConfig {
   itemTypes: OrderItemType[];
   stock: StockItemKind[];
   addOnAlert?: boolean;
+  /** Whether this station claims tables. A kitchen cooks; it does not cover a floor. */
+  stations?: boolean;
 }
 
 export const STATION_CONFIGS: StationConfig[] = [
-  { key: 'kitchen', role: 'chef', title: 'Kitchen Display', itemTypes: ['dish'], stock: ['dish'] },
-  { key: 'bar', role: 'bartender', title: 'Bar Tickets', itemTypes: ['drink', 'bottle_set'], stock: ['drink'] },
+  { key: 'kitchen', role: 'chef', title: 'Kitchen Display', itemTypes: ['dish'], stock: ['dish'], stations: false },
+  { key: 'bar', role: 'bartender', title: 'Bar Tickets', itemTypes: ['drink', 'bottle_set'], stock: ['drink'], stations: true },
   {
     key: 'cellar',
     role: 'bar_staff',
@@ -20,6 +22,7 @@ export const STATION_CONFIGS: StationConfig[] = [
     itemTypes: ['bottle_set', 'drink'],
     stock: ['drink'],
     addOnAlert: true,
+    stations: true,
   },
 ];
 

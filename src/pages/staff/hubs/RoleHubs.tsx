@@ -142,7 +142,9 @@ export function StationHome({ cfg }: { cfg: StationConfig }) {
   const { data: c } = useRoleCounters<Counters>();
   const links: { to: string; icon: LucideIcon; title: string; value?: number }[] = [
     { to: `/staff/${cfg.key}/menu`, icon: UtensilsCrossed, title: '86 list', value: n(c, 'itemsOff') },
-    { to: `/staff/${cfg.key}/stations`, icon: MapPinned, title: 'My stations' },
+    ...(cfg.stations
+      ? [{ to: `/staff/${cfg.key}/stations`, icon: MapPinned, title: 'My stations' }]
+      : []),
   ];
   return (
     <div className="space-y-4">

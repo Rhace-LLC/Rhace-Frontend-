@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import {
   Calendar,
@@ -100,9 +100,15 @@ export function ShiftManagerTab({
     [liveShifts]
   );
 
-  const load = useCallback(async () => {
+  const [refreshing, setRefreshing] = useState(false);
+
+  /**
+   * `silent` refreshes the data under the hood: the page stays as it is and
+   * nothing flashes to a skeleton. Only the first load of a date shows one.
+   */
+  const load = useCallback(async (silent = false) => {
     try {
-      setIsLoading(true);
+      if (!silent) setIsLoading(true);
       const [live, day, board, staffList, blueprintsRes, plansRes] = await Promise.all([
         staffService.getLiveShifts(),
         staffService.getShifts({ date }),
@@ -123,20 +129,32 @@ export function ShiftManagerTab({
       toast.error('Failed to load shift data');
     } finally {
       setIsLoading(false);
+      setRefreshing(false);
     }
   }, [date, vertical]);
 
   useEffect(() => {
-    load();
+    void load();
   }, [load]);
 
   // Realtime: refresh the board whenever anyone changes a roster (closes B11).
+  // Changes arrive in bursts (an assignment can fire several events), so wait a
+  // beat and refresh once, quietly.
+  const liveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useAssignmentRealtime(realtimeVendorId, () => {
-    load();
+    if (liveTimer.current) clearTimeout(liveTimer.current);
+    liveTimer.current = setTimeout(() => void load(true), 300);
   });
+  useEffect(
+    () => () => {
+      if (liveTimer.current) clearTimeout(liveTimer.current);
+    },
+    []
+  );
 
   const handleRefresh = () => {
-    load();
+    setRefreshing(true);
+    void load(true);
     onRefresh?.();
   };
 
@@ -298,8 +316,8 @@ export function ShiftManagerTab({
           </div>
         </div>
         <div className="flex items-center gap-3">
-          <Button variant="outline" onClick={handleRefresh} disabled={isLoading}>
-            {isLoading ? (
+          <Button variant="outline" onClick={handleRefresh} disabled={isLoading || refreshing}>
+            {refreshing ? (
               <Loader2 className="w-4 h-4 mr-2 animate-spin" />
             ) : (
               <RefreshCw className="w-4 h-4 mr-2" />

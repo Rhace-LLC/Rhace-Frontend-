@@ -36,7 +36,7 @@ const stationRoutes = (cfg: StationConfig): RouteObject => ({
   children: [
     { index: true, element: <StationHome cfg={cfg} /> },
     { path: 'menu', element: <Item86Panel kinds={cfg.stock} /> },
-    { path: 'stations', element: <MyStationsCard unitType="table" /> },
+    ...(cfg.stations ? [{ path: 'stations', element: <MyStationsCard unitType="table" /> }] : []),
   ],
 });
 

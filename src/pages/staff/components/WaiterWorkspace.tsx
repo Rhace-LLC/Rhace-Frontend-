@@ -5,6 +5,7 @@ import {
   Clock,
   Flag,
   MapPinned,
+  Eye,
   MoreVertical,
   Plus,
   RefreshCw,
@@ -33,6 +34,7 @@ import {
 } from '@/services/staff.service';
 import type { FloorPlanDto, FloorPlanLayoutDto, PhysicalUnitDto } from '@/types';
 import TableMap from './TableMap';
+import WaiterOrderDetails from './WaiterOrderDetails';
 import MyStationsCard from './MyStationsCard';
 import { formatRelative, formatWhen, minutesSince, todayKey } from '@/utils/dateTime';
 
@@ -329,6 +331,7 @@ export default function WaiterWorkspace({ section = 'orders' }: { section?: Wait
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [menuPos, setMenuPos] = useState<{ top: number; left: number } | null>(null);
   const [cancelTarget, setCancelTarget] = useState<OrderDto | null>(null);
+  const [detailsTarget, setDetailsTarget] = useState<OrderDto | null>(null);
   const [cancelling, setCancelling] = useState(false);
 
   /** Kebab menu is `fixed` so it escapes the table's scroll container. */
@@ -704,6 +707,18 @@ export default function WaiterWorkspace({ section = 'orders' }: { section?: Wait
                                 style={{ top: menuPos.top, left: menuPos.left }}
                                 className="fixed z-50 w-56 rounded-res-md border border-res-line bg-res-card p-1.5 text-left shadow-res-high"
                               >
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  onClick={() => {
+                                    setOpenMenuId(null);
+                                    setDetailsTarget(order);
+                                  }}
+                                  className="type-res-small flex w-full cursor-pointer items-center gap-2.5 rounded-res-sm px-3 py-2.5 font-semibold text-res-ink transition-colors outline-none hover:bg-res-surface focus-visible:ring-2 focus-visible:ring-res-brand"
+                                >
+                                  <Eye className="h-4 w-4 text-res-brand" />
+                                  View order details
+                                </button>
                                 {order.status === 'awaiting_confirmation' && (
                                   <button
                                     type="button"
@@ -897,6 +912,14 @@ export default function WaiterWorkspace({ section = 'orders' }: { section?: Wait
       </section>
         </>
       )}
+
+      <WaiterOrderDetails
+        order={detailsTarget}
+        tableName={unitLabel(detailsTarget?.unitId)}
+        statusLabel={detailsTarget ? (ORDER_STATUS_LABEL[detailsTarget.status] ?? detailsTarget.status) : ''}
+        sourceLabel={detailsTarget ? (SOURCE_LABEL[detailsTarget.source] ?? detailsTarget.source) : ''}
+        onClose={() => setDetailsTarget(null)}
+      />
 
       {confirmTarget &&
         (() => {
