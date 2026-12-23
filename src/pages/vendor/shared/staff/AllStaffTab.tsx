@@ -62,9 +62,9 @@ const roleLabel = (role?: string) => {
 type VendorVertical = 'hotel' | 'club' | 'restaurant';
 
 const ROLES_BY_VERTICAL: Record<VendorVertical, StaffRole[]> = {
-  hotel: ['manager', 'front_desk', 'housekeeping', 'service_staff', 'cashier', 'staff'],
-  restaurant: ['manager', 'waiter', 'chef', 'bartender', 'cashier', 'staff'],
-  club: ['manager', 'vip_host', 'bartender', 'bar_staff', 'waiter', 'cashier', 'staff'],
+  hotel: ['manager', 'front_desk', 'housekeeping', 'service_staff', 'cashier'],
+  restaurant: ['manager', 'waiter', 'chef', 'bartender', 'cashier'],
+  club: ['manager', 'vip_host', 'bartender', 'bar_staff', 'waiter', 'cashier'],
 };
 
 const verticalFromPath = (pathname: string): VendorVertical => {
@@ -96,7 +96,7 @@ const labelClass = 'type-res-small mb-1.5 block font-medium text-res-ink-muted';
 interface InviteFormState {
   name: string;
   email: string;
-  role: StaffRole;
+  role: StaffRole | '';
   phone: string;
   validHours: number;
   serviceDepartments: string[];
@@ -105,7 +105,7 @@ interface InviteFormState {
 const emptyInvite: InviteFormState = {
   name: '',
   email: '',
-  role: 'staff',
+  role: '',
   phone: '',
   validHours: 24,
   serviceDepartments: [],
@@ -224,6 +224,10 @@ export function AllStaffTab({
   const handleInvite = async () => {
     if (!invite.name || !invite.email) {
       toast.error('Name and email are required');
+      return;
+    }
+    if (!invite.role) {
+      toast.error('Choose a role for this person');
       return;
     }
     try {
@@ -688,6 +692,9 @@ export function AllStaffTab({
                 onChange={(e) => setInvite((p) => ({ ...p, role: e.target.value as StaffRole }))}
                 className={inputClass}
               >
+                <option value="" disabled>
+                  Select a role
+                </option>
                 {roleOptions.map((r) => (
                   <option key={r.value} value={r.value}>
                     {r.label}
@@ -769,6 +776,11 @@ export function AllStaffTab({
             onChange={(e) => setEdit((p) => ({ ...p, role: e.target.value as StaffRole }))}
             className={inputClass}
           >
+            {edit.role === 'staff' && (
+              <option value="staff" disabled>
+                General Staff (retired, pick a new role)
+              </option>
+            )}
             {roleOptions.map((r) => (
               <option key={r.value} value={r.value}>
                 {r.label}

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
-import { Building2, Clock, MapPin, Pause, Play, Trash2 } from 'lucide-react';
+import { Building2, Clock, MapPin, Pause, Pencil, Play, Trash2 } from 'lucide-react';
 import DashboardPageHeader from '@/components/dashboard/DashboardPageHeader';
 import {
   EmptyState,
@@ -195,7 +195,9 @@ export default function HotelZonesPage() {
   const [outlets, setOutlets] = useState<OutletDraft>({});
   const [saving, setSaving] = useState(false);
 
-  // Edit zone state
+  // Zone being edited in the dialog (null = creating a new one)
+  const [formZoneId, setFormZoneId] = useState<string | null>(null);
+  // Outlet-only quick edit state
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editOutlets, setEditOutlets] = useState<OutletDraft>({});
 
@@ -235,6 +237,23 @@ export default function HotelZonesPage() {
     setSelected(next);
   };
 
+  const openCreate = () => {
+    resetCreateForm();
+    setFormZoneId(null);
+    setCreateOpen(true);
+  };
+
+  const openEdit = (zone: DeliveryZoneDto) => {
+    setFormZoneId(zone._id);
+    setName(zone.name);
+    setKind(zone.kind === 'common_area' ? 'common_area' : 'rooms');
+    setSelected(new Set(zone.unitIds.map(String)));
+    setRangeFrom(zone.labelRange?.from ?? '');
+    setRangeTo(zone.labelRange?.to ?? '');
+    setOutlets(outletsFromZone(zone));
+    setCreateOpen(true);
+  };
+
   const resetCreateForm = () => {
     setName('');
     setKind('rooms');
@@ -251,19 +270,22 @@ export default function HotelZonesPage() {
     }
     setSaving(true);
     try {
-      await vendorLinkApi.createZone({
+      const body = {
         name: name.trim(),
         kind,
         unitIds: [...selected],
         ...(rangeFrom && rangeTo ? { labelRange: { from: rangeFrom, to: rangeTo } } : {}),
         outlets: outletsPayload(outlets),
-      });
-      toast.success('Zone created.');
+      };
+      if (formZoneId) await vendorLinkApi.updateZone(formZoneId, body);
+      else await vendorLinkApi.createZone(body);
+      toast.success(formZoneId ? 'Zone updated.' : 'Zone created.');
+      setFormZoneId(null);
       resetCreateForm();
       setCreateOpen(false);
       await reloadZones();
     } catch {
-      toast.error('Could not create the zone.');
+      toast.error(formZoneId ? 'Could not update the zone.' : 'Could not create the zone.');
     } finally {
       setSaving(false);
     }
@@ -318,7 +340,7 @@ export default function HotelZonesPage() {
           title="Delivery zones"
           subtitle="Group rooms and shared spaces so each one knows which kitchens can serve it."
           actions={
-            <button type="button" onClick={() => setCreateOpen(true)} className={PILL_PRIMARY}>
+            <button type="button" onClick={openCreate} className={PILL_PRIMARY}>
               <Building2 className="size-4" strokeWidth={1.75} />
               Create zone
             </button>
@@ -361,7 +383,7 @@ export default function HotelZonesPage() {
             title="No zones yet"
             description="Create a zone to tell each room which kitchens can deliver to it."
             action={
-              <button type="button" onClick={() => setCreateOpen(true)} className={PILL_PRIMARY}>
+              <button type="button" onClick={openCreate} className={PILL_PRIMARY}>
                 <Building2 className="size-4" strokeWidth={1.75} />
                 Create zone
               </button>
@@ -406,6 +428,10 @@ export default function HotelZonesPage() {
                         className={PILL_QUIET}
                       >
                         {isEditing ? 'Close' : 'Outlets'}
+                      </button>
+                      <button type="button" onClick={() => openEdit(zone)} className={PILL_QUIET}>
+                        <Pencil className="size-4" strokeWidth={1.75} />
+                        Edit
                       </button>
                       <button
                         type="button"
@@ -495,7 +521,9 @@ export default function HotelZonesPage() {
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent className={MODAL_CONTENT_CLASS}>
           <DialogHeader className="gap-1.5">
-            <DialogTitle className="type-res-h3 text-res-ink">Create zone</DialogTitle>
+            <DialogTitle className="type-res-h3 text-res-ink">
+              {formZoneId ? 'Edit zone' : 'Create zone'}
+            </DialogTitle>
             <DialogDescription className="type-res-small font-normal text-res-ink-muted">
               Pick the rooms or shared space, then say which outlets can serve them.
             </DialogDescription>
@@ -634,7 +662,7 @@ export default function HotelZonesPage() {
               disabled={saving || !canCreate}
               className={PILL_PRIMARY}
             >
-              {saving ? 'Creating…' : 'Create zone'}
+              {saving ? 'Saving…' : formZoneId ? 'Save changes' : 'Create zone'}
             </button>
           </DialogFooter>
         </DialogContent>
