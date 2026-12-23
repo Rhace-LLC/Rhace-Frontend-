@@ -1,5 +1,6 @@
 import type { RouteObject } from 'react-router-dom';
-import FrontDeskLayout from './FrontDeskLayout';
+import HubLayout from '../hub/HubLayout';
+import { FRONT_DESK_CRUMBS } from '../hub/crumbs';
 import Overview from './Overview';
 import ReservationBoard from './ReservationBoard';
 import RoomsBoard from './RoomsBoard';
@@ -10,7 +11,7 @@ import FrontDeskWorkspace from '../components/FrontDeskWorkspace';
 
 export const frontDeskRoutes: RouteObject = {
   path: '/staff/frontdesk',
-  element: <FrontDeskLayout />,
+  element: <HubLayout roles={['front_desk', 'manager']} crumbs={FRONT_DESK_CRUMBS} />,
   children: [
     { index: true, element: <Overview /> },
     { path: 'arrivals', element: <ReservationBoard mode="arrivals" /> },

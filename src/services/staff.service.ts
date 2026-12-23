@@ -501,6 +501,12 @@ class StaffService {
     return res.data as { docs: StaffActivityDto[]; total: number; page: number; pages: number };
   }
 
+  /** Hub card numbers for the caller's own role. */
+  async getMyCounters() {
+    const res = await api.get('/staff/me/counters');
+    return (res.data?.data ?? {}) as Record<string, number | boolean | Record<string, number>>;
+  }
+
   async reportFloorEvent(input: {
     action: FloorEventAction;
     entity?: string;

@@ -1,10 +1,10 @@
 import { useTableCallAlerts } from '@/features/orders/realtime';
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { useRoleCounters } from '../hub/useRoleCounters';
+import SectionCard from '../hub/SectionCard';
 import {
   Activity,
-  ArrowLeft,
-  ArrowRight,
   BarChart3,
   Boxes,
   CalendarClock,
@@ -177,6 +177,35 @@ const LINKS: HubLink[] = [
   },
 ];
 
+const HOME = '/staff/manager';
+
+/** The URL each section lives at. */
+function pathForTab(tab: ManagerTab, id?: string): string {
+  switch (tab) {
+    case 'allStaff':
+      return `${HOME}/staff`;
+    case 'menuItemNew':
+      return `${HOME}/menu/new`;
+    case 'menuItemEdit':
+      return `${HOME}/menu/${id ?? ''}`;
+    case 'addDrinks':
+      return `${HOME}/drinks/bottle-sets`;
+    default:
+      return `${HOME}/${tab}`;
+  }
+}
+
+/** Read the section (and any item id) back out of the URL. */
+function tabFromPath(pathname: string): { tab: ManagerTab | null; id?: string } {
+  const [a, b] = pathname.replace(/\/+$/, '').slice(HOME.length + 1).split('/');
+  if (!a) return { tab: null };
+  if (a === 'staff') return { tab: 'allStaff' };
+  if (a === 'menu' && b === 'new') return { tab: 'menuItemNew' };
+  if (a === 'menu' && b) return { tab: 'menuItemEdit', id: b };
+  if (a === 'drinks' && b === 'bottle-sets') return { tab: 'addDrinks' };
+  return LINKS.some((l) => l.tab === a) ? { tab: a as ManagerTab } : { tab: null };
+}
+
 const SECTION_TITLES: Record<ManagerTab, string> = {
   allStaff: 'All staff',
   shifts: 'Shifts',
@@ -211,12 +240,15 @@ const VALID_TABS = new Set<string>([
 export default function ManagerWorkspace() {
   useTableCallAlerts();
   const { staff } = useAuth();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const { pathname, search } = useLocation();
+  const { data: counters } = useRoleCounters<Record<string, number>>();
   const [vertical, setVertical] = useState<VenueVertical | null>(null);
 
-  const rawTab = searchParams.get('tab');
-  const tab: ManagerTab | null = rawTab && VALID_TABS.has(rawTab) ? (rawTab as ManagerTab) : null;
-  const editId = searchParams.get('id') ?? undefined;
+  // Old links used /staff/manager?tab=…; send them to the section's own page.
+  const legacy = new URLSearchParams(search);
+  const legacyTab = legacy.get('tab');
+  const { tab, id: editId } = tabFromPath(pathname);
 
   useEffect(() => {
     let cancelled = false;
@@ -240,8 +272,19 @@ export default function ManagerWorkspace() {
   }, [staff?.vendor]);
 
   const openTab = (next: ManagerTab, params?: Record<string, string>) =>
-    setSearchParams({ tab: next, ...(params ?? {}) }, { preventScrollReset: true });
-  const goHub = () => setSearchParams({}, { preventScrollReset: true });
+    navigate(pathForTab(next, params?.id));
+  const cardValue = (tab: ManagerTab): { value?: number; hint?: string; alert?: boolean } => {
+    if (!counters) return {};
+    if (tab === 'allStaff') return { value: counters.onShift, hint: 'On shift now' };
+    if (tab === 'shifts') return { value: counters.onShift, hint: 'Clocked in' };
+    if (tab === 'activity') return { value: counters.attention, hint: 'Needs attention today', alert: true };
+    if (tab === 'orders') return { value: counters.openOrders, hint: 'Open now' };
+    if (tab === 'reservations') return { value: counters.pendingReservations, hint: 'Upcoming' };
+    return {};
+  };
+  if (legacyTab && VALID_TABS.has(legacyTab)) {
+    return <Navigate to={pathForTab(legacyTab as ManagerTab, legacy.get('id') ?? undefined)} replace />;
+  }
   const visibleLinks = vertical ? LINKS.filter((l) => l.verticals.includes(vertical)) : [];
 
   return (
@@ -269,39 +312,23 @@ export default function ManagerWorkspace() {
           ) : (
             <nav
               aria-label="Manager pages"
-              className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+              className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
             >
               {visibleLinks.map((link) => (
-                <button
+                <SectionCard
                   key={link.tab}
-                  type="button"
-                  onClick={() => openTab(link.tab)}
-                  className="group flex cursor-pointer items-center gap-3.5 rounded-res-md border border-res-line bg-res-card p-4 text-left shadow-res-low transition-all duration-200 outline-none hover:shadow-res-medium focus-visible:ring-2 focus-visible:ring-res-brand"
-                >
-                  <span className="rounded-full bg-res-surface p-2.5 transition-colors group-hover:bg-res-secondary">
-                    <link.icon className="h-5 w-5 text-res-brand" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="type-res-h3 block text-res-ink">{link.title}</span>
-                    <span className="type-res-small block truncate font-normal text-res-ink-muted">
-                      {link.sub}
-                    </span>
-                  </span>
-                  <ArrowRight className="h-4 w-4 shrink-0 text-res-ink-muted transition-transform group-hover:translate-x-0.5 group-hover:text-res-brand" />
-                </button>
+                  to={pathForTab(link.tab)}
+                  icon={link.icon}
+                  title={link.title}
+                  description={link.sub}
+                  {...cardValue(link.tab)}
+                />
               ))}
             </nav>
           )}
         </>
       ) : (
         <>
-          <button
-            type="button"
-            onClick={goHub}
-            className="type-res-small flex cursor-pointer items-center gap-1.5 rounded-full bg-res-card px-4 py-2 font-semibold text-res-ink shadow-res-low transition-colors outline-none hover:text-res-brand focus-visible:ring-2 focus-visible:ring-res-brand"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" /> Back
-          </button>
           {/* All staff draws its own header, with its buttons beside it. */}
           {tab !== 'allStaff' && (
             <h1 className="type-res-h2 -mt-2 text-res-ink">{SECTION_TITLES[tab]}</h1>

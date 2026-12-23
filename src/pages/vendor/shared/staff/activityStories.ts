@@ -207,6 +207,29 @@ export function describeExtraActivity(entry: StaffActivityDto): ActivityStory | 
 }
 
 /** Where an entry's subject lives in the vendor dashboard, or null when there is no page for it. */
+/** Where each kind of entry lives inside the manager's staff workspace. */
+export function managerActivityLink(entry: StaffActivityDto): string | null {
+  const home = '/staff/manager';
+  switch (entry.entity) {
+    case 'Order':
+    case 'OrderLine':
+      return `${home}/orders`;
+    case 'Reservation':
+    case 'BookingGroup':
+      return `${home}/reservations`;
+    case 'Staff':
+    case 'StaffShift':
+    case 'StaffAssignment':
+      return `${home}/staff`;
+    case 'MenuItem':
+      return `${home}/menu`;
+    case 'Drink':
+      return `${home}/drinks`;
+    default:
+      return null;
+  }
+}
+
 export function activityLink(entry: StaffActivityDto, vertical: string | null): string | null {
   if (!vertical) return null;
   const base = `/dashboard/${vertical}`;

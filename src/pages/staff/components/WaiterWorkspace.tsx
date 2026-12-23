@@ -16,7 +16,7 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import { useCreateOrder } from '@/features/orders/api/hooks';
 import { ordersApi, todayServiceWindow } from '@/features/orders/api/service';
-import { useOrderRealtime, useTableCallAlerts } from '@/features/orders/realtime';
+import { useOrderRealtime } from '@/features/orders/realtime';
 import type { CreateOrderLineInput, OrderDto } from '@/features/orders/types';
 import { OrderBuilder } from '@/features/orders';
 import { money } from '@/features/orders/money';
@@ -95,8 +95,15 @@ const isStaleOrder = (order: OrderDto): boolean =>
   ['open', 'awaiting_confirmation', 'placed', 'preparing'].includes(order.status) &&
   minutesSince(order.createdAt) >= STALE_MINUTES;
 
-export default function WaiterWorkspace() {
-  useTableCallAlerts();
+export type WaiterSection = 'orders' | 'tables' | 'booking';
+
+const SECTION_COPY: Record<WaiterSection, { title: string; sub: string }> = {
+  orders: { title: 'Live orders', sub: 'Orders on your tables, from placed to paid.' },
+  tables: { title: 'My tables', sub: 'Claim tables, see the floor map and start an order.' },
+  booking: { title: 'Order for a booking', sub: 'Look up a booking and take the order at the table.' },
+};
+
+export default function WaiterWorkspace({ section = 'orders' }: { section?: WaiterSection }) {
   const { staff } = useAuth();
   const myStaffId = staff?._id ?? staff?.id;
 
@@ -463,10 +470,10 @@ export default function WaiterWorkspace() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="type-res-h2 flex items-center gap-2 text-res-ink">
-            <MapPinned className="h-5 w-5 text-res-brand" /> My tables
+            <MapPinned className="h-5 w-5 text-res-brand" /> {SECTION_COPY[section].title}
           </h1>
           <p className="type-res-body mt-1 font-normal text-res-ink-muted">
-            Your orders, stations and the floor map.
+            {SECTION_COPY[section].sub}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -496,6 +503,8 @@ export default function WaiterWorkspace() {
         </div>
       </div>
 
+      {section === 'orders' && (
+        <>
       <section className="rounded-res-lg bg-res-card p-4 shadow-res-low md:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
@@ -797,7 +806,11 @@ export default function WaiterWorkspace() {
           )}
         </div>
       </section>
+        </>
+      )}
 
+      {section === 'tables' && (
+        <>
       {/* Self-service stations (plan §6.2) — claim/release own slots anytime. */}
       <MyStationsCard unitType="table" onChanged={load} />
 
@@ -829,7 +842,11 @@ export default function WaiterWorkspace() {
           })}
         </div>
       )}
+        </>
+      )}
 
+      {section === 'booking' && (
+        <>
       {/* Order for a booking (waiter takes order for a booked guest via code) */}
       <button
         type="button"
@@ -845,7 +862,11 @@ export default function WaiterWorkspace() {
         </div>
         <Search className="h-5 w-5 text-res-ink" />
       </button>
+        </>
+      )}
 
+      {section === 'tables' && (
+        <>
       <section className="rounded-res-lg bg-res-card p-4 shadow-res-low md:p-5">
         <div className="flex items-center gap-2">
           <MapPinned className="h-4 w-4 text-res-brand" />
@@ -874,6 +895,8 @@ export default function WaiterWorkspace() {
           )}
         </div>
       </section>
+        </>
+      )}
 
       {confirmTarget &&
         (() => {

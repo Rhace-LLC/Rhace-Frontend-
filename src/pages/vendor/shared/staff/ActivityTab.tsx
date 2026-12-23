@@ -23,6 +23,7 @@ import {
   CATEGORY_LABELS,
   CATEGORY_ORDER,
   activityLink,
+  managerActivityLink,
   describeExtraActivity,
   type ActivityStory,
 } from './activityStories';
@@ -321,6 +322,7 @@ const ROLE_OPTIONS = [
 export function ActivityTab({ onRefresh, mine = false }: { onRefresh?: () => void; mine?: boolean }) {
   const location = useLocation();
   const vertical = /^\/dashboard\/(hotel|restaurant|club)\b/.exec(location.pathname)?.[1] ?? null;
+  const inManagerApp = location.pathname.startsWith('/staff/manager');
   const [category, setCategory] = useState<ActivityCategory | 'all'>('all');
   const [attention, setAttention] = useState(false);
   const [role, setRole] = useState('all');
@@ -588,7 +590,11 @@ export function ActivityTab({ onRefresh, mine = false }: { onRefresh?: () => voi
             <ul className="relative space-y-2.5 pl-5 before:absolute before:top-2 before:bottom-2 before:left-[5px] before:w-0.5 before:rounded-full before:bg-res-line">
               {activity.map((entry, index) => {
                 const story = describeActivity(entry);
-                const link = mine ? null : activityLink(entry, vertical);
+                const link = mine
+                  ? null
+                  : inManagerApp
+                    ? managerActivityLink(entry)
+                    : activityLink(entry, vertical);
                 const sensitive = entry.severity === 'sensitive';
                 // Newest first: a day heading wherever the venue's day changes.
                 const day = toDateKey(new Date(entry.at), LAGOS);

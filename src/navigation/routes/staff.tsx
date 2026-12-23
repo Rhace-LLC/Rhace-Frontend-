@@ -7,6 +7,7 @@ import StaffWorkspace from '@/pages/staff/workspace';
 import NotificationsPage from '@/pages/notifications';
 import MyActivityPage from '@/pages/staff/MyActivity';
 import { frontDeskRoutes } from '@/pages/staff/frontdesk';
+import { roleHubRoutes } from '@/pages/staff/hubs';
 
 /** Staff workspace app (role-gated). Rendered outside the vendor dashboard shell. */
 export const staffRoutes: RouteObject[] = [
@@ -22,6 +23,8 @@ export const staffRoutes: RouteObject[] = [
           { path: '/staff/activity', element: <MyActivityPage /> },
           // Nested desk pages; static prefix, so it wins over /staff/:role.
           frontDeskRoutes,
+          // One hub per role, each with its own sub-pages.
+          ...roleHubRoutes,
           { path: '/staff/:role', element: <StaffWorkspace /> },
         ],
       },

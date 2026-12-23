@@ -86,7 +86,13 @@ interface AssignedRoom {
  * claimed or assigned to me), quick status steps in plain words, the room
  * grid, and a reported-issues ledger.
  */
-export default function HousekeepingWorkspace() {
+export type HousekeepingSection = 'rooms' | 'requests' | 'grid' | 'issues';
+
+export default function HousekeepingWorkspace({
+  section = 'rooms',
+}: {
+  section?: HousekeepingSection;
+}) {
   const { staff } = useAuth();
   const outlet = useOutletContext<StaffOutletContext | null>();
   const onShift = Boolean(outlet?.shift);
@@ -436,6 +442,8 @@ export default function HousekeepingWorkspace() {
       </div>
 
       {/* Merged stations + assignments */}
+      {section === 'rooms' && (
+        <>
       <section className="rounded-res-lg bg-res-card p-4 shadow-res-low md:p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -569,7 +577,11 @@ export default function HousekeepingWorkspace() {
           </ul>
         )}
       </section>
+        </>
+      )}
 
+      {section === 'requests' && (
+        <>
       <section className="rounded-res-lg bg-res-card p-4 shadow-res-low md:p-5">
         <h2 className="type-res-h3 mb-1 flex items-center gap-2 text-res-ink">
           <DoorOpen className="h-4 w-4 text-res-brand" /> Guest requests
@@ -579,7 +591,11 @@ export default function HousekeepingWorkspace() {
         </p>
         <ServiceRequestsQueue routeTo="housekeeping" />
       </section>
+        </>
+      )}
 
+      {section === 'grid' && (
+        <>
       <section className="rounded-res-lg bg-res-card p-4 shadow-res-low md:p-5">
         <h2 className="type-res-h3 mb-3 flex items-center gap-2 text-res-ink">
           <Building2 className="h-4 w-4 text-res-brand" /> Room grid
@@ -594,7 +610,11 @@ export default function HousekeepingWorkspace() {
           </p>
         )}
       </section>
+        </>
+      )}
 
+      {section === 'issues' && (
+        <>
       <section className="rounded-res-lg bg-res-card p-4 shadow-res-low md:p-5">
         <h2 className="type-res-h3 mb-3 flex items-center gap-2 text-res-ink">
           <Wrench className="h-4 w-4 text-res-brand" /> Reported issues{' '}
@@ -641,6 +661,8 @@ export default function HousekeepingWorkspace() {
           </ul>
         )}
       </section>
+        </>
+      )}
 
       <Modal
         isOpen={claimOpen}

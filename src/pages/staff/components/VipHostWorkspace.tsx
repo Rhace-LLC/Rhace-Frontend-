@@ -89,7 +89,9 @@ function Stat({
  * against its blueprint minimum, and a bottle-service order pad. Unit state is
  * read-only here — seating/closing a booth stays with the vendor floor app.
  */
-export default function VipHostWorkspace() {
+export type VipSection = 'booths' | 'spend' | 'orders';
+
+export default function VipHostWorkspace({ section = 'booths' }: { section?: VipSection }) {
   const { staff } = useAuth();
   const createOrder = useCreateOrder();
 
@@ -326,8 +328,14 @@ export default function VipHostWorkspace() {
         </div>
       </div>
 
+      {section === 'booths' && (
+        <>
       <MyStationsCard unitType="table" onChanged={load} />
+        </>
+      )}
 
+      {section === 'spend' && (
+        <>
       <div className="grid gap-4 md:grid-cols-4">
         <Stat label="My booths" value={assignedIds.size} icon={MapPinned} />
         <Stat label="Running spend" value={money(totals.spend)} icon={ShoppingBag} tone="good" />
@@ -339,7 +347,11 @@ export default function VipHostWorkspace() {
         />
         <Stat label="Under target" value={trailing.length} icon={AlertTriangle} tone="warn" />
       </div>
+        </>
+      )}
 
+      {section === 'booths' && (
+        <>
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
@@ -366,7 +378,11 @@ export default function VipHostWorkspace() {
           )}
         </CardContent>
       </Card>
+        </>
+      )}
 
+      {section === 'spend' && (
+        <>
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-3">
           <CardTitle className="flex items-center gap-2 text-base">
@@ -464,7 +480,11 @@ export default function VipHostWorkspace() {
           )}
         </CardContent>
       </Card>
+        </>
+      )}
 
+      {section === 'orders' && (
+        <>
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
@@ -508,6 +528,8 @@ export default function VipHostWorkspace() {
           )}
         </CardContent>
       </Card>
+        </>
+      )}
 
       <Dialog open={padOpen} onOpenChange={setPadOpen}>
         <DialogContent className="max-h-[85vh] max-w-3xl overflow-y-auto">
