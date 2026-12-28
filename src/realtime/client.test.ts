@@ -41,9 +41,12 @@ vi.mock('socket.io-client', () => ({
 vi.mock('@/envloader', () => ({ envConfig: { socketUrl: 'http://socket.test/' } }));
 vi.mock('@/lib/storage', () => ({ getToken: () => staffToken }));
 vi.mock('@/services/stay.service', () => ({ getGuestToken: () => guestToken }));
+vi.mock('@/lib/paymentReturn', () => ({
+  getReturnedReference: (p: URLSearchParams) => p.get('reference'),
+}));
 vi.mock('@/services/tableOrdering.service', () => ({ readStoredTableSession: () => null }));
 
-const { mainChannel, guestChannel, tableChannel } = await import('./client');
+const { mainChannel, guestChannel, tableChannel, payRefChannel } = await import('./client');
 
 beforeEach(() => {
   sockets.length = 0;
@@ -123,6 +126,18 @@ describe('realtime channels', () => {
     const off = tableChannel.subscribe(['order:status'], vi.fn());
     expect(sockets).toHaveLength(0);
     off();
+  });
+
+  it('an anonymous payer connects with the payment reference, and only when there is one', () => {
+    const off = payRefChannel.subscribe(['payment:updated'], vi.fn());
+    expect(sockets).toHaveLength(0); // no ?reference= in the URL
+    off();
+    vi.stubGlobal('window', { location: { search: '?reference=PAYREF-12345' } });
+    const off2 = payRefChannel.subscribe(['payment:updated'], vi.fn());
+    expect(sockets).toHaveLength(1);
+    expect(sockets[0]?.opts.auth).toEqual({ paymentRef: 'PAYREF-12345' });
+    off2();
+    vi.unstubAllGlobals();
   });
 
   it('sends only while connected', () => {

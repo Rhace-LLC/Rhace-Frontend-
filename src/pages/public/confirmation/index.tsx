@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getToken } from '@/lib/storage';
-import { useRealtimeReload } from '@/realtime';
+import { payRefChannel, useRealtimeReload } from '@/realtime';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router';
 import { CheckCircle2, Clock } from 'lucide-react';
 import { toast } from 'react-toastify';
@@ -53,6 +53,24 @@ const ConfirmationPage = () => {
       void orderQuery.refetch();
     },
     Boolean(id && getToken())
+  );
+
+  // Anonymous payers have no account to push to: they follow the payment by
+  // its reference instead, then re-check it with the server.
+  const returnedRef = getReturnedReference(searchParams);
+  useRealtimeReload(
+    ['payment:updated'],
+    () => {
+      if (!returnedRef) return;
+      void paymentService
+        .verifyPayment(returnedRef)
+        .then(() => (id ? unitReservationService.getMine(id).catch(() => undefined) : undefined))
+        .then((res) => res?.data && setReservation(res.data))
+        .catch(() => undefined);
+      void orderQuery.refetch();
+    },
+    Boolean(returnedRef),
+    payRefChannel
   );
 
   useEffect(() => {

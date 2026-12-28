@@ -1,6 +1,7 @@
 import { io, type Socket } from 'socket.io-client';
 import { envConfig } from '@/envloader';
 import { getToken } from '@/lib/storage';
+import { getReturnedReference } from '@/lib/paymentReturn';
 import { getGuestToken } from '@/services/stay.service';
 import { readStoredTableSession } from '@/services/tableOrdering.service';
 
@@ -34,6 +35,8 @@ function createChannel(options: {
   token: () => string | null | undefined;
   /** When false, no token means no socket (guests). The staff channel still connects. */
   requireToken: boolean;
+  /** Handshake field that carries the credential (`token` by default). */
+  authKey?: string;
 }): RealtimeChannel {
   const listeners = new Map<string, Set<Handler>>();
   const statusListeners = new Set<(connected: boolean) => void>();
@@ -55,7 +58,7 @@ function createChannel(options: {
     const token = options.token() ?? null;
     if (options.requireToken && !token) return;
     socketToken = token;
-    const s = io(baseUrl(), { transports: ['websocket'], auth: token ? { token } : {} });
+    const s = io(baseUrl(), { transports: ['websocket'], auth: token ? { [options.authKey ?? 'token']: token } : {} });
     s.on('connect', () => {
       const wasDown = everConnected;
       everConnected = true;
@@ -128,6 +131,20 @@ export const guestChannel = createChannel({ token: getGuestToken, requireToken: 
 export const tableChannel = createChannel({
   token: () => readStoredTableSession()?.token ?? null,
   requireToken: true,
+});
+
+/**
+ * An anonymous payer following the payment they just made: the PSP reference
+ * in the return URL is the credential, and the server only lets it follow
+ * that one recent payment.
+ */
+export const payRefChannel = createChannel({
+  token: () => {
+    if (typeof window === 'undefined') return null;
+    return getReturnedReference(new URLSearchParams(window.location.search));
+  },
+  requireToken: true,
+  authKey: 'paymentRef',
 });
 
 // Back-compat helpers for the main channel.
