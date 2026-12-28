@@ -84,7 +84,7 @@ export default function RoomGrid({
               return (
                 <div
                   key={unit._id}
-                  className="flex flex-col justify-between rounded-res-md border border-res-line bg-res-card p-3.5 shadow-res-low"
+                  className={cn('flex flex-col justify-between rounded-res-md border p-3.5 shadow-res-low', meta.card)}
                 >
                   <div>
                     <div className="flex items-start justify-between gap-2">

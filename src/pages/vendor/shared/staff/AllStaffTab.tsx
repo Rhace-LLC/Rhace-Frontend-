@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useRealtimeReload } from '@/realtime';
+import { useConfirm } from '@/components/others/useConfirm';
 import { useLocation } from 'react-router';
 import { toast } from 'react-toastify';
 import {
@@ -175,9 +177,9 @@ export function AllStaffTab({
   const [edit, setEdit] = useState<EditState>({ open: false, staff: null, role: 'staff' });
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const loadStaff = useCallback(async () => {
+  const loadStaff = useCallback(async (silent = false) => {
     try {
-      setIsLoading(true);
+      if (!silent) setIsLoading(true);
       const res = await staffService.getStaff({ limit: 200 });
       setStaff(res.docs || []);
     } catch (error) {
@@ -191,6 +193,7 @@ export function AllStaffTab({
   useEffect(() => {
     loadStaff();
   }, [loadStaff]);
+  useRealtimeReload(['staff:changed', 'staff:clocked'], () => loadStaff(true));
 
   const handleRefresh = () => {
     loadStaff();
@@ -298,8 +301,14 @@ export function AllStaffTab({
     }
   };
 
+  const { confirm, confirmDialog } = useConfirm();
   const handleDelete = async (member: StaffMember) => {
-    if (!window.confirm(`Delete ${member.name}? This cannot be undone.`)) return;
+    const yes = await confirm({
+      type: 'danger',
+      title: `Delete ${member.name}?`,
+      text: 'They lose access straight away. This cannot be undone.',
+    });
+    if (!yes) return;
     try {
       setBusyId(member._id);
       await staffService.deleteStaff(member._id);
@@ -386,6 +395,7 @@ export function AllStaffTab({
 
   return (
     <div className="space-y-5">
+      {confirmDialog}
       {header(headerActions)}
 
       {/* Metrics */}
@@ -675,11 +685,15 @@ export function AllStaffTab({
             <input
               id="invite-email"
               type="email"
-              placeholder="jane@example.com"
+              placeholder="jane@yourcompany.com"
               value={invite.email}
               onChange={(e) => setInvite((p) => ({ ...p, email: e.target.value }))}
               className={inputClass}
             />
+            <p className="type-res-small mt-1.5 font-normal text-res-ink-muted">
+              We recommend using a company email address, so access stays with your business if
+              the person leaves.
+            </p>
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>

@@ -58,7 +58,7 @@ import {
   getReservations,
   getReservationById,
 } from '@/services/admin.service';
-import { useWebSocket } from '@/contexts/WebSocketContext';
+import { useRealtimeReload } from '@/realtime';
 import { toast } from 'react-toastify';
 import { ConfirmationDialog } from '@/components/ConfirmationDialog';
 import {
@@ -111,7 +111,6 @@ export default function UserManagement() {
   });
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
-  const { subscribe, unsubscribe } = useWebSocket();
   const [selectedUser, setSelectedUser] = useState(null);
   const [userDetails, setUserDetails] = useState(null);
   const [detailsLoading, setDetailsLoading] = useState(false);
@@ -268,11 +267,6 @@ export default function UserManagement() {
       const reservations = extractArray(payload);
       setUserReservations(Array.isArray(reservations) ? reservations : []);
 
-      // Subscribe to real-time updates for this user's reservations
-      const reservationTopic = `reservations:user:${userId}`;
-      subscribe(reservationTopic, (updatedReservations) => {
-        setUserReservations(extractArray(updatedReservations));
-      });
     } catch (e) {
       console.error('Failed to load reservations', e);
       toast.info('Failed to load reservations');
@@ -386,8 +380,8 @@ export default function UserManagement() {
     applyFilters();
   }, [users, searchQuery, activeTab, filters]);
 
-  const loadUsers = async () => {
-    setLoading(true);
+  const loadUsers = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       // Fetch current page users only (no reservation counts initially)
       const usersRes = await getUsers({ page: currentPage, limit: 20 });
@@ -461,143 +455,20 @@ export default function UserManagement() {
 
   useEffect(() => {
     loadUsers();
+  }, []);
 
-    const handleUserUpdate = (updatedUser) => {
-      setUsers((prev) =>
-        prev.map((u) => (u.id === updatedUser.id || u._id === updatedUser.id ? updatedUser : u))
-      );
-      loadStats();
-    };
-
-    const handleUserActivity = (activityData) => {
-      // Update lastActiveAt for the user
-      setUsers((prev) =>
-        prev.map((u) => {
-          if (u.id === activityData.userId || u._id === activityData.userId) {
-            return {
-              ...u,
-              lastActiveAt: activityData.lastActiveAt || new Date().toISOString(),
-            };
-          }
-          return u;
-        })
-      );
-    };
-
-    const handleUserCreate = (newUser) => {
-      setUsers((prev) => {
-        // update users list and increment totalUsers for real-time display
-        const next = [...prev, newUser];
-        setTotalUsers((t) => (Number(t) || 0) + 1);
-        return next;
-      });
-      loadStats();
-    };
-
-    const handleUserDelete = (deletedUser) => {
-      setUsers((prev) => {
-        const next = prev.filter((u) => u.id !== deletedUser.id && u._id !== deletedUser.id);
-        setTotalUsers((t) => Math.max(0, (Number(t) || 0) - 1));
-        return next;
-      });
-      loadStats();
-    };
-
-    const handleReservationUpdate = (updatedReservation) => {
-      const userId = getUserIdFromReservation(updatedReservation);
-
-      if (userId) {
-        // For updates, we don't change the count, just ensure the reservation modal is updated
-        // The count should remain the same unless the reservation was cancelled/completed
-        setUsers((prev) =>
-          prev.map((u) =>
-            u.id === userId || u._id === userId
-              ? { ...u, reservations: Math.max(0, u.reservations || 0) } // Ensure non-negative
-              : u
-          )
-        );
+  // The server tells admins when users or reservations change; reload quietly.
+  useRealtimeReload(['admin:user', 'user_update', 'admin:reservation'], () => {
+    void loadUsers(true);
+    if (reservationsOpen && selectedUser) {
+      const id = selectedUser.id || selectedUser._id;
+      if (id) {
+        void getUserReservations(id)
+          .then((r) => setUserReservations(extractArray(r?.data)))
+          .catch(() => undefined);
       }
-
-      if (
-        reservationsOpen &&
-        selectedUser &&
-        (userId === selectedUser.id || userId === selectedUser._id)
-      ) {
-        setUserReservations((prev) =>
-          prev.map((r) =>
-            r.id === updatedReservation.id || r._id === updatedReservation.id
-              ? updatedReservation
-              : r
-          )
-        );
-      }
-    };
-
-    const handleReservationCreate = (newReservation) => {
-      const userId = getUserIdFromReservation(newReservation);
-
-      if (userId) {
-        // Increment reservation count in users list
-        setUsers((prev) =>
-          prev.map((u) =>
-            u.id === userId || u._id === userId
-              ? { ...u, reservations: (u.reservations || 0) + 1 }
-              : u
-          )
-        );
-      }
-
-      if (
-        reservationsOpen &&
-        selectedUser &&
-        (userId === selectedUser.id || userId === selectedUser._id)
-      ) {
-        setUserReservations((prev) => [newReservation, ...prev]);
-      }
-    };
-
-    const handleReservationDelete = (deletedReservation) => {
-      const userId = getUserIdFromReservation(deletedReservation);
-
-      if (userId) {
-        // Decrement reservation count in users list
-        setUsers((prev) =>
-          prev.map((u) =>
-            u.id === userId || u._id === userId
-              ? { ...u, reservations: Math.max(0, (u.reservations || 0) - 1) }
-              : u
-          )
-        );
-      }
-
-      if (
-        (reservationsOpen && selectedUser && userId === selectedUser.id) ||
-        userId === selectedUser._id
-      ) {
-        setUserReservations((prev) =>
-          prev.filter((r) => r.id !== deletedReservation.id && r._id !== deletedReservation.id)
-        );
-      }
-    };
-
-    subscribe('user-updated', handleUserUpdate);
-    subscribe('user-created', handleUserCreate);
-    subscribe('user-deleted', handleUserDelete);
-    subscribe('user-activity', handleUserActivity);
-    subscribe('reservation-updated', handleReservationUpdate);
-    subscribe('reservation-created', handleReservationCreate);
-    subscribe('reservation-deleted', handleReservationDelete);
-
-    return () => {
-      unsubscribe('user-updated');
-      unsubscribe('user-created');
-      unsubscribe('user-deleted');
-      unsubscribe('user-activity');
-      unsubscribe('reservation-updated');
-      unsubscribe('reservation-created');
-      unsubscribe('reservation-deleted');
-    };
-  }, [subscribe, unsubscribe]);
+    }
+  });
 
   useEffect(() => {
     loadUsers();

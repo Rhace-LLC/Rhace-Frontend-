@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useRealtimeReload, ROOM_BOARD_EVENTS } from '@/realtime';
+import { useConfirm } from '@/components/others/useConfirm';
 import { unitDisplayName } from '@/features/floor-plan/domain/unitDisplay';
-import { useOutletContext } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import { Building2, ChevronDown, Clock, DoorOpen, RefreshCw, Wrench } from 'lucide-react';
+import { Building2, ChevronDown, DoorOpen, RefreshCw, Wrench } from 'lucide-react';
 import { Modal } from '@/components/others/RhaceModal';
 import { useAuth } from '@/contexts/AuthContext';
 import {
@@ -24,11 +25,6 @@ import RoomGrid from './RoomGrid';
 import ServiceRequestsQueue from './ServiceRequestsQueue';
 import { roomStatusMeta } from './roomStatus';
 import { formatLongDay, formatWhen, todayKey } from '@/utils/dateTime';
-
-/** Clock-in gate lives on the staff layout's Outlet context. */
-interface StaffOutletContext {
-  shift: StaffShiftDto | null;
-}
 
 /**
  * Every status a housekeeper may move a room to, per current state.
@@ -67,7 +63,6 @@ const doneFor = (to: string): string =>
 
 const inputClass =
   'w-full rounded-res-sm border border-res-line bg-res-surface px-3 py-2.5 type-res-body font-normal text-res-ink outline-none placeholder:text-res-ink-muted focus:border-res-brand';
-const labelClass = 'type-res-small mb-1.5 block font-medium text-res-ink-muted';
 
 /** Map each assigned unit → its real label, from the loaded layout. */
 const unitLabel = (refId: string | null | undefined, units: readonly PhysicalUnitDto[]) =>
@@ -95,8 +90,6 @@ export default function HousekeepingWorkspace({
   section?: HousekeepingSection;
 }) {
   const { staff } = useAuth();
-  const outlet = useOutletContext<StaffOutletContext | null>();
-  const onShift = Boolean(outlet?.shift);
   const myId = staff?.id ?? staff?._id ?? '';
 
   const [plans, setPlans] = useState<FloorPlanDto[]>([]);
@@ -107,11 +100,6 @@ export default function HousekeepingWorkspace({
   const [isLoading, setIsLoading] = useState(true);
   const [mapLoading, setMapLoading] = useState(false);
 
-  // Claim-a-room dialog state.
-  const [claimOpen, setClaimOpen] = useState(false);
-  const [claimUnitId, setClaimUnitId] = useState('');
-  const [claimRole, setClaimRole] = useState<StaffAssignmentRole>('lead');
-  const [claiming, setClaiming] = useState(false);
 
   // Reported issues.
   const [maintenance, setMaintenance] = useState<
@@ -146,6 +134,8 @@ export default function HousekeepingWorkspace({
       setIsLoading(false);
     }
   }, []);
+
+  useRealtimeReload(ROOM_BOARD_EVENTS, load);
 
   useEffect(() => {
     load();
@@ -229,14 +219,6 @@ export default function HousekeepingWorkspace({
     [myId]
   );
 
-  // Rooms nobody holds yet — the claim picker.
-  const freeRooms = useMemo(() => {
-    const held = new Set(
-      assignments.filter((a) => assignmentIsActive(a)).map((a) => assignmentUnitId(a.refId))
-    );
-    return roomUnits.filter((u) => !held.has(u._id));
-  }, [assignments, roomUnits]);
-
   // Refresh after a status write.
   const refreshLayout = useCallback(() => {
     if (!planId) return;
@@ -292,31 +274,15 @@ export default function HousekeepingWorkspace({
     }
   };
 
-  const handleClaim = async () => {
-    if (!claimUnitId) return;
-    try {
-      setClaiming(true);
-      await staffService.selfAssign({ refId: claimUnitId, action: 'claim', role: claimRole });
-      toast.success('Room claimed');
-      setClaimOpen(false);
-      setClaimUnitId('');
-      await load();
-    } catch (error) {
-      const code = (error as { response?: { data?: { code?: string } } })?.response?.data?.code;
-      toast.error(
-        code === 'STAFF_NOT_CLOCKED_IN'
-          ? 'Clock in first'
-          : code === 'UNIT_LEAD_TAKEN'
-            ? 'Someone owns that room now'
-            : (error as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-              'Could not claim this room'
-      );
-    } finally {
-      setClaiming(false);
-    }
-  };
-
+  const { confirm, confirmDialog } = useConfirm();
   const handleRelease = async (assign: StaffAssignmentDto) => {
+    const yes = await confirm({
+      type: 'warning',
+      title: 'Hand this room back?',
+      text: 'It goes back to your manager to reassign.',
+      confirmLabel: 'Release room',
+    });
+    if (!yes) return;
     try {
       setBusyUnitId(assignmentUnitId(assign.refId));
       await staffService.selfAssign({
@@ -404,6 +370,7 @@ export default function HousekeepingWorkspace({
 
   return (
     <div className="space-y-5">
+     {confirmDialog}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="type-res-h2 flex items-center gap-2 text-res-ink">
@@ -449,32 +416,22 @@ export default function HousekeepingWorkspace({
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="type-res-h3 text-res-ink">
-              My stations & assignments{' '}
+              My assignments{' '}
               <span className="type-res-small rounded-full bg-res-surface px-2.5 py-0.5 font-semibold text-res-ink-muted">
                 {assignedRoomRows.length}
               </span>
             </h2>
             <p className="type-res-small mt-0.5 font-normal text-res-ink-muted">
-              Rooms you&apos;ve claimed or been assigned today.
+              Rooms your manager has assigned to you today.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => setClaimOpen(true)}
-            disabled={!onShift}
-            title={onShift ? 'Claim an open room' : 'Clock in first'}
-            className="type-res-small flex cursor-pointer items-center gap-1.5 rounded-full bg-res-brand px-4 py-2.5 font-semibold text-res-ink-inverted shadow-res-low transition-colors outline-none hover:bg-res-brand-hover focus-visible:ring-2 focus-visible:ring-res-brand disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {!onShift && <Clock className="h-3.5 w-3.5" />}
-            Claim a room
-          </button>
         </div>
 
         {assignedRoomRows.length === 0 && layout ? (
           <div className="rounded-res-md bg-res-surface px-6 py-10 text-center">
             <p className="type-res-h3 text-res-ink">Nothing on your list yet</p>
             <p className="type-res-small mt-1 font-normal text-res-ink-muted">
-              Claim an open room above, or check with your supervisor.
+              Your manager assigns rooms to you. Check with your supervisor.
             </p>
           </div>
         ) : (
@@ -488,7 +445,7 @@ export default function HousekeepingWorkspace({
               return (
                 <li
                   key={row.row._id}
-                  className="rounded-res-md border border-res-line bg-res-card p-4 shadow-res-low"
+                  className={`rounded-res-md border p-4 shadow-res-low ${status.card}`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="type-res-h3 text-res-ink">{unitDisplayName(row.label, 'hotel')}</span>
@@ -664,72 +621,6 @@ export default function HousekeepingWorkspace({
       </section>
         </>
       )}
-
-      <Modal
-        isOpen={claimOpen}
-        onClose={() => setClaimOpen(false)}
-        title="Claim a room"
-        subtitle="Take responsibility for an open room today."
-        footer={
-          <>
-            <button
-              type="button"
-              onClick={() => setClaimOpen(false)}
-              className="type-res-small cursor-pointer rounded-full border border-res-line bg-res-card px-4 py-2.5 font-semibold text-res-ink hover:text-res-brand"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              onClick={handleClaim}
-              disabled={!claimUnitId || claiming}
-              className="type-res-small cursor-pointer rounded-full bg-res-brand px-5 py-2.5 font-semibold text-res-ink-inverted shadow-res-low transition-colors hover:bg-res-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {claiming ? 'Claiming…' : 'Claim room'}
-            </button>
-          </>
-        }
-      >
-        <div className="space-y-4">
-          <div>
-            <label className={labelClass} htmlFor="claim-room">
-              Open rooms
-            </label>
-            <select
-              id="claim-room"
-              value={claimUnitId}
-              onChange={(e) => setClaimUnitId(e.target.value)}
-              className={inputClass}
-            >
-              <option value="">Choose a room…</option>
-              {freeRooms.map((u) => (
-                <option key={u._id} value={u._id}>
-                  Room {u.label}
-                </option>
-              ))}
-            </select>
-            {freeRooms.length === 0 && (
-              <p className="type-res-small mt-1.5 font-normal text-res-ink-muted">
-                Every room is covered right now.
-              </p>
-            )}
-          </div>
-          <div>
-            <label className={labelClass} htmlFor="claim-role">
-              Your part
-            </label>
-            <select
-              id="claim-role"
-              value={claimRole}
-              onChange={(e) => setClaimRole(e.target.value as StaffAssignmentRole)}
-              className={inputClass}
-            >
-              <option value="lead">Lead — I own this room</option>
-              <option value="support">Support — I help out</option>
-            </select>
-          </div>
-        </div>
-      </Modal>
 
       <Modal
         isOpen={!!noteForRoom}

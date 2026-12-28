@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useConfirm } from '@/components/others/useConfirm';
 import { toast } from 'react-toastify';
 import DashboardPageHeader from '@/components/dashboard/DashboardPageHeader';
 import { envConfig } from '@/envloader';
@@ -167,6 +168,7 @@ function DeliveryLog({ endpointId }: { endpointId: string }) {
 }
 
 function WebhooksSection({ topics }: { topics: string[] }) {
+  const { confirm, confirmDialog } = useConfirm();
   const [endpoints, setEndpoints] = useState<WebhookEndpointDto[]>([]);
   const [url, setUrl] = useState('');
   const [events, setEvents] = useState<string[]>([
@@ -200,6 +202,7 @@ function WebhooksSection({ topics }: { topics: string[] }) {
 
   return (
     <section className="space-y-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+      {confirmDialog}
       <div>
         <h2 className="text-lg font-bold">Webhooks</h2>
         <p className="text-xs text-gray-500">
@@ -308,8 +311,13 @@ function WebhooksSection({ topics }: { topics: string[] }) {
                 <button
                   type="button"
                   onClick={() => {
-                    if (window.confirm('Delete this webhook endpoint?'))
-                      void act(() => integrationApi.deleteWebhook(ep._id), 'Deleted');
+                    void confirm({
+                      type: 'danger',
+                      title: 'Delete this webhook endpoint?',
+                      text: 'Deliveries to it stop immediately.',
+                    }).then((yes) => {
+                      if (yes) void act(() => integrationApi.deleteWebhook(ep._id), 'Deleted');
+                    });
                   }}
                   className="text-red-600"
                 >
@@ -330,6 +338,7 @@ function WebhooksSection({ topics }: { topics: string[] }) {
 }
 
 function ApiClientsSection({ scopes }: { scopes: string[] }) {
+  const { confirm, confirmDialog } = useConfirm();
   const [clients, setClients] = useState<ApiClientDto[]>([]);
   const [name, setName] = useState('');
   const [picked, setPicked] = useState<string[]>(['read:orders', 'write:orders']);
@@ -360,6 +369,7 @@ function ApiClientsSection({ scopes }: { scopes: string[] }) {
 
   return (
     <section className="space-y-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+      {confirmDialog}
       <div>
         <h2 className="text-lg font-bold">API clients</h2>
         <p className="text-xs text-gray-500">
@@ -468,11 +478,14 @@ function ApiClientsSection({ scopes }: { scopes: string[] }) {
                   <button
                     type="button"
                     onClick={() => {
-                      if (
-                        window.confirm(`Revoke ${c.name}? Its tokens stop working within a minute.`)
-                      ) {
-                        void act(() => integrationApi.revokeApiClient(c._id), 'Revoked');
-                      }
+                      void confirm({
+                        type: 'danger',
+                        title: `Revoke ${c.name}?`,
+                        text: 'Its tokens stop working within a minute.',
+                        confirmLabel: 'Revoke',
+                      }).then((yes) => {
+                        if (yes) void act(() => integrationApi.revokeApiClient(c._id), 'Revoked');
+                      });
                     }}
                     className="text-red-600"
                   >

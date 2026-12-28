@@ -1,8 +1,7 @@
-import { createElement, useEffect, useRef, useState } from 'react';
-import { io, type Socket } from 'socket.io-client';
+import { createElement } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import { envConfig } from '@/envloader';
-import { socketHandshakeAuth } from '@/lib/storage';
+import { useRealtime, useRealtimeConnected } from '@/realtime';
 import { TableCallToast } from './TableCallToast';
 
 /** Order lifecycle events the backend pushes to `vendor:<id>` rooms. */
@@ -17,103 +16,80 @@ export const ORDER_REALTIME_EVENTS = [
 ] as const;
 export type OrderRealtimeEvent = (typeof ORDER_REALTIME_EVENTS)[number];
 
-function socketBaseUrl(): string {
-  const raw = envConfig.socketUrl || (typeof window !== 'undefined' ? window.location.origin : '');
-  return raw.replace(/\/+$/, '');
-}
-
 /**
  * Listen to any vendor-room events (refund tickets, settlement batches…).
- * The server derives the vendor room from the access token.
+ * Uses the app's single shared socket.
  */
 export function useVendorEvents(
   events: readonly string[],
   onEvent: (event: string, payload: unknown) => void
 ) {
-  const handlerRef = useRef(onEvent);
-  const key = events.join(',');
-  useEffect(() => {
-    handlerRef.current = onEvent;
-  }, [onEvent]);
-  useEffect(() => {
-    const socket: Socket = io(socketBaseUrl(), {
-      transports: ['websocket'],
-      auth: socketHandshakeAuth(),
-    });
-    for (const event of key.split(',')) {
-      socket.on(event, (payload: unknown) => handlerRef.current?.(event, payload));
-    }
-    return () => {
-      socket.disconnect();
-    };
-  }, [key]);
+  useRealtime(events, onEvent);
 }
 
 /**
- * Phase 5: live order updates for vendor/staff screens. The server derives
- * the vendor room from the access token, so the hook only needs to know
- * whether to connect. Returns `connected` so callers can fall back to
- * polling while the socket is down.
+ * Live order updates for vendor/staff screens. Returns `connected` so callers
+ * can fall back to polling while the socket is down.
  */
 export function useOrderRealtime(
   enabled: boolean,
   onEvent: (event: OrderRealtimeEvent, payload: unknown) => void
 ): { connected: boolean } {
-  const handlerRef = useRef(onEvent);
-  const [connected, setConnected] = useState(false);
-
-  useEffect(() => {
-    handlerRef.current = onEvent;
-  }, [onEvent]);
-
-  useEffect(() => {
-    if (!enabled) return;
-    const socket: Socket = io(socketBaseUrl(), {
-      transports: ['websocket'],
-      auth: socketHandshakeAuth(),
-    });
-    socket.on('connect', () => setConnected(true));
-    socket.on('disconnect', () => setConnected(false));
-    socket.on('connect_error', () => setConnected(false));
-    for (const event of ORDER_REALTIME_EVENTS) {
-      socket.on(event, (payload: unknown) => handlerRef.current?.(event, payload));
-    }
-    return () => {
-      socket.disconnect();
-      setConnected(false);
-    };
-  }, [enabled]);
-
-  return { connected };
+  useRealtime(ORDER_REALTIME_EVENTS, (event, payload) => onEvent(event as OrderRealtimeEvent, payload), enabled);
+  const connected = useRealtimeConnected();
+  return { connected: enabled && connected };
 }
 
 interface TableCallPayload {
   unitId?: string;
   unitLabel?: string;
+  tableLabel?: string;
   nickname?: string;
 }
 
-/** Floor alert when a guest taps "Request the bill" or "Call a waiter" on their table. */
+/**
+ * Floor alerts for a waiter: a guest taps "Request the bill" or "Call a
+ * waiter" on their table, or the kitchen finishes an order. A bill request
+ * offers "View bill" so the waiter can bring it to the table.
+ */
 export function useTableCallAlerts(enabled = true): void {
+  const navigate = useNavigate();
   useVendorEvents(
-    enabled ? ['table:bill_requested', 'table:waiter_called'] : [],
+    enabled ? ['table:bill_requested', 'table:waiter_called', 'order:ready'] : [],
     (event, payload) => {
-      const { unitId, unitLabel = 'A table', nickname = 'A guest' } = (payload ?? {}) as TableCallPayload;
-      const message =
-        event === 'table:bill_requested'
-          ? `${unitLabel}: ${nickname} wants the bill`
-          : `${unitLabel}: ${nickname} is calling a waiter`;
-      const toastId = `${event}:${unitLabel}`;
+      const { unitId, unitLabel, tableLabel, nickname = 'A guest' } = (payload ?? {}) as TableCallPayload;
+      const table = unitLabel ?? tableLabel ?? 'A table';
+      const toastId = `${event}:${unitId ?? table}`;
+      const done = () => toast.dismiss(toastId);
+
+      if (event === 'order:ready') {
+        toast.success(
+          createElement(TableCallToast, {
+            message: `${table}: order is ready to serve`,
+            onDone: done,
+            viewLabel: 'View orders',
+            onView: () => navigate('/staff/waiter/orders'),
+          }),
+          { autoClose: 20000, toastId }
+        );
+        return;
+      }
+
+      const bill = event === 'table:bill_requested';
       toast.info(
-        event === 'table:waiter_called'
-          ? createElement(TableCallToast, {
-              message,
-              unitId,
-              unitLabel,
-              onDone: () => toast.dismiss(toastId),
-            })
-          : message,
-        { autoClose: 12000, toastId }
+        createElement(TableCallToast, {
+          message: bill ? `${table}: ${nickname} wants the bill` : `${table}: ${nickname} is calling a waiter`,
+          unitId,
+          unitLabel: table,
+          onDone: done,
+          ...(bill && unitId
+            ? {
+                viewLabel: 'View bill',
+                onView: () => navigate(`/staff/waiter/calls?table=${unitId}&bill=1`),
+              }
+            : {}),
+        }),
+        { autoClose: bill ? 20000 : 12000, toastId }
       );
     }
   );

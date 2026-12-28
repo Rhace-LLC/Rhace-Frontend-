@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useRealtimeReload, MENU_EVENTS } from '@/realtime';
+import { useConfirm } from '@/components/others/useConfirm';
 import DashboardPageHeader from '@/components/dashboard/DashboardPageHeader';
 import DashboardButton from '@/components/dashboard/ui/DashboardButton';
 import { Add, ArrowsRight } from '@/components/dashboard/ui/svg';
@@ -104,9 +106,9 @@ const MenuDashboard = ({
 
   const resetPage = () => setPage(1);
 
-  const fetchMenuItems = useCallback(async () => {
+  const fetchMenuItems = useCallback(async (silent = false) => {
     try {
-      setIsLoading(true);
+      if (!silent) setIsLoading(true);
       if (!vendorId) return;
       const items = await menuService.getMenuItems(vendorId);
       setMenuItems(items.menuItems ?? []);
@@ -121,6 +123,7 @@ const MenuDashboard = ({
   useEffect(() => {
     fetchMenuItems();
   }, [fetchMenuItems]);
+  useRealtimeReload(MENU_EVENTS, () => fetchMenuItems(true));
 
   const reloadDrafts = useCallback(() => {
     if (!vendorId) {
@@ -217,8 +220,14 @@ const MenuDashboard = ({
     }
   };
 
+  const { confirm, confirmDialog } = useConfirm();
   const handleDelete = async (id: string) => {
-    if (!window.confirm('Are you sure you want to delete this dish?')) return;
+    const yes = await confirm({
+      type: 'danger',
+      title: 'Delete this dish?',
+      text: 'It is removed from your menu for good.',
+    });
+    if (!yes) return;
     try {
       await menuService.deleteMenu(id, 'item');
       toast.success('Dish deleted');
@@ -338,6 +347,7 @@ const MenuDashboard = ({
 
   return (
     <>
+      {confirmDialog}
       <div className="mb-12 space-y-6 md:p-6">
         <DashboardPageHeader
           title="Dishes"

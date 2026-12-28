@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useConfirm } from '@/components/others/useConfirm';
 import type { FloorEntity } from '../core/types';
 import type { EntityTypeDefinition, VerticalPlugin } from '../core/plugin';
 import { useCanvasState } from '../core/useCanvasState';
@@ -266,8 +267,15 @@ export function FloorPlanWorkbench({
     handleDelete(canvas.selection);
   }, [handleDelete, canvas.selection]);
 
-  const handleReset = useCallback(() => {
-    if (!window.confirm('Reset this prototype floor plan back to its sample data?')) return;
+  const { confirm, confirmDialog } = useConfirm();
+  const handleReset = useCallback(async () => {
+    const yes = await confirm({
+      type: 'warning',
+      title: 'Reset the floor plan?',
+      text: 'This puts the prototype floor plan back to its sample data. Your changes are lost.',
+      confirmLabel: 'Reset',
+    });
+    if (!yes) return;
     store.resetDraft();
     canvas.clearSelection();
     setDrawerEntityId(null);
@@ -347,6 +355,7 @@ export function FloorPlanWorkbench({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-gray-200 bg-gray-50">
+      {confirmDialog}
       <FloorPlanToolbar
         plan={plan}
         plugin={plugin}

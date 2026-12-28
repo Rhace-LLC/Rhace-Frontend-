@@ -1,4 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
+import { useRealtimeInvalidate, useSafetyPoll } from '@/realtime';
+import { useConfirm } from '@/components/others/useConfirm';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import QRCode from 'react-qr-code';
 import { toast } from 'react-toastify';
@@ -294,10 +296,12 @@ function QrCard({
 /** QR codes for every table, plus the switches for letting guests order from them. */
 export default function TableQrPage() {
   const queryClient = useQueryClient();
+  useRealtimeInvalidate({ 'tableqr:changed': [['table-qr-codes']] });
+  const poll = useSafetyPoll(30_000);
   const { data, isLoading, isError } = useQuery({
     queryKey: ['table-qr-codes'],
     queryFn: () => tableQrService.codes(),
-    refetchInterval: 30_000,
+    refetchInterval: poll,
   });
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [term, setTerm] = useState('');
@@ -326,15 +330,16 @@ export default function TableQrPage() {
     onError: (error) => toast.error(apiMessage(error) ?? 'Could not clear the table'),
   });
 
-  const confirmRotate = (ids: string[]) => {
-    if (
-      ids.length &&
-      window.confirm(
-        `Replace ${ids.length} code${ids.length === 1 ? '' : 's'}? The printed ones stop working and anyone seated is signed out.`
-      )
-    ) {
-      rotate.mutate(ids);
-    }
+  const { confirm, confirmDialog } = useConfirm();
+  const confirmRotate = async (ids: string[]) => {
+    if (!ids.length) return;
+    const yes = await confirm({
+      type: 'warning',
+      title: `Replace ${ids.length} code${ids.length === 1 ? '' : 's'}?`,
+      text: 'The printed ones stop working and anyone seated is signed out.',
+      confirmLabel: 'Replace',
+    });
+    if (yes) rotate.mutate(ids);
   };
 
   const allShownSelected = shown.length > 0 && shown.every((qr) => selected.has(qr.unitId));
@@ -350,6 +355,7 @@ export default function TableQrPage() {
 
   return (
     <div className="space-y-5 p-4 md:p-6">
+      {confirmDialog}
       <style>{PRINT_CSS}</style>
       <div className="qr-no-print space-y-5">
         <DashboardPageHeader

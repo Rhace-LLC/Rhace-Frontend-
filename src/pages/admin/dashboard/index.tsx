@@ -47,7 +47,19 @@ import { toast } from 'sonner';
 import { paymentService } from '@/services/payment.service';
 import PaymentStatCard from '@/pages/admin/payments/components/PaymentStatCart';
 import AdminEarningTrends from '@/pages/admin/payments/components/AdminEarningTrends';
-import { formatClock, formatDate, formatMonthYear, todayKey } from '@/utils/dateTime';
+import { formatClock, formatDate, formatMonthYear } from '@/utils/dateTime';
+import { useRealtimeReload } from '@/realtime';
+
+const ADMIN_DASHBOARD_EVENTS = [
+  'admin:user',
+  'admin:vendor',
+  'admin:reservation',
+  'user_update',
+  'payment_update',
+  'payout_update',
+  'payment_needs_review',
+  'dashboard_refresh',
+] as const;
 
 import { formatPrice } from '@/utils/money';
 export default function Dashboard() {
@@ -58,7 +70,7 @@ export default function Dashboard() {
     return formatPrice(num);
   };
 
-  const { subscribe, unsubscribe, connected } = useWebSocket();
+  const { connected } = useWebSocket();
 
   const [kpis, setKpis] = useState<any>(null);
   const [totalUsers, setTotalUsers] = useState<number | null>(null);
@@ -120,25 +132,8 @@ export default function Dashboard() {
   }, []);
 
   useEffect(() => {
-    if (connected) {
-      setWsStatus('connected');
-      subscribe('new-reservation', (data: any) => {
-        console.log('New reservation received via WebSocket:', data);
-        refreshDashboard();
-      });
-      subscribe('new-transaction', (data: any) => {
-        console.log('New transaction received via WebSocket:', data);
-        refreshDashboard();
-      });
-    } else {
-      setWsStatus('disconnected');
-    }
-
-    return () => {
-      unsubscribe('new-reservation');
-      unsubscribe('new-transaction');
-    };
-  }, [connected, subscribe, unsubscribe]);
+    setWsStatus(connected ? 'connected' : 'disconnected');
+  }, [connected]);
 
   const fetchRevenueTrends = async () => {
     try {
@@ -285,137 +280,8 @@ export default function Dashboard() {
   };
 
   // WebSocket subscriptions for real-time updates
-  useEffect(() => {
-    const handleUserCreated = (payload?: any) => {
-      // optimistic increment for immediate UX
-      setTotalUsers((prev) => (Number(prev) || 0) + 1);
-      fetchStats();
-      // if payload contains authoritative count, use it
-      if (payload && (payload.total || payload.count || payload.totalUsers)) {
-        const t = payload.total ?? payload.count ?? payload.totalUsers;
-        setTotalUsers(Number(t));
-      }
-    };
-
-    const handleUserDeleted = (payload?: any) => {
-      setTotalUsers((prev) => Math.max(0, (Number(prev) || 0) - 1));
-      fetchStats();
-      if (payload && (payload.total || payload.count || payload.totalUsers)) {
-        const t = payload.total ?? payload.count ?? payload.totalUsers;
-        setTotalUsers(Number(t));
-      }
-    };
-
-    const handleUserUpdated = (updatedUser: any) => {
-      // If user status changes from active to inactive or vice versa, refetch totals
-      fetchStats();
-      fetchTotalUsers();
-    };
-
-    const handleUserCountUpdated = (data: any) => {
-      // some backends emit an explicit count update
-      const t = data?.total || data?.count || data?.totalUsers || null;
-      if (t != null) setTotalUsers(Number(t));
-    };
-
-    const handlePayoutUpdate = (payout: any) => {
-      // Payouts might affect pending payments or revenue
-      fetchStats();
-    };
-
-    const handleReservationCreated = (reservation: any) => {
-      const today = todayKey();
-      if (reservation.date === today || reservation.checkInDate === today) {
-        fetchTodaysReservations();
-      }
-      fetchStats(); // Update totalBookings
-      fetchTransactions(); // Update recent transactions
-      fetchTopVendors(); // Update top vendors when new reservations are created
-    };
-
-    const handleReservationUpdated = (reservation: any) => {
-      fetchTodaysReservations();
-      fetchStats();
-      fetchTransactions();
-      fetchTopVendors(); // Update top vendors when reservations are updated
-    };
-
-    const handleReservationDeleted = (reservation: any) => {
-      fetchTodaysReservations();
-      fetchStats(); // Update totalBookings
-      fetchTransactions();
-      fetchTopVendors(); // Update top vendors when reservations are deleted
-    };
-
-    const handlePaymentCreated = (payment: any) => {
-      fetchStats();
-      fetchTransactions();
-      fetchRevenueTrends();
-    };
-
-    const handlePaymentUpdated = (payment: any) => {
-      fetchStats();
-      fetchTransactions();
-      fetchRevenueTrends();
-    };
-
-    const handleVendorUpdated = (vendor: any) => {
-      fetchTopVendors();
-    };
-
-    // Additional events for real-time updates
-    const handleReservationStatusChanged = (reservation: any) => {
-      // Update today's reservations and top vendors when reservation status changes
-      fetchTodaysReservations();
-      fetchTopVendors();
-      fetchStats();
-    };
-
-    const handlePayoutProcessed = (payout: any) => {
-      // Update revenue trends and KPIs when payouts are processed
-      fetchRevenueTrends();
-      fetchStats();
-      fetchTransactions();
-    };
-
-    const handleVendorEarningsUpdated = (data: any) => {
-      // Update top vendors when earnings change
-      fetchTopVendors();
-      fetchRevenueTrends();
-    };
-
-    subscribe('user-created', handleUserCreated);
-    subscribe('user-deleted', handleUserDeleted);
-    subscribe('user-updated', handleUserUpdated);
-    subscribe('user-count-updated', handleUserCountUpdated);
-    subscribe('payout_update', handlePayoutUpdate);
-    subscribe('payout-processed', handlePayoutProcessed);
-    subscribe('reservation-created', handleReservationCreated);
-    subscribe('reservation-updated', handleReservationUpdated);
-    subscribe('reservation-deleted', handleReservationDeleted);
-    subscribe('reservation-status-changed', handleReservationStatusChanged);
-    subscribe('payment-created', handlePaymentCreated);
-    subscribe('payment-updated', handlePaymentUpdated);
-    subscribe('vendor-updated', handleVendorUpdated);
-    subscribe('vendor-earnings-updated', handleVendorEarningsUpdated);
-
-    return () => {
-      unsubscribe('user-created');
-      unsubscribe('user-deleted');
-      unsubscribe('user-updated');
-      unsubscribe('user-count-updated');
-      unsubscribe('payout_update');
-      unsubscribe('payout-processed');
-      unsubscribe('reservation-created');
-      unsubscribe('reservation-updated');
-      unsubscribe('reservation-deleted');
-      unsubscribe('reservation-status-changed');
-      unsubscribe('payment-created');
-      unsubscribe('payment-updated');
-      unsubscribe('vendor-updated');
-      unsubscribe('vendor-earnings-updated');
-    };
-  }, [subscribe, unsubscribe]);
+  // The server pushes real events (payments, payouts, users, vendors, reservations).
+  useRealtimeReload(ADMIN_DASHBOARD_EVENTS, () => refreshDashboard());
 
   const trendList = Array.isArray(revenueTrends) ? revenueTrends : [];
   const chartData = trendList.map((r: any) => ({

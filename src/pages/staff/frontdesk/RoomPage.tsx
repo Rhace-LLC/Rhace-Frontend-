@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarPlus, LogOut, Phone, Mail } from 'lucide-react';
+import { CalendarPlus, LogOut, Phone, Mail, UserPlus } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { apiMessage, frontDeskService } from '@/services/frontdesk.service';
 import { unitReservationService } from '@/services/unitReservation.service';
@@ -12,6 +12,8 @@ import { formatDayMonth, formatTime, formatTimestamp } from '@/utils/dateTime';
 import CheckoutDialog from './CheckoutDialog';
 import ExtendDialog from './ExtendDialog';
 import { EmptyBlock, Pill, ghostBtn, nightsBetween, primaryBtn, reservationTone, statusLabel } from './shared';
+import { useSafetyPoll } from '@/realtime';
+import { useDeskRealtime } from './useDeskRealtime';
 
 function Card({ title, children, aside }: { title: string; children: React.ReactNode; aside?: React.ReactNode }) {
   return (
@@ -33,6 +35,8 @@ const Field = ({ label, value }: { label: string; value?: React.ReactNode }) => 
 );
 
 export default function RoomPage() {
+  useDeskRealtime();
+  const poll30 = useSafetyPoll(30_000);
   const { unitId = '' } = useParams();
   const queryClient = useQueryClient();
   const [checkingOut, setCheckingOut] = useState(false);
@@ -43,7 +47,7 @@ export default function RoomPage() {
     queryKey: ['desk-room', unitId],
     queryFn: () => frontDeskService.roomOverview(unitId),
     enabled: !!unitId,
-    refetchInterval: 30_000,
+    refetchInterval: poll30,
   });
   const reload = () => {
     void queryClient.invalidateQueries({ queryKey: ['desk-room', unitId] });
@@ -68,6 +72,9 @@ export default function RoomPage() {
   const inHouse = r?.status === 'active';
   const nights = r ? nightsBetween(r.start, r.end) : 0;
 
+  const bpId = typeof o.unit.blueprint === 'string' ? o.unit.blueprint : o.unit.blueprint?._id;
+  const checkInNewPath = `/staff/frontdesk/new?unit=${o.unit._id}&room=${encodeURIComponent(o.unit.label)}${bpId ? `&type=${bpId}` : ''}`;
+
   const checkIn = async () => {
     if (!r) return;
     try {
@@ -89,6 +96,11 @@ export default function RoomPage() {
         <h1 className="type-res-h1 text-res-ink">Room {o.unit.label}</h1>
         <span className={`type-res-caption rounded-full px-2.5 py-0.5 font-semibold ${meta.pill}`}>{meta.label}</span>
         <div className="ml-auto flex flex-wrap gap-2">
+          {!r && o.unit.state !== 'out_of_order_ooo' && (
+            <Link to={checkInNewPath} className={`${primaryBtn} inline-flex items-center gap-1.5`}>
+              <UserPlus className="h-4 w-4" /> Check in new guest
+            </Link>
+          )}
           {r && r.status === 'upcoming' && (
             <button type="button" disabled={busy} onClick={checkIn} className={primaryBtn}>
               {busy ? 'Checking in…' : 'Check in'}

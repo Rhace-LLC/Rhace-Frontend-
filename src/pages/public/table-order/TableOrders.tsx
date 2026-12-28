@@ -1,4 +1,5 @@
 import { BellRing, Check, HandPlatter, Receipt } from 'lucide-react';
+import { tableChannel, useRealtimeInvalidate, useSafetyPoll } from '@/realtime';
 import { toast } from 'react-toastify';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { apiMessage, tableGuestService, type GuestTableOrder } from '@/services/tableOrdering.service';
@@ -85,10 +86,13 @@ function OrderCard({ order }: { order: GuestTableOrder }) {
 
 /** Everything ordered at this table, live, with the two things a guest needs from a waiter. */
 export default function TableOrders({ onOrderMore }: { onOrderMore: () => void }) {
+  // The table's own socket tells us when the waiter or kitchen moves an order.
+  useRealtimeInvalidate({ 'order:status': [['table-guest-orders']] }, true, tableChannel);
+  const poll = useSafetyPoll(6000, tableChannel);
   const { data, isLoading } = useQuery({
     queryKey: ['table-guest-orders'],
     queryFn: () => tableGuestService.orders(),
-    refetchInterval: 6000,
+    refetchInterval: poll,
   });
   const orders = data ?? [];
 

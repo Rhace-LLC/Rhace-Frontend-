@@ -5,13 +5,17 @@ import { frontDeskService } from '@/services/frontdesk.service';
 import { todayKey } from '@/utils/dateTime';
 import HubPage from '../hub/HubPage';
 import { primaryBtn } from './shared';
+import { useSafetyPoll } from '@/realtime';
+import { useDeskRealtime } from './useDeskRealtime';
 
 export default function Overview() {
   const date = todayKey();
+  useDeskRealtime();
+  const poll = useSafetyPoll(30_000);
   const { data: c } = useQuery({
     queryKey: ['desk-counters', date],
     queryFn: () => frontDeskService.counters(date),
-    refetchInterval: 30_000,
+    refetchInterval: poll,
   });
 
   return (

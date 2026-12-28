@@ -319,12 +319,6 @@ export function CashierHub() {
       value: n(c, 'toSettle'),
       alert: true,
     },
-    {
-      to: '/staff/cashier/stations',
-      icon: Utensils,
-      title: 'My stations',
-      description: 'Claim the tables you are covering.',
-    },
   ];
   return <HubPage title="Cashier" cards={cards} />;
 }

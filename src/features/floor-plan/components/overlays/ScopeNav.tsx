@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useConfirm } from '@/components/others/useConfirm';
 import { Check, Pencil, Plus, Trash2, X } from 'lucide-react';
 import type { CanvasMode } from '../../core/types';
 import { floorCode, formatFloor } from '../../domain/floorLabel';
@@ -134,21 +135,36 @@ function DeleteControl({
   title,
   disabled,
   onClick,
+  confirmText,
 }: {
   title: string;
   disabled?: boolean;
   onClick: () => void;
+  /** What gets lost, shown in the confirmation. */
+  confirmText: string;
 }) {
+  const { confirm, confirmDialog } = useConfirm();
   return (
-    <button
-      type="button"
-      title={title}
-      disabled={disabled}
-      onClick={onClick}
-      className="rounded-md border border-red-200 bg-white p-1 text-red-500 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40"
-    >
-      <Trash2 size={14} />
-    </button>
+    <>
+      <button
+        type="button"
+        title={title}
+        disabled={disabled}
+        onClick={async () => {
+          const yes = await confirm({
+            type: 'danger',
+            title: `${title}?`,
+            text: confirmText,
+            confirmLabel: 'Delete',
+          });
+          if (yes) onClick();
+        }}
+        className="rounded-md border border-red-200 bg-white p-1 text-red-500 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40"
+      >
+        <Trash2 size={14} />
+      </button>
+      {confirmDialog}
+    </>
   );
 }
 
@@ -207,6 +223,7 @@ export function ScopeNav({
           {editing && onDeleteArea && (
             <DeleteControl
               title={`Delete ${areaLabel.toLowerCase()}`}
+              confirmText={`"${activeArea ?? ''}" and every unit placed in it will be removed.`}
               disabled={areaOptions.length <= 1}
               onClick={onDeleteArea}
             />
@@ -253,6 +270,7 @@ export function ScopeNav({
         {editing && onDeleteFloor && (
           <DeleteControl
             title="Delete floor"
+            confirmText={`${formatFloor(activeFloor)} and every unit placed on it will be removed.`}
             disabled={floorOptions.length <= 1}
             onClick={onDeleteFloor}
           />

@@ -1,4 +1,5 @@
 import { useSearchParams } from 'react-router';
+import { useRealtimeInvalidate } from '@/realtime';
 import DashboardPageHeader from '@/components/dashboard/DashboardPageHeader';
 import { RefundTracker } from '@/features/refunds/RefundTracker';
 import { SettlementsPanel } from '../settlements/SettlementsPanel';
@@ -21,6 +22,12 @@ export default function VendorPayments() {
   const raw = search.get('tab');
   const tab: PaymentTab = isPaymentTab(raw) ? raw : 'overview';
   // The date range and currency only drive the report tabs.
+  useRealtimeInvalidate({
+    'payment:updated': [['payments-report']],
+    'payout:updated': [['payments-report']],
+    'refund:opened': [['payments-report']],
+    'refund:updated': [['payments-report']],
+  });
   const usesReportFilter = tab === 'overview' || tab === 'transactions';
 
   return (

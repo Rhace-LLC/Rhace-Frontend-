@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+import { reservationKeys } from '@/features/reservations/api/keys';
+import { useRealtimeInvalidate } from '@/realtime';
 import { Link } from 'react-router';
 import { toast } from 'react-toastify';
 import Header from '@/components/user/Header';
@@ -31,6 +33,7 @@ const UserBookingsPage = () => {
   const [bucket, setBucket] = useState<Bucket>('all');
   const [selected, setSelected] = useState<ReservationView | null>(null);
 
+  useRealtimeInvalidate({ 'booking:updated': [[...reservationKeys.all]] });
   const reservationsQuery = useMyReservations(filters);
   const cancelMutation = useCancelMyReservation();
   const cancelGroupMutation = useCancelMyGroup();

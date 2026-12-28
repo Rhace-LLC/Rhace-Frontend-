@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { BedDouble, Check, Copy, Users } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -22,8 +22,12 @@ const Label = ({ text, children }: { text: string; children: React.ReactNode }) 
 export default function WalkIn() {
   const { staff } = useAuth();
   const navigate = useNavigate();
+  // Opened from a specific room ("Check in new guest") → that room is pre-picked.
+  const [params] = useSearchParams();
+  const presetUnit = params.get('unit') ?? '';
+  const presetRoom = params.get('room') ?? '';
   const [step, setStep] = useState(0);
-  const [blueprintId, setBlueprintId] = useState('');
+  const [blueprintId, setBlueprintId] = useState(params.get('type') ?? '');
   const [nights, setNights] = useState(1);
   const blueprints = useQuery({
     queryKey: ['frontdesk', 'walkin-room-types', staff?.vendor, nights],
@@ -69,6 +73,7 @@ export default function WalkIn() {
       const paid = mode === 'pay_now' ? total : Number(amount);
       const res = await frontDeskService.walkIn({
         blueprintId: bp._id,
+        unitId: presetUnit || undefined,
         nights,
         partySize,
         notes: notes.trim() || undefined,
@@ -140,7 +145,7 @@ export default function WalkIn() {
     <div className="mx-auto max-w-2xl space-y-5">
       <div>
         <h1 className="type-res-h2 text-res-ink">New walk-in</h1>
-        <p className="type-res-small font-normal text-res-ink-muted">Check a guest in now. We pick a free room of the type you choose.</p>
+        <p className="type-res-small font-normal text-res-ink-muted">{presetUnit ? `Checking a guest into Room ${presetRoom || 'selected'}.` : 'Check a guest in now. We pick a free room of the type you choose.'}</p>
       </div>
 
       <ol className="flex gap-2" aria-label="Steps">

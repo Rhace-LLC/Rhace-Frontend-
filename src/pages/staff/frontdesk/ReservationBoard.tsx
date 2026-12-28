@@ -13,6 +13,8 @@ import {
 import { formatPrice } from '@/utils/money';
 import { formatTime, formatDayMonth } from '@/utils/dateTime';
 import CheckoutDialog from './CheckoutDialog';
+import { useSafetyPoll } from '@/realtime';
+import { useDeskRealtime } from './useDeskRealtime';
 import {
   Chips,
   DayStrip,
@@ -61,6 +63,8 @@ const byRoom = (a: DeskReservation, b: DeskReservation) =>
   (a.unitLabel ?? '').localeCompare(b.unitLabel ?? '', undefined, { numeric: true });
 
 export default function ReservationBoard({ mode }: { mode: BoardMode }) {
+  useDeskRealtime();
+  const poll30 = useSafetyPoll(30_000);
   const defaults = { sort: mode === 'inhouse' ? 'room' : 'time', view: mode === 'departures' ? 'due' : 'all' };
   const { date, q, sort, view, patch } = useDeskParams(defaults);
   const queryClient = useQueryClient();
@@ -78,7 +82,7 @@ export default function ReservationBoard({ mode }: { mode: BoardMode }) {
   const counters = useQuery({
     queryKey: ['desk-counters', date],
     queryFn: () => frontDeskService.counters(date),
-    refetchInterval: 30_000,
+    refetchInterval: poll30,
   });
 
   const params = useMemo<ReservationListParams>(() => {
@@ -112,7 +116,7 @@ export default function ReservationBoard({ mode }: { mode: BoardMode }) {
   const list = useQuery({
     queryKey: ['desk-reservations', mode, params],
     queryFn: () => frontDeskService.listReservations(params),
-    refetchInterval: 30_000,
+    refetchInterval: poll30,
   });
 
   const rows = useMemo(() => {

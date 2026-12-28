@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useRealtimeReload } from '@/realtime';
+import { useConfirm } from '@/components/others/useConfirm';
 import { toast } from 'react-toastify';
 import {
   AlertCircle,
@@ -127,6 +129,7 @@ export default function HotelOutletsPage() {
   useEffect(() => {
     void load();
   }, [load]);
+  useRealtimeReload(['outlet:changed'], load);
 
   /* ── search: debounced, cancellable, and never overwritten by a stale reply ── */
 
@@ -286,9 +289,16 @@ export default function HotelOutletsPage() {
     }
   };
 
+  const { confirm, confirmDialog } = useConfirm();
   const revoke = async (link: VendorLinkDto) => {
     const name = link.outletName || link.counterpartName || 'this outlet';
-    if (!window.confirm(`Revoke ${name}? Orders from this outlet stop immediately.`)) return;
+    const yes = await confirm({
+      type: 'danger',
+      title: `Revoke ${name}?`,
+      text: 'Orders from this outlet stop immediately.',
+      confirmLabel: 'Revoke',
+    });
+    if (!yes) return;
     setBusy(true);
     try {
       await vendorLinkApi.revokeLink(link._id);
@@ -311,6 +321,7 @@ export default function HotelOutletsPage() {
 
   return (
     <div className={PAGE_SHELL}>
+      {confirmDialog}
       <div className={PAGE_BODY}>
         <DashboardPageHeader
           title="Linked outlets"

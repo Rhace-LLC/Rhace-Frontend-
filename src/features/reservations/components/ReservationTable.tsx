@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Eye, LogIn, LogOut, MoreVertical, Trash2, Wallet } from 'lucide-react';
 import { ReservationStatusBadge, PaymentStatusBadge } from './ReservationBadges';
 import { formatRange, money, outstanding } from '../api/adapter';
@@ -21,6 +21,16 @@ const menuItemClass =
 
 const menuDangerClass =
   'type-res-small flex w-full cursor-pointer items-center gap-2.5 rounded-res-sm px-3 py-2.5 font-semibold text-red-700 transition-colors outline-none hover:bg-red-50 focus-visible:ring-2 focus-visible:ring-red-500';
+
+/** One labelled value inside a condensed cell, so stacked fields stay readable. */
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="type-res-small flex flex-wrap items-center gap-x-1.5">
+      <dt className="font-medium text-res-ink-muted">{label}:</dt>
+      <dd className="font-normal text-res-ink">{children}</dd>
+    </div>
+  );
+}
 
 export function ReservationTable({
   items,
@@ -86,7 +96,7 @@ export function ReservationTable({
 
   return (
     <div className="hide-scrollbar -mx-1 overflow-x-auto px-1 py-1">
-      <table className="w-full min-w-[860px] border-collapse text-left">
+      <table className="w-full border-collapse text-left xl:min-w-[860px]">
         <thead>
           <tr className="border-b border-res-line">
             <th className="type-res-caption px-4 py-3 font-medium tracking-[0.2px] text-res-ink-muted uppercase">
@@ -97,21 +107,24 @@ export function ReservationTable({
                 Venue
               </th>
             )}
-            <th className="type-res-caption px-4 py-3 font-medium tracking-[0.2px] text-res-ink-muted uppercase">
+            <th className="type-res-caption px-4 py-3 font-medium tracking-[0.2px] text-res-ink-muted uppercase hidden xl:table-cell">
               Table / Room
             </th>
-            <th className="type-res-caption px-4 py-3 font-medium tracking-[0.2px] text-res-ink-muted uppercase">
+            <th className="type-res-caption px-4 py-3 font-medium tracking-[0.2px] text-res-ink-muted uppercase hidden xl:table-cell">
               Date & time
             </th>
-            <th className="type-res-caption px-4 py-3 font-medium tracking-[0.2px] text-res-ink-muted uppercase">
+            <th className="type-res-caption px-4 py-3 font-medium tracking-[0.2px] text-res-ink-muted uppercase hidden xl:table-cell">
               Guests
             </th>
-            <th className="type-res-caption px-4 py-3 font-medium tracking-[0.2px] text-res-ink-muted uppercase">
+            <th className="type-res-caption px-4 py-3 font-medium tracking-[0.2px] text-res-ink-muted uppercase hidden xl:table-cell">
               Status
             </th>
-            <th className="type-res-caption px-4 py-3 font-medium tracking-[0.2px] text-res-ink-muted uppercase">
+            <th className="type-res-caption px-4 py-3 font-medium tracking-[0.2px] text-res-ink-muted uppercase hidden xl:table-cell">
               Payment
             </th>
+            {/* Condensed columns, shown below xl where the full set doesn't fit. */}
+            <th className="type-res-caption px-4 py-3 font-medium tracking-[0.2px] text-res-ink-muted uppercase xl:hidden">Booking</th>
+            <th className="type-res-caption px-4 py-3 font-medium tracking-[0.2px] text-res-ink-muted uppercase xl:hidden">Status</th>
             <th className="type-res-caption px-4 py-3 text-right font-medium tracking-[0.2px] text-res-ink-muted uppercase">
               Total
             </th>
@@ -145,7 +158,7 @@ export function ReservationTable({
                     {reservation.vendorName ?? reservation.vendor}
                   </td>
                 )}
-                <td className="px-4 py-3">
+                <td className="hidden px-4 py-3 xl:table-cell">
                   <span className="type-res-body block font-medium text-res-ink">
                     {reservation.unitLabel ?? '—'}
                   </span>
@@ -153,19 +166,42 @@ export function ReservationTable({
                     {reservation.blueprintName ?? '—'}
                   </span>
                 </td>
-                <td className="type-res-body px-4 py-3 font-normal whitespace-nowrap text-res-ink-muted">
+                <td className="type-res-body hidden px-4 py-3 font-normal whitespace-nowrap text-res-ink-muted xl:table-cell">
                   {formatRange(reservation.start, reservation.end)}
                 </td>
-                <td className="type-res-body px-4 py-3 font-medium text-res-ink">
+                <td className="type-res-body hidden px-4 py-3 font-medium text-res-ink xl:table-cell">
                   {reservation.partySize ?? '—'}
                 </td>
-                <td className="px-4 py-3">
+                <td className="hidden px-4 py-3 xl:table-cell">
                   <ReservationStatusBadge status={reservation.status} />
                 </td>
-                <td className="px-4 py-3">
+                <td className="hidden px-4 py-3 xl:table-cell">
                   <PaymentStatusBadge
                     status={reservation.group?.paymentStatus ?? reservation.paymentStatus}
                   />
+                </td>
+                <td className="px-4 py-3 xl:hidden">
+                  <dl className="space-y-0.5">
+                    <Field label={reservation.vertical === 'hotel' ? 'Room' : 'Table'}>
+                      {[reservation.unitLabel, reservation.blueprintName]
+                        .filter(Boolean)
+                        .join(' · ') || '—'}
+                    </Field>
+                    <Field label="When">{formatRange(reservation.start, reservation.end)}</Field>
+                    <Field label="Guests">{reservation.partySize ?? '—'}</Field>
+                  </dl>
+                </td>
+                <td className="px-4 py-3 xl:hidden">
+                  <dl className="space-y-1.5">
+                    <Field label="Status">
+                      <ReservationStatusBadge status={reservation.status} />
+                    </Field>
+                    <Field label="Payment">
+                      <PaymentStatusBadge
+                        status={reservation.group?.paymentStatus ?? reservation.paymentStatus}
+                      />
+                    </Field>
+                  </dl>
                 </td>
                 <td className="px-4 py-3 text-right">
                   <span className="type-res-body block font-semibold text-res-ink">

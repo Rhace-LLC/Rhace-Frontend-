@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { getToken } from '@/lib/storage';
+import { useRealtimeReload } from '@/realtime';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router';
 import { CheckCircle2, Clock } from 'lucide-react';
 import { toast } from 'react-toastify';
@@ -39,6 +41,19 @@ const ConfirmationPage = () => {
   const [reservation, setReservation] = useState<UnitReservationDto | undefined>(initial);
   const [finalizing, setFinalizing] = useState(false);
   const orderQuery = useOrderByReservation(id);
+  // Signed-in customers get pushed the new booking / payment state.
+  useRealtimeReload(
+    ['booking:updated', 'payment:updated'],
+    () => {
+      if (!id) return;
+      void unitReservationService
+        .getMine(id)
+        .then((res) => res?.data && setReservation(res.data))
+        .catch(() => undefined);
+      void orderQuery.refetch();
+    },
+    Boolean(id && getToken())
+  );
 
   useEffect(() => {
     const reference = getReturnedReference(searchParams);

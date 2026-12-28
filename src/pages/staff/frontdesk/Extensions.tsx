@@ -6,6 +6,8 @@ import { apiMessage, frontDeskService, type ExtensionDto } from '@/services/fron
 import { formatPrice } from '@/utils/money';
 import { formatDayMonth } from '@/utils/dateTime';
 import { Chips, EmptyBlock, Pill, ghostBtn, inputCls, primaryBtn } from './shared';
+import { useSafetyPoll } from '@/realtime';
+import { useDeskRealtime } from './useDeskRealtime';
 
 const TONE: Record<string, 'amber' | 'green' | 'red' | 'grey' | 'blue'> = {
   requested: 'amber',
@@ -18,13 +20,15 @@ const TONE: Record<string, 'amber' | 'green' | 'red' | 'grey' | 'blue'> = {
 };
 
 export default function Extensions() {
+  useDeskRealtime();
+  const poll30 = useSafetyPoll(30_000);
   const [view, setView] = useState<'open' | 'history'>('open');
   const queryClient = useQueryClient();
   const list = useQuery({
     queryKey: ['desk-extensions', view],
     queryFn: () =>
       frontDeskService.listExtensions(view === 'open' ? 'requested,countered' : 'approved,applied,declined,cancelled,expired'),
-    refetchInterval: 30_000,
+    refetchInterval: poll30,
   });
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ['desk-extensions'] });

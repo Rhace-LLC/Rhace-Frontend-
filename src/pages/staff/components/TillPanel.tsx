@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useRealtimeReload, ORDER_EVENTS } from '@/realtime';
 import { toast } from 'react-toastify';
 import { Banknote, Loader2 } from 'lucide-react';
 import { cashApi, type CashSessionDto } from '@/services/cash.service';
@@ -28,6 +29,8 @@ export default function TillPanel() {
       setLoading(false);
     }
   }, []);
+
+  useRealtimeReload(['cash:session', ...ORDER_EVENTS], load);
 
   useEffect(() => {
     void load();

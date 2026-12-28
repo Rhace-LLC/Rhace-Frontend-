@@ -1,4 +1,5 @@
 import Header from '@/components/user/Header';
+import { useRealtimeReload } from '@/realtime';
 import PaymentPage from '@/components/user/ui/Payment';
 import { paymentService } from '@/services/payment.service';
 import {
@@ -499,9 +500,9 @@ const PaymentsHistory = () => {
       }));
   }, [payments]);
 
-  const fetchPayments = useCallback(async () => {
+  const fetchPayments = useCallback(async (silent = false) => {
     setIsRefreshing(true);
-    setIsLoading(true);
+    if (silent !== true) setIsLoading(true);
     try {
       const result = await paymentService.getPayments();
       setPayments(result);
@@ -513,6 +514,8 @@ const PaymentsHistory = () => {
       setIsLoading(false);
     }
   }, []);
+
+  useRealtimeReload(['payment:updated'], () => fetchPayments(true));
 
   // Polling + WebSocket
   useEffect(() => {
@@ -564,7 +567,7 @@ const PaymentsHistory = () => {
               </p>
             </div>
             <button
-              onClick={fetchPayments}
+              onClick={() => fetchPayments()}
               disabled={isRefreshing}
               className="w-9 h-9 flex items-center justify-center text-gray-500 hover:text-[#0A6C6D] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               title="Refresh payments"

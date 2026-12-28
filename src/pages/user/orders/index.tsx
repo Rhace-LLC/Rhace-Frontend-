@@ -1,4 +1,6 @@
 import { Link } from 'react-router';
+import { useRealtimeInvalidate } from '@/realtime';
+import { orderKeys } from '@/features/orders/api/hooks';
 import { toast } from 'react-toastify';
 import Header from '@/components/user/Header';
 import Footer from '@/navigation/user_layout/_sub_component/Footer';
@@ -533,6 +535,7 @@ function OrderDetailsModal({
 const UserOrdersPage = () => {
   const [status, setStatus] = useState('');
   const [selected, setSelected] = useState<OrderDto | null>(null);
+  useRealtimeInvalidate({ 'order:status': [[...orderKeys.all]] });
   const ordersQuery = useMyOrders(status ? { status } : undefined);
 
   const items = ordersQuery.data?.items ?? [];

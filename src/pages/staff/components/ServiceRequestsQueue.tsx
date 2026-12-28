@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { io, type Socket } from 'socket.io-client';
+import { useRealtime } from '@/realtime';
 import { toast } from 'react-toastify';
-import { envConfig } from '@/envloader';
-import { socketHandshakeAuth } from '@/lib/storage';
 import { ordersApi } from '@/features/orders/api/service';
 import {
   Banknote,
@@ -18,11 +16,6 @@ import {
 import { money } from '@/features/orders/money';
 import { formatDuration, formatRelative, formatTime, formatWhen, minutesSince } from '@/utils/dateTime';
 import { hotelServiceApi, type ServiceRequestDto } from '@/services/hotelService.service';
-
-function socketBaseUrl(): string {
-  const raw = envConfig.socketUrl || (typeof window !== 'undefined' ? window.location.origin : '');
-  return raw.replace(/\/+$/, '');
-}
 
 const STATUS: Record<string, { label: string; pill: string }> = {
   queued: { label: 'Waiting', pill: 'bg-amber-50 text-amber-700' },
@@ -64,17 +57,7 @@ export default function ServiceRequestsQueue({ routeTo }: { routeTo?: string }) 
     loadRef.current = load;
   }, [load]);
 
-  useEffect(() => {
-    const socket: Socket = io(socketBaseUrl(), {
-      transports: ['websocket'],
-      auth: socketHandshakeAuth(),
-    });
-    socket.on('request:created', () => void loadRef.current());
-    socket.on('order:updated', () => void loadRef.current());
-    return () => {
-      socket.disconnect();
-    };
-  }, []);
+  useRealtime(['request:created', 'order:updated'], () => void loadRef.current());
 
   const advance = async (r: ServiceRequestDto) => {
     const next = NEXT[r.prepStatus];

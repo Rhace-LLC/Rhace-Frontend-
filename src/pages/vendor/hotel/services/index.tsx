@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { useRealtimeReload } from '@/realtime';
+import { useConfirm } from '@/components/others/useConfirm';
 import { toast } from 'react-toastify';
 import DashboardPageHeader from '@/components/dashboard/DashboardPageHeader';
 import { Modal } from '@/components/others/RhaceModal';
@@ -40,9 +42,9 @@ export default function HotelServicesPage() {
     experience: null,
   });
 
-  const load = async () => {
+  const load = async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const [serviceItems, cats] = await Promise.all([
         hotelServiceApi.list(kind),
         menuCategoryService.list(true, 'service'),
@@ -60,6 +62,7 @@ export default function HotelServicesPage() {
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kind]);
+  useRealtimeReload(['service:changed'], () => load(true));
 
   const openCreate = () => {
     setEditing(null);
@@ -137,8 +140,14 @@ export default function HotelServicesPage() {
     }
   };
 
+  const { confirm, confirmDialog } = useConfirm();
   const remove = async (item: HotelServiceItemDto) => {
-    if (!window.confirm(`Delete "${item.name}"?`)) return;
+    const yes = await confirm({
+      type: 'danger',
+      title: `Delete "${item.name}"?`,
+      text: 'Guests will no longer be able to request it.',
+    });
+    if (!yes) return;
     try {
       await hotelServiceApi.remove(item._id);
       toast.success('Service deleted');
@@ -153,6 +162,7 @@ export default function HotelServicesPage() {
 
   return (
     <div className="space-y-5 p-4 md:p-6">
+      {confirmDialog}
       <DashboardPageHeader
         title={kind === 'amenity' ? 'Amenities' : 'Experiences'}
         subtitle={

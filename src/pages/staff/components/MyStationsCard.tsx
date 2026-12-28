@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useRealtimeReload, ASSIGNMENT_EVENTS } from '@/realtime';
+import { useConfirm } from '@/components/others/useConfirm';
 import { useOutletContext } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { Armchair, Clock, DoorOpen, Loader2, MapPin, RefreshCw } from 'lucide-react';
@@ -118,6 +120,8 @@ export default function MyStationsCard({
     }
   }, [unitType]);
 
+  useRealtimeReload(ASSIGNMENT_EVENTS, load);
+
   useEffect(() => {
     load();
   }, [load]);
@@ -190,7 +194,15 @@ export default function MyStationsCard({
     }
   };
 
+  const { confirm, confirmDialog } = useConfirm();
   const release = async (assignmentId: string) => {
+    const yes = await confirm({
+      type: 'warning',
+      title: 'Release this station?',
+      text: 'You stop covering it and it becomes free for someone else to claim.',
+      confirmLabel: 'Release',
+    });
+    if (!yes) return;
     try {
       setBusyId(assignmentId);
       await staffService.selfAssign({
@@ -211,6 +223,7 @@ export default function MyStationsCard({
 
   return (
     <section className="rounded-res-lg bg-res-card p-4 shadow-res-low md:p-5">
+     {confirmDialog}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">

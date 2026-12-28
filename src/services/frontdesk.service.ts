@@ -199,6 +199,12 @@ class FrontDeskService {
     return unwrap<RoomOverview>(res);
   }
 
+  /** Rooms that have a room-service / service order still in flight. */
+  async pendingRoomOrders() {
+    const res = await api.get('/front-desk/rooms/pending-orders');
+    return unwrap<Record<string, { count: number; status: string }>>(res);
+  }
+
   async walkInRoomTypes(nights: number) {
     const res = await api.get('/front-desk/walk-in/room-types', { params: { nights } });
     return unwrap<WalkInRoomType[]>(res);

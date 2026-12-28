@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+import { useRealtimeInvalidate } from '@/realtime';
+import { useConfirm } from '@/components/others/useConfirm';
 import { Link } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'react-toastify';
@@ -71,11 +73,26 @@ export function VendorReservationsPage({ vertical }: { vertical: Vertical }) {
   const checkInMutation = useCheckInReservation();
   const checkOutMutation = useCheckOutReservation();
   const queryClient = useQueryClient();
+  useRealtimeInvalidate({
+    'reservation:created': [[...reservationKeys.all]],
+    'reservation:updated': [[...reservationKeys.all]],
+    'reservation:cancelled': [[...reservationKeys.all]],
+    'stay:closed': [[...reservationKeys.all]],
+  });
 
   const data = reservationsQuery.data;
   const items = useMemo(() => data?.items ?? [], [data]);
 
+  const { confirm, confirmDialog } = useConfirm();
   const handleCancel = async (reservation: ReservationView) => {
+    const yes = await confirm({
+      type: 'danger',
+      title: 'Cancel this reservation?',
+      text: `${reservation.guestName}'s booking will be cancelled. This can't be undone.`,
+      confirmLabel: 'Cancel reservation',
+      cancelLabel: 'Keep it',
+    });
+    if (!yes) return;
     try {
       await cancelMutation.mutateAsync(reservation._id);
       toast.success('Reservation cancelled');
@@ -95,6 +112,13 @@ export function VendorReservationsPage({ vertical }: { vertical: Vertical }) {
   };
 
   const handleCheckOut = async (reservation: ReservationView) => {
+    const yes = await confirm({
+      type: 'warning',
+      title: 'Check this guest out?',
+      text: `${reservation.guestName} will be marked as checked out.`,
+      confirmLabel: 'Check out',
+    });
+    if (!yes) return;
     try {
       await checkOutMutation.mutateAsync(reservation._id);
       toast.success('Checked out');
@@ -105,6 +129,7 @@ export function VendorReservationsPage({ vertical }: { vertical: Vertical }) {
 
   return (
     <div className="space-y-5 p-4 md:p-6">
+     {confirmDialog}
       <DashboardPageHeader
         title={TITLE[vertical]}
         subtitle="Manage check-ins, payments and cancellations."

@@ -1,7 +1,4 @@
-import { useEffect, useRef } from 'react';
-import { io, type Socket } from 'socket.io-client';
-import { envConfig } from '@/envloader';
-import { socketHandshakeAuth } from '@/lib/storage';
+import { useRealtime } from '@/realtime';
 
 /**
  * Socket.io client for staff ↔ unit assignment events (plan §5.2).
@@ -22,35 +19,13 @@ export interface AssignmentRealtimeMessage {
   reason?: string;
 }
 
-function socketBaseUrl(): string {
-  const raw = envConfig.socketUrl || (typeof window !== 'undefined' ? window.location.origin : '');
-  return raw.replace(/\/+$/, '');
-}
-
 export function useAssignmentRealtime(
   vendorId: string | undefined,
   onEvent: (message: AssignmentRealtimeMessage) => void
 ) {
-  const handlerRef = useRef(onEvent);
-
-  useEffect(() => {
-    handlerRef.current = onEvent;
-  }, [onEvent]);
-
-  useEffect(() => {
-    if (!vendorId) return;
-
-    const socket: Socket = io(socketBaseUrl(), {
-      transports: ['websocket'],
-      auth: socketHandshakeAuth(),
-    });
-
-    socket.on('assignment:updated', (payload: unknown) => {
-      handlerRef.current?.((payload ?? {}) as AssignmentRealtimeMessage);
-    });
-
-    return () => {
-      socket.disconnect();
-    };
-  }, [vendorId]);
+  useRealtime(
+    ['assignment:updated', 'staff:clocked'],
+    (_event, payload) => onEvent((payload ?? {}) as AssignmentRealtimeMessage),
+    Boolean(vendorId)
+  );
 }

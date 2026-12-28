@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useRealtimeReload, ROOM_BOARD_EVENTS } from '@/realtime';
 import { toast } from 'react-toastify';
 import { AlertTriangle, Bell, MapPinned, RefreshCw, ShoppingBag, Target } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -136,6 +137,8 @@ export default function VipHostWorkspace({ section = 'booths' }: { section?: Vip
       setIsLoading(false);
     }
   }, []);
+
+  useRealtimeReload(ROOM_BOARD_EVENTS, load);
 
   useEffect(() => {
     load();

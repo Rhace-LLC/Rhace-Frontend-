@@ -26,9 +26,9 @@ const VendorLayout = () => {
         />
       </div>
 
-      <div className="flex flex-1 relative overfow-hidden flex-col w-full">
+      <div className="flex min-w-0 flex-1 relative overflow-hidden flex-col w-full">
         <VendorHeader onMenuClick={() => setSidebarOpen(true)} />
-        <main className="flex-1 overflow-auto lg:mb-14">
+        <main className="min-w-0 flex-1 overflow-auto lg:mb-14">
           <Outlet />
         </main>
       </div>

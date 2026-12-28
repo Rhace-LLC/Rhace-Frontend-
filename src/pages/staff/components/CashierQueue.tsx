@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useRealtimeReload, ORDER_EVENTS } from '@/realtime';
 import { toast } from 'react-toastify';
 import { Loader2, RefreshCw, Receipt } from 'lucide-react';
 import { ordersApi, todayServiceWindow } from '@/features/orders/api/service';
@@ -19,7 +20,6 @@ export default function CashierQueue() {
 
   const load = useCallback(async () => {
     try {
-      setLoading(true);
       const res = await ordersApi.list({ limit: 50, withLines: true, ...todayServiceWindow() });
       setOrders(res.items || []);
     } catch {
@@ -28,6 +28,8 @@ export default function CashierQueue() {
       setLoading(false);
     }
   }, []);
+
+  useRealtimeReload([...ORDER_EVENTS, 'folio:updated'], load);
 
   useEffect(() => {
     void load();

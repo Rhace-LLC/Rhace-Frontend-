@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useRealtimeReload } from '@/realtime';
+import { useConfirm } from '@/components/others/useConfirm';
 import { toast } from 'react-toastify';
 import { Building2, Clock, MapPin, Pause, Pencil, Play, Trash2 } from 'lucide-react';
 import DashboardPageHeader from '@/components/dashboard/DashboardPageHeader';
@@ -205,6 +207,14 @@ export default function HotelZonesPage() {
   const pausedZoneCount = useMemo(() => zones.filter((z) => !z.active).length, [zones]);
 
   const reloadZones = async () => setZones(await vendorLinkApi.zones());
+  useRealtimeReload(['ordering:changed', 'outlet:changed'], () => {
+    void Promise.all([vendorLinkApi.zones(), vendorLinkApi.hotelLinks()])
+      .then(([z, l]) => {
+        setZones(z);
+        setLinks(l.filter((x) => x.status === 'active' || x.status === 'suspended'));
+      })
+      .catch(() => undefined);
+  });
 
   useEffect(() => {
     Promise.all([vendorLinkApi.zones(), vendorLinkApi.hotelLinks(), floorPlanService.list()])
@@ -315,8 +325,14 @@ export default function HotelZonesPage() {
     }
   };
 
+  const { confirm, confirmDialog } = useConfirm();
   const remove = async (id: string) => {
-    if (!window.confirm('Delete this zone? Orders routed here stop immediately.')) return;
+    const yes = await confirm({
+      type: 'danger',
+      title: 'Delete this zone?',
+      text: 'Orders routed here stop immediately.',
+    });
+    if (!yes) return;
     try {
       await vendorLinkApi.deleteZone(id);
       toast.success('Zone deleted.');
@@ -335,6 +351,7 @@ export default function HotelZonesPage() {
 
   return (
     <div className={PAGE_SHELL}>
+      {confirmDialog}
       <div className={PAGE_BODY}>
         <DashboardPageHeader
           title="Delivery zones"

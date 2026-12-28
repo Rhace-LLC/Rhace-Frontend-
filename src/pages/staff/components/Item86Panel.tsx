@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useRealtimeReload, MENU_EVENTS } from '@/realtime';
 import { toast } from 'react-toastify';
 import {
   Ban,
@@ -57,6 +58,8 @@ export default function Item86Panel({ kinds }: { kinds: StockItemKind[] }) {
       setIsLoading(false);
     }
   }, [kindsKey]);
+
+  useRealtimeReload(MENU_EVENTS, load);
 
   useEffect(() => {
     load();

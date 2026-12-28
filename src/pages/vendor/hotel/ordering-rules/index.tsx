@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useRealtimeReload } from '@/realtime';
+import { useConfirm } from '@/components/others/useConfirm';
 import { toast } from 'react-toastify';
 import { Clock, Pause, Percent, Play, Trash2 } from 'lucide-react';
 import DashboardPageHeader from '@/components/dashboard/DashboardPageHeader';
@@ -130,6 +132,7 @@ export default function HotelOrderingRulesPage() {
   useEffect(() => {
     void load();
   }, [load]);
+  useRealtimeReload(['ordering:changed', 'outlet:changed'], load);
 
   const toggleDay = (key: string) => {
     const next = new Set(wDays);
@@ -240,14 +243,14 @@ export default function HotelOrderingRulesPage() {
     }
   };
 
+  const { confirm, confirmDialog } = useConfirm();
   const deleteWindow = async (orderingWindow: OrderingWindowDto) => {
-    if (
-      !window.confirm(
-        `Delete “${orderingWindow.name}”? Ordering goes back to normal for its hours.`
-      )
-    ) {
-      return;
-    }
+    const yes = await confirm({
+      type: 'danger',
+      title: `Delete “${orderingWindow.name}”?`,
+      text: 'Ordering goes back to normal for its hours.',
+    });
+    if (!yes) return;
     setBusy(true);
     try {
       await vendorLinkApi.deleteWindow(orderingWindow._id);
@@ -261,7 +264,12 @@ export default function HotelOrderingRulesPage() {
   };
 
   const deleteFee = async (fee: FeeRuleDto) => {
-    if (!window.confirm(`Delete “${fee.label}”? Guests stop paying this fee immediately.`)) return;
+    const yes = await confirm({
+      type: 'danger',
+      title: `Delete “${fee.label}”?`,
+      text: 'Guests stop paying this fee immediately.',
+    });
+    if (!yes) return;
     setBusy(true);
     try {
       await vendorLinkApi.deleteFee(fee._id);
@@ -307,6 +315,7 @@ export default function HotelOrderingRulesPage() {
 
   return (
     <div className={PAGE_SHELL}>
+      {confirmDialog}
       <div className={PAGE_BODY}>
         <DashboardPageHeader
           title="Windows & fees"

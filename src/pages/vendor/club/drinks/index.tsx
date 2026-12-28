@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useRealtimeReload, MENU_EVENTS } from '@/realtime';
+import { useConfirm } from '@/components/others/useConfirm';
 import DashboardPageHeader from '@/components/dashboard/DashboardPageHeader';
 import DashboardButton from '@/components/dashboard/ui/DashboardButton';
 import { useAuth } from '@/contexts/AuthContext';
@@ -113,6 +115,11 @@ export function DrinksTable({
     }
   };
 
+  useRealtimeReload(MENU_EVENTS, () => {
+    void fetchDrinks();
+    if (isClub) void fetchBottleSets();
+  });
+
   useEffect(() => {
     const load = async () => {
       setIsLoading(true);
@@ -225,8 +232,14 @@ export function DrinksTable({
     }
   };
 
+  const { confirm, confirmDialog } = useConfirm();
   const handleDelete = async (item: any) => {
-    if (!window.confirm(`Delete “${item.name}”? This cannot be undone.`)) return;
+    const yes = await confirm({
+      type: 'danger',
+      title: `Delete “${item.name}”?`,
+      text: 'This cannot be undone.',
+    });
+    if (!yes) return;
     try {
       await clubService.deleteDrink(item._id);
       toast.success('Drink deleted');
@@ -268,6 +281,7 @@ export function DrinksTable({
 
   return (
     <>
+      {confirmDialog}
       <div className="mb-12 space-y-6 md:p-6">
         <DashboardPageHeader
           title="Drinks"

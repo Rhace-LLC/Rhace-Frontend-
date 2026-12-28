@@ -99,7 +99,6 @@ export const roleHubRoutes: RouteObject[] = [
       { index: true, element: <CashierHub /> },
       { path: 'till', element: <TillPanel /> },
       { path: 'settle', element: <CashierQueue /> },
-      { path: 'stations', element: <MyStationsCard unitType="table" /> },
     ],
   },
   {
