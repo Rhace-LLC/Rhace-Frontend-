@@ -4,6 +4,7 @@ import { toast } from 'react-toastify';
 import { Modal } from '@/components/others/RhaceModal';
 import { useUpdateUnit } from '../api/hooks';
 import type { PhysicalUnitDto } from '@/types';
+import RoomItemsPanel from '@/components/rooms/RoomItemsPanel';
 
 interface EditUnitModalProps {
   unit: PhysicalUnitDto | null;
@@ -165,6 +166,13 @@ export function EditUnitModal({ unit, kind, floors, sections, onClose }: EditUni
             />
           </span>
         </button>
+
+        {unit.vertical === 'hotel' && (
+          <div>
+            <p className={labelClass}>Items in this room</p>
+            <RoomItemsPanel unitId={unit._id} canUpdate canRemove />
+          </div>
+        )}
       </div>
     </Modal>
   );

@@ -13,6 +13,9 @@ import CheckoutDialog from './CheckoutDialog';
 import ExtendDialog from './ExtendDialog';
 import { EmptyBlock, Pill, ghostBtn, nightsBetween, primaryBtn, reservationTone, statusLabel } from './shared';
 import { useSafetyPoll } from '@/realtime';
+import { useAuth } from '@/contexts/AuthContext';
+import RoomItemsPanel from '@/components/rooms/RoomItemsPanel';
+import RoomHistory from './RoomHistory';
 import { useDeskRealtime } from './useDeskRealtime';
 
 function Card({ title, children, aside }: { title: string; children: React.ReactNode; aside?: React.ReactNode }) {
@@ -38,6 +41,9 @@ export default function RoomPage() {
   useDeskRealtime();
   const poll30 = useSafetyPoll(30_000);
   const { unitId = '' } = useParams();
+  const { isVendor, staff } = useAuth();
+  // Owners and managers may count/replace items; the front desk can look.
+  const canEditItems = isVendor || staff?.role === 'manager';
   const queryClient = useQueryClient();
   const [checkingOut, setCheckingOut] = useState(false);
   const [extending, setExtending] = useState(false);
@@ -244,20 +250,17 @@ export default function RoomPage() {
                 </ul>
               )}
             </Card>
-
-            <Card title="Activity">
-              <ul className="space-y-1.5">
-                {o.activity.slice(0, 12).map((a) => (
-                  <li key={a._id} className="type-res-small font-normal text-res-ink-muted">
-                    <span className="font-semibold text-res-ink">{statusLabel(a.action)}</span> · {formatTimestamp(a.createdAt)}
-                  </li>
-                ))}
-                {o.activity.length === 0 && <li className="type-res-small text-res-ink-muted">No activity yet.</li>}
-              </ul>
-            </Card>
           </div>
         </div>
       )}
+
+      <Card title="Items in this room">
+        <RoomItemsPanel unitId={o.unit._id} canUpdate={canEditItems} canRemove={canEditItems} />
+      </Card>
+
+      <Card title="Room history">
+        <RoomHistory unitId={o.unit._id} />
+      </Card>
 
       <CheckoutDialog reservation={checkingOut ? r : null} onClose={() => setCheckingOut(false)} onDone={reload} />
       <ExtendDialog reservation={extending ? r : null} onClose={() => setExtending(false)} onDone={reload} />

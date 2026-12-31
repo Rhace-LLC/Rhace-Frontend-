@@ -16,6 +16,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import type { FloorPlanVertical, PhysicalUnitDto } from '@/types';
 
 import { formatPrice } from '@/utils/money';
+import SharedItemsEditor from '@/components/rooms/SharedItemsEditor';
 interface BlueprintDetailViewProps {
   plugin: VerticalPlugin;
   blueprint: InventoryBlueprint | undefined;
@@ -223,6 +224,15 @@ export function BlueprintDetailView({ plugin, blueprint, onBack }: BlueprintDeta
                         </span>
                       ))}
                     </div>
+                  </div>
+                )}
+
+                {vertical === 'hotel' && (
+                  <div className="rounded-res-md bg-res-surface p-4">
+                    <p className="type-res-caption mb-2 font-medium tracking-[0.2px] text-res-ink-muted uppercase">
+                      In-room items
+                    </p>
+                    <SharedItemsEditor blueprintId={blueprint.id} />
                   </div>
                 )}
 

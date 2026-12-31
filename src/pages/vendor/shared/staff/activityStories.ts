@@ -121,6 +121,16 @@ export function describeExtraActivity(entry: StaffActivityDto): ActivityStory | 
       };
     case 'issue_reported':
       return { title: 'Issue reported', lines: clean([subject, note]) };
+    case 'room_item_added':
+      return { title: 'Room item added', lines: clean([text(m.unitLabel), text(m.detail)]) };
+    case 'room_item_updated':
+      return { title: 'Room item counted', lines: clean([text(m.unitLabel), text(m.detail)]) };
+    case 'room_item_replaced':
+      return { title: 'Room item replaced', lines: clean([text(m.unitLabel), text(m.detail)]) };
+    case 'room_item_removed':
+      return { title: 'Room item removed', lines: clean([text(m.unitLabel), text(m.detail)]) };
+    case 'room_items_list_changed':
+      return { title: 'Room type item list changed', lines: clean([text(m.detail)]) };
 
     // Cash
     case 'discount_applied':

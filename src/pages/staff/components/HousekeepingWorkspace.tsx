@@ -3,7 +3,7 @@ import { useRealtimeReload, ROOM_BOARD_EVENTS } from '@/realtime';
 import { useConfirm } from '@/components/others/useConfirm';
 import { unitDisplayName } from '@/features/floor-plan/domain/unitDisplay';
 import { toast } from 'react-toastify';
-import { Building2, ChevronDown, DoorOpen, RefreshCw, Wrench } from 'lucide-react';
+import { Building2, ChevronDown, DoorOpen, Package, RefreshCw, Wrench } from 'lucide-react';
 import { Modal } from '@/components/others/RhaceModal';
 import { useAuth } from '@/contexts/AuthContext';
 import {
@@ -22,6 +22,7 @@ import { physicalUnitService } from '@/services/physicalUnit.service';
 import type { FloorPlanDto, FloorPlanLayoutDto, PhysicalUnitDto } from '@/types';
 import { staffRoleLabel } from '../roles';
 import RoomGrid from './RoomGrid';
+import RoomItemsPanel from '@/components/rooms/RoomItemsPanel';
 import ServiceRequestsQueue from './ServiceRequestsQueue';
 import { roomStatusMeta } from './roomStatus';
 import { formatLongDay, formatWhen, todayKey } from '@/utils/dateTime';
@@ -106,6 +107,7 @@ export default function HousekeepingWorkspace({
     { unitId: string; label: string; note: string; at: string }[]
   >([]);
   const [noteForRoom, setNoteForRoom] = useState<string | null>(null);
+  const [itemsFor, setItemsFor] = useState<{ id: string; label: string } | null>(null);
   const [noteDraft, setNoteDraft] = useState('');
   const [noteSubmitting, setNoteSubmitting] = useState(false);
   // 'issue' reports a problem without changing the room's state.
@@ -507,6 +509,14 @@ export default function HousekeepingWorkspace({
                         <DoorOpen className="h-3.5 w-3.5" /> Release
                       </button>
                     )}
+                    <button
+                      type="button"
+                      onClick={() => setItemsFor({ id: row.unit._id, label: row.label })}
+                      title="Count and replace towels and other in-room items"
+                      className="type-res-small flex cursor-pointer items-center gap-1 rounded-full bg-res-surface px-4 py-2 font-semibold text-res-ink transition-colors outline-none hover:text-res-brand focus-visible:ring-2 focus-visible:ring-res-brand"
+                    >
+                      <Package className="h-3.5 w-3.5" /> Room items
+                    </button>
                     {row.state !== 'out_of_order_ooo' && (
                       <button
                         type="button"
@@ -621,6 +631,15 @@ export default function HousekeepingWorkspace({
       </section>
         </>
       )}
+
+      <Modal
+        isOpen={!!itemsFor}
+        onClose={() => setItemsFor(null)}
+        title={`Room items — ${itemsFor ? unitDisplayName(itemsFor.label, 'hotel') : ''}`}
+        subtitle="Count what’s there, mark what you replaced, or add something only this room has. Your name is saved with each change."
+      >
+        {itemsFor && <RoomItemsPanel unitId={itemsFor.id} canUpdate />}
+      </Modal>
 
       <Modal
         isOpen={!!noteForRoom}
