@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { GlassWater, Minus, Package, Plus, Search, UtensilsCrossed } from 'lucide-react';
 import {
   useVendorBottleSets,
@@ -43,7 +43,20 @@ interface OrderBuilderProps {
   depositCredit?: number;
   submitLabel: string;
   submitting?: boolean;
+  /** When set, the cart survives a refresh (kept in this tab's session storage under this key). */
+  persistKey?: string;
   onSubmit: (lines: CreateOrderLineInput[], subtotal: number) => void;
+}
+
+function loadCart(key?: string): Record<string, CartLine> {
+  if (!key) return {};
+  try {
+    const parsed = JSON.parse(sessionStorage.getItem(key) ?? '{}') as Record<string, CartLine>;
+    const valid = Object.values(parsed).every((l) => l && typeof l.itemId === 'string' && l.quantity > 0);
+    return valid ? parsed : {};
+  } catch {
+    return {};
+  }
 }
 
 function categoryName(categoryId: unknown): string {
@@ -77,6 +90,7 @@ export function OrderBuilder({
   depositCredit = 0,
   submitLabel,
   submitting,
+  persistKey,
   onSubmit,
 }: OrderBuilderProps) {
   // Vendor profiles don't all spell it the same way — match case-insensitively.
@@ -85,7 +99,16 @@ export function OrderBuilder({
   const drinksQuery = useVendorDrinks(vendorId);
   const bottleSetsQuery = useVendorBottleSets(normVertical === 'club' ? vendorId : undefined);
 
-  const [cart, setCart] = useState<Record<string, CartLine>>({});
+  const [cart, setCart] = useState<Record<string, CartLine>>(() => loadCart(persistKey));
+  useEffect(() => {
+    if (!persistKey) return;
+    try {
+      if (Object.keys(cart).length) sessionStorage.setItem(persistKey, JSON.stringify(cart));
+      else sessionStorage.removeItem(persistKey);
+    } catch {
+      // Storage unavailable: the cart just won't survive a refresh.
+    }
+  }, [cart, persistKey]);
   const [query, setQuery] = useState('');
   const [kindFilter, setKindFilter] = useState('All');
 

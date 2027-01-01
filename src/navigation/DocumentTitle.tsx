@@ -38,7 +38,7 @@ const ADMIN_RULES: TitleRule[] = [
 
 /** Vendor dashboard pages, relative to /dashboard/:vertical (restaurant | hotel | club). */
 const VENDOR_PAGES: TitleRule[] = [
-  ['', 'Dashboard'],
+  ['', (p) => (p.vertical ? `${p.vertical[0].toUpperCase()}${p.vertical.slice(1)} Dashboard` : 'Dashboard')],
   ['payments', 'Payments'],
   ['payments/transactions', 'Transactions'],
   ['refunds', 'Refunds'],

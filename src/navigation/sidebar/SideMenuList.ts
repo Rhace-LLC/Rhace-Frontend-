@@ -80,7 +80,7 @@ export const AdminList: SideMenuListConfig = {
 export const ClubList: SideMenuListConfig = {
   topItems: [
     {
-      label: 'Dashboard',
+      label: 'Club Dashboard',
       path: '/dashboard/club',
       icon: LayoutDashboard,
     },
@@ -232,7 +232,7 @@ export const ClubList: SideMenuListConfig = {
 export const HotelList: SideMenuListConfig = {
   topItems: [
     {
-      label: 'Dashboard',
+      label: 'Hotel Dashboard',
       path: '/dashboard/hotel',
       icon: LayoutDashboard,
     },
@@ -396,7 +396,7 @@ export const HotelList: SideMenuListConfig = {
 export const RestaurantList: SideMenuListConfig = {
   topItems: [
     {
-      label: 'Dashboard',
+      label: 'Restaurant Dashboard',
       path: '/dashboard/restaurant',
       icon: LayoutDashboard,
     },

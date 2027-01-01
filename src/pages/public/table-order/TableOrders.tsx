@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { BellRing, Check, HandPlatter, Receipt } from 'lucide-react';
 import { tableChannel, useRealtimeInvalidate, useSafetyPoll } from '@/realtime';
 import { toast } from 'react-toastify';
@@ -39,7 +40,9 @@ function OrderCard({ order }: { order: GuestTableOrder }) {
           </p>
           <p className="type-res-small font-normal text-res-ink-muted">{order.placedAt ? formatTime(order.placedAt) : ''}</p>
         </div>
-        <span className="type-res-body font-semibold text-res-ink">{formatPrice(order.total, order.currency)}</span>
+        {order.total != null && (
+          <span className="type-res-body font-semibold text-res-ink">{formatPrice(order.total, order.currency)}</span>
+        )}
       </header>
 
       <ul className="type-res-small space-y-1 font-normal text-res-ink">
@@ -48,7 +51,9 @@ function OrderCard({ order }: { order: GuestTableOrder }) {
             <span>
               {line.quantity} × {line.name}
             </span>
-            <span className="text-res-ink-muted">{formatPrice(line.lineTotal, order.currency)}</span>
+            {line.lineTotal != null && (
+              <span className="text-res-ink-muted">{formatPrice(line.lineTotal, order.currency)}</span>
+            )}
           </li>
         ))}
       </ul>
@@ -89,9 +94,11 @@ export default function TableOrders({ onOrderMore }: { onOrderMore: () => void }
   // The table's own socket tells us when the waiter or kitchen moves an order.
   useRealtimeInvalidate({ 'order:status': [['table-guest-orders']] }, true, tableChannel);
   const poll = useSafetyPoll(6000, tableChannel);
+  // Default to the guest's own orders; the whole table shows names and progress, not other people's prices.
+  const [scope, setScope] = useState<'mine' | 'table'>('mine');
   const { data, isLoading } = useQuery({
-    queryKey: ['table-guest-orders'],
-    queryFn: () => tableGuestService.orders(),
+    queryKey: ['table-guest-orders', scope],
+    queryFn: () => tableGuestService.orders(scope),
     refetchInterval: poll,
   });
   const orders = data ?? [];
@@ -128,12 +135,34 @@ export default function TableOrders({ onOrderMore }: { onOrderMore: () => void }
         </button>
       </div>
 
+      <div className="flex gap-1 rounded-full bg-res-card p-1" role="tablist" aria-label="Which orders">
+        {(
+          [
+            ['mine', 'My orders'],
+            ['table', 'Whole table'],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={scope === id}
+            onClick={() => setScope(id)}
+            className={`type-res-small flex-1 cursor-pointer rounded-full px-3 py-1.5 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-res-brand ${scope === id ? 'bg-res-secondary text-res-brand' : 'text-res-ink-muted'}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
       {isLoading ? (
         <div className="h-40 animate-pulse rounded-res-md bg-res-surface" />
       ) : orders.length === 0 ? (
         <div className="space-y-3 rounded-res-md border border-dashed border-res-line bg-res-card px-4 py-10 text-center">
           <HandPlatter className="mx-auto size-8 text-res-ink-muted" aria-hidden />
-          <p className="type-res-body font-semibold text-res-ink">Nothing ordered yet</p>
+          <p className="type-res-body font-semibold text-res-ink">
+            {scope === 'mine' ? "You haven't ordered yet" : 'Nothing ordered at this table yet'}
+          </p>
           <button
             type="button"
             onClick={onOrderMore}

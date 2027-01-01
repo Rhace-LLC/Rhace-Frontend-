@@ -5,19 +5,26 @@ import { Armchair, LogOut } from 'lucide-react';
 import { OrderBuilder, type CreateOrderLineInput } from '@/features/orders';
 import {
   apiMessage,
+  forgetTableGuest,
   readStoredTableSession,
+  releaseTab,
+  savedGuestsFor,
+  switchTableGuest,
+  tabHasChosenGuest,
   tableGuestService,
   type TablePreview,
   type TableSessionInfo,
 } from '@/services/tableOrdering.service';
 import Welcome from './Welcome';
+import Choose, { type SavedGuest } from './Choose';
 import TableOrders from './TableOrders';
 
 type Phase =
   | { name: 'loading' }
   | { name: 'invalid' }
   | { name: 'off'; table: TablePreview }
-  | { name: 'welcome'; table: TablePreview }
+  | { name: 'welcome'; table: TablePreview; canGoBack?: boolean }
+  | { name: 'choose'; table: TablePreview; guests: SavedGuest[] }
   | { name: 'ready'; session: TableSessionInfo };
 
 const newKey = () => globalThis.crypto?.randomUUID?.() ?? `t-${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -39,6 +46,43 @@ export default function TableOrderPage() {
   const [placing, setPlacing] = useState(false);
   // One key per cart, so a double tap or a retry can never order twice.
   const attempt = useRef(newKey());
+  // Where this guest's unsent cart is kept, so a refresh does not empty it.
+  const cartKey = useRef('');
+
+  /**
+   * Works out where a scan lands. A tab that already chose a guest (a refresh)
+   * resumes silently. A fresh tab with guests saved on this phone asks who is
+   * ordering; with none it shows the welcome step.
+   */
+  const enter = useCallback(async (table: TablePreview, isActive: () => boolean) => {
+    if (tabHasChosenGuest()) {
+      const stored = readStoredTableSession();
+      if (stored && stored.unitId === table.unitId) {
+        try {
+          const session = await tableGuestService.me();
+          if (isActive() && session.unitId === table.unitId) return setPhase({ name: 'ready', session });
+        } catch (error) {
+          if ((error as { response?: { status?: number } })?.response?.status === 401) forgetTableGuest(stored.token);
+          releaseTab();
+        }
+      }
+    }
+    const checked = await Promise.all(
+      savedGuestsFor(table.unitId).map(async (guest) => {
+        try {
+          const session = await tableGuestService.check(guest.token);
+          return { token: guest.token, nickname: session.nickname };
+        } catch (error) {
+          // Only forget a guest whose session has really ended, not one we just couldn't reach.
+          if ((error as { response?: { status?: number } })?.response?.status === 401) forgetTableGuest(guest.token);
+          return null;
+        }
+      })
+    );
+    if (!isActive()) return;
+    const guests = checked.filter((g): g is SavedGuest => g !== null);
+    setPhase(guests.length ? { name: 'choose', table, guests } : { name: 'welcome', table });
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -47,17 +91,7 @@ export default function TableOrderPage() {
         const table = await tableGuestService.preview(token);
         if (!active) return;
         if (!table.enabled) return setPhase({ name: 'off', table });
-        // Same device, same table, session still alive: skip the welcome step.
-        const stored = readStoredTableSession();
-        if (stored && stored.unitId === table.unitId) {
-          try {
-            const session = await tableGuestService.me();
-            if (active && session.unitId === table.unitId) return setPhase({ name: 'ready', session });
-          } catch {
-            // Expired or replaced: fall through to the welcome step.
-          }
-        }
-        if (active) setPhase({ name: 'welcome', table });
+        await enter(table, () => active);
       } catch {
         if (active) setPhase({ name: 'invalid' });
       }
@@ -65,9 +99,9 @@ export default function TableOrderPage() {
     return () => {
       active = false;
     };
-  }, [token]);
+  }, [token, enter]);
 
-  const start = async (nickname: string, table: TablePreview) => {
+  const start = async (nickname: string, table: TablePreview, canGoBack?: boolean) => {
     setStarting(true);
     setStartError(undefined);
     try {
@@ -76,17 +110,52 @@ export default function TableOrderPage() {
       setTab('menu');
     } catch (error) {
       setStartError(apiMessage(error) ?? 'Could not start. Please try again.');
-      setPhase({ name: 'welcome', table });
+      setPhase({ name: 'welcome', table, canGoBack });
     } finally {
       setStarting(false);
     }
   };
 
-  const changeName = async (session: TableSessionInfo) => {
+  const rejoin = async (nickname: string, code: string, table: TablePreview, canGoBack?: boolean) => {
+    setStarting(true);
+    setStartError(undefined);
+    try {
+      const session = await tableGuestService.rejoin(token, nickname, code);
+      setPhase({ name: 'ready', session });
+      setTab('orders');
+    } catch (error) {
+      setStartError(apiMessage(error) ?? 'Could not find that session. Please try again.');
+      setPhase({ name: 'welcome', table, canGoBack });
+    } finally {
+      setStarting(false);
+    }
+  };
+
+  const pick = async (guestToken: string, table: TablePreview) => {
+    switchTableGuest(guestToken);
+    try {
+      const session = await tableGuestService.me();
+      setPhase({ name: 'ready', session });
+      setTab('menu');
+    } catch {
+      forgetTableGuest(guestToken);
+      await enter(table, () => true);
+    }
+  };
+
+  /** Ends one guest's session after a check, so nobody loses their orders by a stray tap. */
+  const leaveGuest = async (guest: SavedGuest, table: TablePreview) => {
+    if (!window.confirm(`Leave this table as ${guest.nickname}? You won't be able to come back to this session without your table code.`)) return;
+    switchTableGuest(guest.token);
     await tableGuestService.leave().catch(() => undefined);
-    setPhase({
-      name: 'welcome',
-      table: {
+    await enter(table, () => true);
+  };
+
+  // Lets another person on this phone take over. Nobody's session ends.
+  const switchGuest = async (session: TableSessionInfo) => {
+    releaseTab();
+    await enter(
+      {
         vendorId: session.vendorId,
         vendorName: session.vendorName,
         unitId: session.unitId,
@@ -94,7 +163,8 @@ export default function TableOrderPage() {
         vertical: session.vertical,
         enabled: true,
       },
-    });
+      () => true
+    );
   };
 
   const place = useCallback(async (lines: CreateOrderLineInput[]) => {
@@ -112,6 +182,12 @@ export default function TableOrderPage() {
         idempotencyKey: attempt.current,
       });
       attempt.current = newKey();
+      // The sent items are in the order now, so the saved cart is done with.
+      try {
+        sessionStorage.removeItem(cartKey.current);
+      } catch {
+        // ignore
+      }
       toast.success('Order sent');
       setTab('orders');
     } catch (error) {
@@ -119,6 +195,7 @@ export default function TableOrderPage() {
       toast.error(message);
       // The table was reset or the code replaced: start over from the welcome step.
       if ((error as { response?: { status?: number } })?.response?.status === 401) {
+        releaseTab();
         window.location.reload();
       }
     } finally {
@@ -140,12 +217,34 @@ export default function TableOrderPage() {
       />
     );
   }
+  if (phase.name === 'choose') {
+    const { table, guests } = phase;
+    return (
+      <Choose
+        table={table}
+        guests={guests}
+        onPick={(guestToken) => void pick(guestToken, table)}
+        onLeave={(guest) => void leaveGuest(guest, table)}
+        onSomeoneElse={() => setPhase({ name: 'welcome', table, canGoBack: true })}
+      />
+    );
+  }
   if (phase.name === 'welcome') {
-    const { table } = phase;
-    return <Welcome table={table} busy={starting} error={startError} onStart={(name) => void start(name, table)} />;
+    const { table, canGoBack } = phase;
+    return (
+      <Welcome
+        table={table}
+        busy={starting}
+        error={startError}
+        onStart={(name) => void start(name, table, canGoBack)}
+        onRejoin={(name, code) => void rejoin(name, code, table, canGoBack)}
+        onBack={canGoBack ? () => void enter(table, () => true) : undefined}
+      />
+    );
   }
 
   const { session } = phase;
+  cartKey.current = `rhace_table_cart:${session.unitId}:${session.nickname}`;
   return (
     <div className="min-h-dvh bg-res-surface pb-10">
       <header className="sticky top-0 z-20 border-b border-res-line bg-res-card/95 backdrop-blur">
@@ -158,20 +257,26 @@ export default function TableOrderPage() {
                 {session.unitLabel} · {session.nickname}
               </span>
             </p>
+            {session.recoveryCode && (
+              <p className="type-res-small font-normal text-res-ink-muted">
+                Table code <span className="font-semibold tracking-widest text-res-ink">{session.recoveryCode}</span>
+                <span className="hidden sm:inline"> · use it to get back in from another phone</span>
+              </p>
+            )}
           </div>
           <button
             type="button"
-            onClick={() => void changeName(session)}
+            onClick={() => void switchGuest(session)}
             className="type-res-small flex shrink-0 cursor-pointer items-center gap-1 rounded-full px-3 py-1.5 font-semibold text-res-ink-muted outline-none hover:bg-res-surface focus-visible:ring-2 focus-visible:ring-res-brand"
           >
-            <LogOut className="size-3.5" aria-hidden /> Not you?
+            <LogOut className="size-3.5" aria-hidden /> Switch
           </button>
         </div>
         <div className="mx-auto flex max-w-2xl gap-1 px-4 pb-2" role="tablist">
           {(
             [
               ['menu', 'Menu'],
-              ['orders', 'My table'],
+              ['orders', 'Orders'],
             ] as const
           ).map(([id, label]) => (
             <button
@@ -200,6 +305,7 @@ export default function TableOrderPage() {
             vertical={session.vertical}
             submitLabel="Place order"
             submitting={placing}
+            persistKey={cartKey.current}
             onSubmit={(lines) => void place(lines)}
           />
         ) : (
