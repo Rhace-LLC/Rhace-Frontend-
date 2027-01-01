@@ -158,6 +158,9 @@ export default function WaiterWorkspace({ section = 'orders' }: { section?: Wait
   const [padUnit, setPadUnit] = useState<PhysicalUnitDto | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const createOrder = useCreateOrder();
+  // Walk-in order (no table)
+  const [walkInOpen, setWalkInOpen] = useState(false);
+  const [walkInName, setWalkInName] = useState('');
 
   const load = useCallback(async () => {
     try {
@@ -420,6 +423,29 @@ export default function WaiterWorkspace({ section = 'orders' }: { section?: Wait
     }
   };
 
+  /** A walk-in customer with no table: the order goes straight to the kitchen queue. */
+  const handleWalkInSubmit = async (lines: CreateOrderLineInput[]) => {
+    try {
+      setSubmitting(true);
+      const order = await createOrder.mutateAsync({
+        source: 'pos',
+        vendorId: staff?.vendor,
+        guestName: walkInName.trim() || undefined,
+        lines,
+      });
+      toast.success(walkInName.trim() ? `Order placed for ${walkInName.trim()}` : 'Walk-in order placed');
+      setOrders((prev) => [order, ...prev]);
+      setWalkInOpen(false);
+      setWalkInName('');
+    } catch (error) {
+      const message = (error as { response?: { data?: { message?: string } } })?.response?.data
+        ?.message;
+      toast.error(message || 'Failed to place the order');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   /** Extra rounds on an existing order: totals recompute and the balance grows. */
   const handleAddLines = async (lines: CreateOrderLineInput[]) => {
     if (!addTarget || !lines.length) return;
@@ -484,6 +510,13 @@ export default function WaiterWorkspace({ section = 'orders' }: { section?: Wait
           </p>
         </div>
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setWalkInOpen(true)}
+            className="type-res-small inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-res-brand px-4 py-2.5 font-semibold text-res-ink-inverted outline-none transition-colors hover:bg-res-brand-hover focus-visible:ring-2 focus-visible:ring-res-brand"
+          >
+            <Plus className="h-4 w-4" /> New order
+          </button>
           {plans.length > 1 && (
             <select
               aria-label="Floor plan"
@@ -1095,6 +1128,34 @@ export default function WaiterWorkspace({ section = 'orders' }: { section?: Wait
             submitting={submitting || createOrder.isPending}
             onSubmit={handleSubmit}
           />
+        </Modal>
+      )}
+
+      {walkInOpen && (
+        <Modal
+          isOpen
+          onClose={() => !submitting && setWalkInOpen(false)}
+          title="New order"
+          subtitle="For a walk-in customer. It goes straight to the kitchen queue."
+        >
+          <div className="space-y-4">
+            <label className="block">
+              <span className="type-res-small font-semibold text-res-ink">Customer name (optional)</span>
+              <Input
+                value={walkInName}
+                onChange={(e) => setWalkInName(e.target.value)}
+                placeholder="e.g. Table by the window, or Mr Ade"
+                className="mt-1 w-full"
+              />
+            </label>
+            <OrderBuilder
+              vendorId={staff?.vendor}
+              vertical={vertical}
+              submitLabel="Place walk-in order"
+              submitting={submitting || createOrder.isPending}
+              onSubmit={handleWalkInSubmit}
+            />
+          </div>
         </Modal>
       )}
 

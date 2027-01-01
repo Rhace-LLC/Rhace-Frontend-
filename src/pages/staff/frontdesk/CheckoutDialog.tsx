@@ -10,7 +10,8 @@ import {
   type RoomOverview,
 } from '@/services/frontdesk.service';
 import { formatPrice } from '@/utils/money';
-import { inputCls, ghostBtn, primaryBtn } from './shared';
+import { ghostBtn, primaryBtn } from './shared';
+import TakePaymentModal from '../components/payments/TakePaymentModal';
 
 /**
  * Check-out = settle, then leave. Shows what the guest still owes (room charge
@@ -28,8 +29,7 @@ export default function CheckoutDialog({
   const [overview, setOverview] = useState<RoomOverview | null>(null);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [amount, setAmount] = useState('');
-  const [method, setMethod] = useState<'cash' | 'pos' | 'transfer'>('cash');
+  const [paying, setPaying] = useState(false);
   const [force, setForce] = useState(false);
 
   const load = async (unitId: string) => {
@@ -46,7 +46,7 @@ export default function CheckoutDialog({
   useEffect(() => {
     setOverview(null);
     setForce(false);
-    setAmount('');
+    setPaying(false);
     if (reservation?.unitId) void load(reservation.unitId);
   }, [reservation]);
 
@@ -57,22 +57,6 @@ export default function CheckoutDialog({
   const roomDue = group ? Math.max(0, group.totalAmount - group.amountPaid) : 0;
   const tabDue = Math.max(0, overview?.folio?.totals.balance ?? 0);
   const totalDue = roomDue + tabDue;
-
-  const takePayment = async () => {
-    const value = Number(amount);
-    if (!(value > 0)) return toast.error('Enter the amount received');
-    try {
-      setBusy(true);
-      await frontDeskService.recordPayment(reservation._id, { amount: value, method });
-      toast.success('Payment recorded');
-      setAmount('');
-      if (reservation.unitId) await load(reservation.unitId);
-    } catch (error) {
-      toast.error(apiMessage(error) ?? 'Could not record the payment');
-    } finally {
-      setBusy(false);
-    }
-  };
 
   const checkOut = async () => {
     try {
@@ -112,47 +96,15 @@ export default function CheckoutDialog({
               />
             </dl>
 
-            {roomDue > 0 && (
-              <div className="space-y-2">
-                <p className="type-res-small font-semibold text-res-ink">Take payment for the room</p>
-                <div className="flex flex-wrap gap-2">
-                  <input
-                    type="number"
-                    min={0}
-                    inputMode="decimal"
-                    placeholder={String(roomDue)}
-                    value={amount}
-                    onChange={(e) => setAmount(e.target.value)}
-                    className={`${inputCls} w-36`}
-                    aria-label="Amount received"
-                  />
-                  <select
-                    value={method}
-                    onChange={(e) => setMethod(e.target.value as typeof method)}
-                    className={`${inputCls} w-32`}
-                    aria-label="Payment method"
-                  >
-                    <option value="cash">Cash</option>
-                    <option value="pos">POS</option>
-                    <option value="transfer">Transfer</option>
-                  </select>
-                  <button type="button" disabled={busy} onClick={takePayment} className={ghostBtn}>
-                    Record
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setAmount(String(roomDue))}
-                    className="type-res-small cursor-pointer font-semibold text-res-brand underline"
-                  >
-                    Full amount
-                  </button>
-                </div>
-              </div>
+            {(roomDue > 0 || tabDue > 0) && (
+              <button type="button" disabled={busy} onClick={() => setPaying(true)} className={ghostBtn}>
+                Take payment
+              </button>
             )}
 
             {tabDue > 0 && reservation.unitId && (
               <p className="type-res-small font-normal text-res-ink-muted">
-                The room tab is settled on the{' '}
+                The tab can also be settled on the{' '}
                 <Link
                   to={`/staff/frontdesk/rooms/${reservation.unitId}`}
                   className="font-semibold text-res-brand underline"
@@ -191,6 +143,18 @@ export default function CheckoutDialog({
           </div>
         )}
       </DialogContent>
+      <TakePaymentModal
+        open={paying}
+        onClose={() => setPaying(false)}
+        onDone={() => reservation.unitId && void load(reservation.unitId)}
+        guestName={reservation.guestName}
+        initialTarget={roomDue > 0 ? 'room' : 'tab'}
+        targets={{
+          currency,
+          room: reservation && group ? { reservationId: reservation._id, balance: roomDue } : null,
+          tab: overview?.folio ? { folioId: overview.folio._id, balance: tabDue, overpaid: overview.folio.totals.overpaid } : null,
+        }}
+      />
     </Dialog>
   );
 }

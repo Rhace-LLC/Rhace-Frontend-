@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import PaymentFields, { referenceRequired, type DeskMethod } from '../components/payments/PaymentFields';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
@@ -42,7 +43,7 @@ export default function WalkIn() {
   const [email, setEmail] = useState('');
   const [notes, setNotes] = useState('');
   const [mode, setMode] = useState<'pay_now' | 'deposit' | 'pay_at_checkout'>('pay_now');
-  const [method, setMethod] = useState<'cash' | 'pos' | 'transfer'>('cash');
+  const [method, setMethod] = useState<DeskMethod>('cash');
   const [amount, setAmount] = useState('');
   const [reference, setReference] = useState('');
   const [rateOn, setRateOn] = useState(false);
@@ -60,7 +61,9 @@ export default function WalkIn() {
 
   const stayOk = !!bp && bp.availableUnits > 0 && nights >= 1;
   const guestOk = name.trim().length > 1 && phone.trim().length >= 7;
+  const refMissing = mode !== 'pay_at_checkout' && referenceRequired(method) && !reference.trim();
   const payOk =
+    !refMissing &&
     (mode === 'pay_at_checkout' || (Number(amount || (mode === 'pay_now' ? total : 0)) > 0)) &&
     (!rateOn || (rate !== '' && rateReason.trim().length > 2));
 
@@ -277,22 +280,13 @@ export default function WalkIn() {
               ))}
             </div>
             {mode !== 'pay_at_checkout' && (
-              <div className="grid gap-3 sm:grid-cols-3">
-                <Label text="Method">
-                  <select value={method} onChange={(e) => setMethod(e.target.value as typeof method)} className={inputCls}>
-                    <option value="cash">Cash</option>
-                    <option value="pos">POS</option>
-                    <option value="transfer">Transfer</option>
-                  </select>
-                </Label>
+              <div className="space-y-4">
                 {mode === 'deposit' && (
                   <Label text="Amount received">
                     <input type="number" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} className={inputCls} />
                   </Label>
                 )}
-                <Label text="Reference (optional)">
-                  <input value={reference} onChange={(e) => setReference(e.target.value)} className={inputCls} />
-                </Label>
+                <PaymentFields method={method} reference={reference} onMethod={setMethod} onReference={setReference} />
               </div>
             )}
             <label className="type-res-small flex cursor-pointer items-center gap-2 font-normal text-res-ink">

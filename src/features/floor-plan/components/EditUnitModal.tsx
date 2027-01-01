@@ -170,7 +170,7 @@ export function EditUnitModal({ unit, kind, floors, sections, onClose }: EditUni
         {unit.vertical === 'hotel' && (
           <div>
             <p className={labelClass}>Items in this room</p>
-            <RoomItemsPanel unitId={unit._id} canUpdate canRemove />
+            <RoomItemsPanel unitId={unit._id} canUpdate />
           </div>
         )}
       </div>

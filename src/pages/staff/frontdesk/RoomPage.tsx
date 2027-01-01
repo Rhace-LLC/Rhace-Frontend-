@@ -10,6 +10,7 @@ import { roomStatusMeta } from '../components/roomStatus';
 import { formatPrice } from '@/utils/money';
 import { formatDayMonth, formatTime, formatTimestamp } from '@/utils/dateTime';
 import CheckoutDialog from './CheckoutDialog';
+import TakePaymentModal from '../components/payments/TakePaymentModal';
 import ExtendDialog from './ExtendDialog';
 import { EmptyBlock, Pill, ghostBtn, nightsBetween, primaryBtn, reservationTone, statusLabel } from './shared';
 import { useSafetyPoll } from '@/realtime';
@@ -46,6 +47,7 @@ export default function RoomPage() {
   const canEditItems = isVendor || staff?.role === 'manager';
   const queryClient = useQueryClient();
   const [checkingOut, setCheckingOut] = useState(false);
+  const [paying, setPaying] = useState(false);
   const [extending, setExtending] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -169,13 +171,14 @@ export default function RoomPage() {
                 <ul className="type-res-small space-y-1 font-normal text-res-ink-muted">
                   {o.group?.offlinePayments?.map((p, i) => (
                     <li key={i}>
-                      {formatPrice(p.amount, currency)} by {p.method} · {formatTimestamp(p.at)}
+                      {formatPrice(p.amount, currency)} by {p.method.replace('_', ' ')}
+                      {p.reference ? ` · ref ${p.reference}` : ''} · {formatTimestamp(p.at)}
                     </li>
                   ))}
                 </ul>
               )}
               {roomDue > 0 && inHouse && (
-                <button type="button" onClick={() => setCheckingOut(true)} className={ghostBtn}>
+                <button type="button" onClick={() => setPaying(true)} className={ghostBtn}>
                   Take payment
                 </button>
               )}
@@ -255,7 +258,7 @@ export default function RoomPage() {
       )}
 
       <Card title="Items in this room">
-        <RoomItemsPanel unitId={o.unit._id} canUpdate={canEditItems} canRemove={canEditItems} />
+        <RoomItemsPanel unitId={o.unit._id} canUpdate={canEditItems} />
       </Card>
 
       <Card title="Room history">
@@ -263,6 +266,18 @@ export default function RoomPage() {
       </Card>
 
       <CheckoutDialog reservation={checkingOut ? r : null} onClose={() => setCheckingOut(false)} onDone={reload} />
+      <TakePaymentModal
+        open={paying}
+        onClose={() => setPaying(false)}
+        onDone={reload}
+        guestName={r.guestName}
+        initialTarget="room"
+        targets={{
+          currency,
+          room: o.group && r ? { reservationId: r._id, balance: roomDue } : null,
+          tab: o.folio ? { folioId: o.folio._id, balance: tabDue, overpaid: o.folio.totals.overpaid } : null,
+        }}
+      />
       <ExtendDialog reservation={extending ? r : null} onClose={() => setExtending(false)} onDone={reload} />
     </div>
   );

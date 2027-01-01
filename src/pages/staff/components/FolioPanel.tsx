@@ -5,6 +5,8 @@ import { ConfirmModal } from '@/components/others/ConfirmModal';
 import { money } from '@/features/orders/money';
 import { stayService, type StayFolio } from '@/services/stay.service';
 import { hotelServiceApi, type HotelServiceItemDto } from '@/services/hotelService.service';
+import TakePaymentModal from './payments/TakePaymentModal';
+import AddChargeModal from './payments/AddChargeModal';
 
 const VOID_REASONS = [
   'Entered by mistake',
@@ -32,20 +34,13 @@ export default function FolioPanel({ stayId, stayCreditLimit, guestName }: Props
   const [folio, setFolio] = useState<StayFolio | null>(null);
   const [loading, setLoading] = useState(false);
   const [items, setItems] = useState<HotelServiceItemDto[]>([]);
-  const [pickId, setPickId] = useState('');
-  const [qty, setQty] = useState(1);
   const [busy, setBusy] = useState(false);
   const [voidReason, setVoidReason] = useState('');
   const [confirmVoid, setConfirmVoid] = useState(false);
   const [confirmClose, setConfirmClose] = useState(false);
   const [voidOther, setVoidOther] = useState('');
   const [voidingId, setVoidingId] = useState<string | null>(null);
-  const [manualAmount, setManualAmount] = useState('');
-  const [manualDesc, setManualDesc] = useState('');
-  const [payAmount, setPayAmount] = useState('');
-  const [payMethod, setPayMethod] = useState('cash');
-  const [panel, setPanel] = useState<'bill' | 'payment' | null>(null);
-  const [payLink, setPayLink] = useState<{ url: string; amount: number } | null>(null);
+  const [modal, setModal] = useState<'pay' | 'charge' | null>(null);
 
   const load = useCallback(async (silent = false) => {
     if (!stayId) {
@@ -95,25 +90,6 @@ export default function FolioPanel({ stayId, stayCreditLimit, guestName }: Props
     }
   };
 
-  const charge = () => {
-    const item = items.find((i) => i._id === pickId);
-    if (!item) {
-      toast.error('Pick a service to charge.');
-      return;
-    }
-    return act(
-      () =>
-        stayService.staffCheckout(stayId, {
-          items: [{ itemType: 'hotel_service', itemId: item._id, quantity: Math.max(1, qty) }],
-          fulfillment: { mode: 'room' },
-          guestName,
-          idempotencyKey: `desk-${stayId}-${Date.now()}`,
-        }),
-      `Charged to ${guestName}`,
-      'Could not post the charge.'
-    );
-  };
-
   const folioId = folio?.folio?._id;
   const finalVoidReason = voidReason === VOID_OTHER ? voidOther.trim() : voidReason;
   const closeVoid = () => {
@@ -122,6 +98,7 @@ export default function FolioPanel({ stayId, stayCreditLimit, guestName }: Props
     setVoidOther('');
   };
   const balance = folio?.totals?.balance ?? 0;
+  const overpaid = folio?.totals?.overpaid ?? 0;
 
   return (
     <div className="mt-3 space-y-3 rounded-res-md border border-res-line bg-res-surface p-4">
@@ -135,6 +112,12 @@ export default function FolioPanel({ stayId, stayCreditLimit, guestName }: Props
           </span>
         )}
       </div>
+
+      {overpaid > 0 && (
+        <p role="status" className="type-res-small rounded-res-sm bg-amber-50 px-3 py-2 font-medium text-amber-800">
+          Overpaid by {money(overpaid)}. The guest is owed this back; a refund ticket has been opened.
+        </p>
+      )}
 
       {loading ? (
         <div className="h-24 animate-pulse rounded-res-md bg-res-card" />
@@ -227,19 +210,17 @@ export default function FolioPanel({ stayId, stayCreditLimit, guestName }: Props
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              aria-expanded={panel === 'payment'}
-              onClick={() => setPanel(panel === 'payment' ? null : 'payment')}
-              className={`type-res-small rounded-full px-4 py-2 font-semibold shadow-res-low ${panel === 'payment' ? 'bg-res-brand text-res-ink-inverted' : 'bg-res-card text-res-ink'}`}
+              onClick={() => setModal('pay')}
+              className="type-res-small rounded-full bg-res-brand px-4 py-2 font-semibold text-res-ink-inverted shadow-res-low"
             >
               Accept payment
             </button>
             <button
               type="button"
-              aria-expanded={panel === 'bill'}
-              onClick={() => setPanel(panel === 'bill' ? null : 'bill')}
-              className={`type-res-small rounded-full px-4 py-2 font-semibold shadow-res-low ${panel === 'bill' ? 'bg-res-brand text-res-ink-inverted' : 'bg-res-card text-res-ink'}`}
+              onClick={() => setModal('charge')}
+              className="type-res-small rounded-full bg-res-card px-4 py-2 font-semibold text-res-ink shadow-res-low"
             >
-              Add new bill
+              Add charge
             </button>
             <button
               type="button"
@@ -250,165 +231,28 @@ export default function FolioPanel({ stayId, stayCreditLimit, guestName }: Props
               Settle & close
             </button>
           </div>
+        </>
+      )}
 
-          {panel === 'bill' && (
-            <div className="space-y-3 rounded-res-sm bg-res-card p-3">
-              <p className="type-res-small font-semibold text-res-ink">Add new bill</p>
-              <div className="flex flex-wrap items-center gap-2">
-                <select
-                  value={pickId}
-                  onChange={(e) => setPickId(e.target.value)}
-                  className="type-res-small min-w-40 flex-1 rounded-full border border-res-line bg-res-card px-3 py-2 outline-none"
-                >
-                  <option value="">Charge an amenity…</option>
-                  {items.map((i) => (
-                    <option key={i._id} value={i._id}>
-                      {i.name} · {money(i.price)}
-                    </option>
-                  ))}
-                </select>
-                <input
-                  type="number"
-                  min={1}
-                  value={qty}
-                  onChange={(e) => setQty(Number(e.target.value))}
-                  className="type-res-small w-16 rounded-full border border-res-line bg-res-card px-3 py-2 outline-none"
-                />
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void charge()}
-                  className="type-res-small rounded-full bg-res-brand px-4 py-2 font-semibold text-res-ink-inverted disabled:opacity-50"
-                >
-                  Post charge
-                </button>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <input
-                  value={manualAmount}
-                  onChange={(e) => setManualAmount(e.target.value)}
-                  placeholder="Amount"
-                  inputMode="decimal"
-                  className="type-res-small w-28 rounded-full border border-res-line bg-res-card px-3 py-2 outline-none"
-                />
-                <input
-                  value={manualDesc}
-                  onChange={(e) => setManualDesc(e.target.value)}
-                  placeholder="Manual charge reason"
-                  className="type-res-small min-w-40 flex-1 rounded-full border border-res-line bg-res-card px-3 py-2 outline-none"
-                />
-                <button
-                  type="button"
-                  disabled={busy || !manualAmount || !manualDesc.trim()}
-                  onClick={() =>
-                    act(
-                      () =>
-                        stayService.manualFolioEntry(folioId, {
-                          amount: Number(manualAmount),
-                          description: manualDesc.trim(),
-                        }),
-                      'Manual charge posted',
-                      'Could not post the charge.'
-                    )
-                  }
-                  className="type-res-small rounded-full bg-res-card px-4 py-2 font-semibold shadow-res-low disabled:opacity-50"
-                >
-                  Manual charge
-                </button>
-              </div>
-            </div>
-          )}
-
-          {panel === 'payment' && (
-            <div className="space-y-3 rounded-res-sm bg-res-card p-3">
-              <p className="type-res-small font-semibold text-res-ink">Accept payment</p>
-              <div className="flex flex-wrap items-center gap-2">
-                <input
-                  value={payAmount}
-                  onChange={(e) => setPayAmount(e.target.value)}
-                  placeholder="Amount"
-                  inputMode="decimal"
-                  className="type-res-small w-28 rounded-full border border-res-line bg-res-card px-3 py-2 outline-none"
-                />
-                <select
-                  value={payMethod}
-                  onChange={(e) => setPayMethod(e.target.value)}
-                  className="type-res-small rounded-full border border-res-line bg-res-card px-3 py-2 outline-none"
-                >
-                  <option value="cash">Cash</option>
-                  <option value="card">Card</option>
-                  <option value="transfer">Transfer</option>
-                  <option value="pos">POS</option>
-                </select>
-                <button
-                  type="button"
-                  disabled={busy || !payAmount}
-                  onClick={() =>
-                    act(
-                      () =>
-                        stayService.folioPayment(folioId, {
-                          amount: Number(payAmount),
-                          method: payMethod,
-                        }),
-                      'Payment recorded',
-                      'Could not record the payment.'
-                    )
-                  }
-                  className="type-res-small rounded-full bg-res-card px-4 py-2 font-semibold shadow-res-low disabled:opacity-50"
-                >
-                  Record payment
-                </button>
-                <button
-                  type="button"
-                  disabled={busy || balance <= 0}
-                  title="Paystack link the guest can pay from their phone"
-                  onClick={() =>
-                    act(
-                      async () => {
-                        const link = await stayService.folioPayLink(
-                          folioId,
-                          payAmount ? Number(payAmount) : undefined
-                        );
-                        setPayLink({ url: link.authorization_url, amount: link.amount });
-                      },
-                      'Payment link ready',
-                      'Could not create a payment link.'
-                    )
-                  }
-                  className="type-res-small rounded-full bg-res-card px-4 py-2 font-semibold shadow-res-low disabled:opacity-50"
-                >
-                  Payment link
-                </button>
-              </div>
-              {payLink && (
-                <div className="type-res-small flex flex-wrap items-center gap-2 rounded-res-sm bg-res-card px-3 py-2">
-                  <span className="font-semibold">{money(payLink.amount)} link:</span>
-                  <a
-                    href={payLink.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="min-w-0 flex-1 truncate text-res-brand underline"
-                  >
-                    {payLink.url}
-                  </a>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      void navigator.clipboard?.writeText(payLink.url);
-                      toast.success('Link copied');
-                    }}
-                    className="rounded-full bg-res-surface px-3 py-1 font-semibold"
-                  >
-                    Copy
-                  </button>
-                  <span className="w-full text-res-ink-muted">
-                    The payment lands on this folio automatically once the guest pays.
-                  </span>
-                </div>
-              )}
-            </div>
-          )}
+      {folioId && (
+        <>
+          <TakePaymentModal
+            open={modal === 'pay'}
+            onClose={() => setModal(null)}
+            onDone={() => void load(true)}
+            guestName={guestName}
+            initialTarget="tab"
+            targets={{ currency: 'NGN', tab: { folioId, balance, overpaid } }}
+          />
+          <AddChargeModal
+            open={modal === 'charge'}
+            onClose={() => setModal(null)}
+            onDone={() => void load(true)}
+            stayId={stayId}
+            folioId={folioId}
+            guestName={guestName}
+            items={items}
+          />
         </>
       )}
 

@@ -5,7 +5,7 @@ import { Link } from 'react-router';
 import { toast } from 'react-toastify';
 import Header from '@/components/user/Header';
 import Footer from '@/navigation/user_layout/_sub_component/Footer';
-import { useOrderByReservation } from '@/features/orders';
+import { useOrderByReservation, useReservationOrders } from '@/features/orders';
 import {
   ReservationCards,
   ReservationDrawer,
@@ -39,6 +39,7 @@ const UserBookingsPage = () => {
   const cancelGroupMutation = useCancelMyGroup();
   const payMutation = usePayBalance();
   const selectedOrderQuery = useOrderByReservation(selected?._id, !!selected);
+  const selectedOrdersQuery = useReservationOrders(selected?._id, !!selected);
 
   const needsPreorder =
     Boolean(selected) &&
@@ -173,6 +174,8 @@ const UserBookingsPage = () => {
         open={!!selected}
         reservation={selected}
         order={selectedOrderQuery.data ?? undefined}
+        orders={selectedOrdersQuery.data?.orders}
+        ordersTotal={selectedOrdersQuery.data?.tab.total}
         onClose={() => setSelected(null)}
         footer={
           selected ? (

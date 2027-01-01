@@ -13,7 +13,7 @@ import {
   useMyReservation,
   usePayBalance,
 } from '@/features/reservations';
-import { money as orderMoney, useOrderByReservation } from '@/features/orders';
+import { ReservationOrders, useReservationOrders } from '@/features/orders';
 
 function DetailCell({ label, value }: { label: string; value: React.ReactNode }) {
   return (
@@ -35,9 +35,8 @@ const BookingDetails = () => {
   const payMutation = usePayBalance();
 
   const reservation = reservationQuery.data;
-  const orderQuery = useOrderByReservation(reservation?._id, !!reservation);
-  const preorder = orderQuery.data;
-  const preorderLines = preorder?.lines ?? [];
+  const ordersQuery = useReservationOrders(reservation?._id, !!reservation);
+  const allOrders = ordersQuery.data?.orders ?? [];
 
   const handlePayBalance = async () => {
     if (!reservation?.bookingGroup) return;
@@ -145,39 +144,9 @@ const BookingDetails = () => {
               </dl>
             </section>
 
-            {preorderLines.length > 0 && (
+            {allOrders.some((o) => (o.lines ?? []).length > 0) && (
               <section className="rounded-res-lg bg-res-card p-4 shadow-res-low md:p-6">
-                <div className="flex items-center justify-between gap-2">
-                  <h2 className="type-res-h3 text-res-ink">
-                    {reservation.vertical === 'club' ? 'Pre-ordered drinks' : 'Pre-ordered food'}
-                  </h2>
-                  <span className="type-res-small rounded-full bg-res-surface px-2.5 py-1 font-semibold text-res-ink-muted">
-                    {preorderLines.reduce((sum, l) => sum + (l.quantity ?? 0), 0)} items
-                  </span>
-                </div>
-                <ul className="mt-3 rounded-res-md bg-res-surface p-3">
-                  {preorderLines.map((line) => (
-                    <li
-                      key={line._id}
-                      className="type-res-body flex justify-between gap-2 border-b border-res-line py-2 font-normal text-res-ink last:border-0 last:pb-0 first:pt-0"
-                    >
-                      <span className="min-w-0">
-                        <span className="font-semibold">{line.quantity} × </span>
-                        <span className="line-clamp-1">{line.name}</span>
-                        {line.addons?.length > 0 && (
-                          <span className="type-res-small block font-normal text-res-ink-muted">
-                            + {line.addons.map((a) => a.name).join(', ')}
-                          </span>
-                        )}
-                      </span>
-                      <span className="shrink-0 font-semibold">{orderMoney(line.lineTotal)}</span>
-                    </li>
-                  ))}
-                </ul>
-                <div className="mt-3 flex items-center justify-between">
-                  <span className="type-res-small font-medium text-res-ink-muted">Order total</span>
-                  <span className="type-res-h3 text-res-ink">{orderMoney(preorder!.total)}</span>
-                </div>
+                <ReservationOrders orders={allOrders} total={ordersQuery.data?.tab.total} />
               </section>
             )}
 

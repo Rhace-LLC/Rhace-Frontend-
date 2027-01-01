@@ -51,7 +51,7 @@ export interface WalkInInput {
   notes?: string;
   payment?: {
     mode: 'pay_now' | 'deposit' | 'pay_at_checkout';
-    method?: 'cash' | 'pos' | 'transfer';
+    method?: 'cash' | 'pos' | 'card' | 'bank_transfer';
     amount?: number;
     reference?: string;
   };
@@ -141,7 +141,7 @@ export interface RoomOverview {
   folio: {
     _id: string;
     status: string;
-    totals: { balance: number; availableCredit: number };
+    totals: { balance: number; overpaid?: number; availableCredit: number };
   } | null;
   orders: Array<{
     _id: string;
@@ -217,10 +217,25 @@ class FrontDeskService {
 
   async recordPayment(
     reservationId: string,
-    body: { amount: number; method: 'cash' | 'pos' | 'transfer'; reference?: string }
+    body: {
+      amount: number;
+      method: 'cash' | 'pos' | 'card' | 'bank_transfer';
+      reference?: string;
+      confirmDuplicate?: boolean;
+    }
   ) {
     const res = await api.post(`/front-desk/reservations/${reservationId}/payments`, body);
     return unwrap<{ outstanding: number; amountPaid: number; paymentStatus: string }>(res);
+  }
+
+  async deskPayments(params: DeskPaymentParams) {
+    const res = await api.get('/front-desk/payments', { params });
+    return unwrap<DeskPaymentRow[]>(res);
+  }
+
+  async deskPaymentsCsv(params: DeskPaymentParams) {
+    const res = await api.get('/front-desk/payments', { params: { ...params, format: 'csv' }, responseType: 'blob' });
+    return res.data as Blob;
   }
 
   async checkExtension(reservationId: string, newEnd: string) {
@@ -267,6 +282,22 @@ class FrontDeskService {
     const res = await api.patch('/front-desk/settings', patch);
     return unwrap<FrontDeskSettings>(res);
   }
+}
+
+export interface DeskPaymentRow {
+  at: string;
+  kind: 'Room' | 'Tab';
+  guest: string;
+  room: string;
+  method: string;
+  amount: number;
+  reference: string;
+  recordedBy: string;
+}
+export interface DeskPaymentParams {
+  from?: string;
+  to?: string;
+  method?: string;
 }
 
 export const frontDeskService = new FrontDeskService();

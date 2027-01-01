@@ -9,6 +9,7 @@ import { settlementApi, type SettlementSide } from '@/services/settlement.servic
 import { vendorLinkApi, type VendorLinkDto } from '@/services/vendorlink.service';
 import { BatchesView } from './BatchesView';
 import { ReconciliationView } from './ReconciliationView';
+import { DeskPaymentsView } from './DeskPaymentsView';
 import { ReportsView } from './ReportsView';
 import type { BatchesData } from './shared';
 
@@ -129,6 +130,7 @@ export function SettlementsPanel() {
       {view === 'batches' && <BatchesView side={side} links={links} data={data} reload={load} />}
       {view === 'reports' && <ReportsView side={side} />}
       {view === 'reconciliation' && <ReconciliationView side={side} />}
+      {view === 'reconciliation' && side === 'hotel' && <DeskPaymentsView />}
     </div>
   );
 }

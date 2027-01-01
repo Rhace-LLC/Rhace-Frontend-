@@ -18,6 +18,9 @@ export interface RoomItem {
   /** Par level from the room type's shared list; null for items peculiar to this room. */
   par: number | null;
   shared: boolean;
+  /** A shared item this room does not have. It can be restored. */
+  setAside?: boolean;
+  setAsideReason?: string;
   notes?: string;
   addedBy?: ItemPerson | null;
   updatedBy?: ItemPerson | null;
@@ -36,6 +39,22 @@ export interface SharedItem {
   name: string;
   quantity: number;
   notes?: string;
+}
+
+export interface CatalogItem {
+  _id: string;
+  name: string;
+  defaultQuantity: number;
+  category: string;
+}
+
+export interface RoomStay {
+  id: string;
+  guestName: string;
+  status: string;
+  checkedInAt: string;
+  checkedOutAt: string | null;
+  current: boolean;
 }
 
 export interface RoomHistoryItem {
@@ -58,16 +77,26 @@ export const roomItemsService = {
   async update(
     unitId: string,
     key: string,
-    input: { action?: 'set' | 'replace'; quantity?: number; count?: number; notes?: string }
+    input: { action?: 'set' | 'replace' | 'restore'; quantity?: number; count?: number; notes?: string }
   ) {
     return unwrap<RoomItemsResult>(
       await api.patch(`/room-items/unit/${unitId}/${encodeURIComponent(key)}`, input)
     );
   },
-  async remove(unitId: string, key: string) {
+  /** An item only this room has is removed; a shared item is set aside for this room (needs a reason). */
+  async remove(unitId: string, key: string, reason?: string) {
     return unwrap<RoomItemsResult>(
-      await api.delete(`/room-items/unit/${unitId}/${encodeURIComponent(key)}`)
+      await api.delete(`/room-items/unit/${unitId}/${encodeURIComponent(key)}`, { data: { reason } })
     );
+  },
+  async catalog() {
+    return unwrap<CatalogItem[]>(await api.get('/room-items/catalog'));
+  },
+  async addToCatalog(input: { name: string; defaultQuantity?: number; category?: string }) {
+    return unwrap<CatalogItem[]>(await api.post('/room-items/catalog', input));
+  },
+  async retireFromCatalog(id: string) {
+    return unwrap<CatalogItem[]>(await api.delete(`/room-items/catalog/${id}`));
   },
   async shared(blueprintId: string) {
     return unwrap<{ blueprint: { _id: string; name: string }; items: SharedItem[] }>(
@@ -79,8 +108,14 @@ export const roomItemsService = {
       await api.put(`/room-items/blueprint/${blueprintId}`, { items })
     );
   },
-  async history(unitId: string, params: { before?: string; limit?: number } = {}) {
+  async history(
+    unitId: string,
+    params: { before?: string; limit?: number; stay?: string; category?: string } = {}
+  ) {
     const res = await api.get(`/front-desk/rooms/${unitId}/history`, { params });
     return unwrap<{ items: RoomHistoryItem[]; nextBefore: string | null }>(res);
+  },
+  async stays(unitId: string) {
+    return unwrap<RoomStay[]>(await api.get(`/front-desk/rooms/${unitId}/stays`));
   },
 };

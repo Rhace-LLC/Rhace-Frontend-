@@ -1,12 +1,65 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2, X } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { apiMessage } from '@/services/frontdesk.service';
 import { roomItemsService, type SharedItem } from '@/services/roomItems.service';
 
 const input =
   'rounded-res-sm border border-res-line bg-res-surface px-3 py-2 type-res-small font-normal text-res-ink outline-none placeholder:text-res-ink-muted focus:border-res-brand';
+
+/** The hotel-wide list of items housekeeping may add to a room. Managers only. */
+function CatalogManager() {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ['room-items-catalog'], queryFn: () => roomItemsService.catalog() });
+  const [name, setName] = useState('');
+  const refresh = (data: unknown) => qc.setQueryData(['room-items-catalog'], data);
+  const add = useMutation({
+    mutationFn: () => roomItemsService.addToCatalog({ name: name.trim() }),
+    onSuccess: (d) => {
+      refresh(d);
+      setName('');
+    },
+    onError: (e) => toast.error(apiMessage(e) ?? 'Could not add it'),
+  });
+  const retire = useMutation({
+    mutationFn: (id: string) => roomItemsService.retireFromCatalog(id),
+    onSuccess: refresh,
+    onError: (e) => toast.error(apiMessage(e) ?? 'Could not remove it'),
+  });
+  return (
+    <div className="space-y-3 border-t border-res-line pt-4">
+      <div>
+        <p className="type-res-body font-semibold text-res-ink">Items housekeeping can add to a room</p>
+        <p className="type-res-small font-normal text-res-ink-muted">
+          Housekeeping can only add items from this list (and remove or replace what a room already has). Leave it empty to let them type any item.
+        </p>
+      </div>
+      <ul className="flex flex-wrap gap-2">
+        {(q.data ?? []).map((c) => (
+          <li key={c._id} className="type-res-small inline-flex items-center gap-1 rounded-full bg-res-surface px-3 py-1.5 font-semibold text-res-ink">
+            {c.name}
+            <button type="button" aria-label={`Remove ${c.name} from the list`} disabled={retire.isPending} onClick={() => retire.mutate(c._id)} className="cursor-pointer text-res-ink-muted hover:text-res-danger">
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </li>
+        ))}
+      </ul>
+      <form
+        className="flex gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (name.trim().length >= 2) add.mutate();
+        }}
+      >
+        <input aria-label="New allowed item" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Extra pillow" className={`${input} min-w-0 flex-1`} />
+        <button type="submit" disabled={add.isPending || name.trim().length < 2} className="type-res-small cursor-pointer rounded-full bg-res-brand px-4 py-2 font-semibold text-res-ink-inverted disabled:opacity-50">
+          Add to list
+        </button>
+      </form>
+    </div>
+  );
+}
 
 /** The list every room of this type should hold, with par levels. Managers only. */
 export default function SharedItemsEditor({ blueprintId, readOnly = false }: { blueprintId: string; readOnly?: boolean }) {
@@ -61,6 +114,7 @@ export default function SharedItemsEditor({ blueprintId, readOnly = false }: { b
           </button>
         </div>
       )}
+      {!readOnly && <CatalogManager />}
     </div>
   );
 }

@@ -11,6 +11,15 @@ export const orderKeys = {
   catalog: (vendorId: string) => ['catalog', vendorId] as const,
 };
 
+/** Every order and service request on a booking, with the combined tab. */
+export function useReservationOrders(reservationId?: string, enabled = true) {
+  return useQuery({
+    queryKey: [...orderKeys.byReservation(reservationId ?? ''), 'all'] as const,
+    queryFn: async () => ordersApi.getByReservation(reservationId as string),
+    enabled: Boolean(reservationId) && enabled,
+  });
+}
+
 export function useOrderByReservation(reservationId?: string, enabled = true) {
   return useQuery({
     queryKey: orderKeys.byReservation(reservationId ?? ''),

@@ -173,6 +173,8 @@ export interface StayFolio {
     draftCharges: number;
     postedPayments: number;
     balance: number;
+    /** Paid beyond what is owed. */
+    overpaid?: number;
     availableCredit: number;
   } | null;
 }
@@ -374,7 +376,14 @@ class StayService {
   }
   async folioPayment(
     folioId: string,
-    input: { amount: number; method: string; reference?: string }
+    input: {
+      amount: number;
+      method: string;
+      reference?: string;
+      confirmDuplicate?: boolean;
+      advance?: boolean;
+      advanceReason?: string;
+    }
   ) {
     const res = await api.post(`/folios/${folioId}/payments`, input);
     return unwrap<unknown>(res);

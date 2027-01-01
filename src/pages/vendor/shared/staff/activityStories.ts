@@ -129,6 +129,10 @@ export function describeExtraActivity(entry: StaffActivityDto): ActivityStory | 
       return { title: 'Room item replaced', lines: clean([text(m.unitLabel), text(m.detail)]) };
     case 'room_item_removed':
       return { title: 'Room item removed', lines: clean([text(m.unitLabel), text(m.detail)]) };
+    case 'room_item_set_aside':
+      return { title: 'Room item set aside', lines: clean([text(m.unitLabel), text(m.detail)]) };
+    case 'room_item_restored':
+      return { title: 'Room item put back', lines: clean([text(m.unitLabel), text(m.detail)]) };
     case 'room_items_list_changed':
       return { title: 'Room type item list changed', lines: clean([text(m.detail)]) };
 
